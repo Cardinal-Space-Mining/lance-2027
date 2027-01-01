@@ -563,12 +563,8 @@ ColaClient::ReadResult ColaClient::receiveMore(int64_t deadline_ms)
 {
     while (true)
     {
-        const int64_t remaining_ms = deadline_ms - nowMs();
-        if (remaining_ms <= 0)
-        {
-            return ReadResult::Timeout;
-        }
-
+        const int64_t remaining_ms =
+            std::max<int64_t>(0, deadline_ms - nowMs());
         pollfd readable{this->socket_fd, POLLIN, 0};
         const int ready = ::poll(&readable, 1, static_cast<int>(remaining_ms));
         if (ready == 0)
