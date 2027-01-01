@@ -18,3 +18,9 @@ machines:
 
 sensors:
   lidar: 10.11.11.3
+
+# The robot's CAN adapters, by the serial number of their USB
+can_adapters:
+  canable_A: '206E31745230'
+  canable_B: '206531765230'
+  canable_C: '207B338D3630'

@@ -64,6 +64,9 @@ class LaunchError(Exception):
     """Something in the command or the configuration is wrong. Says what."""
 
 
+CONTAINER = 'src/motors/container/motors_container'
+
+
 def load(name):
     return yaml.safe_load((ROOT / 'config' / name).read_text()) or {}
 
@@ -279,6 +282,13 @@ def values_for(name, is_ours, config, launch):
     values.update(launch['tuning'].get(tuned_as, {}))
     return values
 
+def needs_container(chosen):
+    """CTRE has Phoenix 6 for hardware only on Linux."""
+    return sys.platform == 'darwin' and chosen['source'] == 'live'
+
+def as_yaml(value):
+    return yaml.safe_dump(value, default_flow_style=True).split('\n')[0]
+
 def describe_program(name, about, config, launch):
     """One program of the plan: what to start, and with which values."""
     entry = {'name': name, 'topics': about.get('topics', {}), 'values': {}}
@@ -295,6 +305,13 @@ def describe_program(name, about, config, launch):
     entry['package'] = package or 'lance'
     entry['program'] = program
     entry['values'] = values_for(name, not package, config, launch)
+
+    if name == 'motors' and needs_container(launch['chosen']):
+        entry['command'] = [CONTAINER, 'run', '--ros-args'] + [
+            word
+            for key, value in entry['values'].items()
+            for word in ('-p', f'{key}:={as_yaml(value)}')]
+        entry['in_container'] = True
 
     if name in launch['debugged']:
         entry['prefix'] = DEBUGGERS.get(sys.platform, DEBUGGERS['linux'])
