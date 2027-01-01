@@ -9,8 +9,8 @@ The program doesn't compile if the budgets add up to more than 800 kbps, and `pi
 
 | | kbps | points lost |
 | --- | ---: | ---: |
-| LiDAR, IMU and motors of KSC run 1 and 2, four minutes each, with today's placeholder encoding (measured) | 635 | 19 |
-| All budgets together | 738 | 22 |
+| LiDAR, IMU and motors of KSC run 1 and 2, four minutes each (measured) | 618 and 613 | 19 |
+| All budgets together | 743 | 22 |
 | 2026: LiDAR alone, before December's codec (measured at the time) | 1,200 to 1,800 | 36 to 54 |
 
 ## Why the whole LiDAR
