@@ -502,8 +502,8 @@ public:
         if (::if_nametoindex(this->canbus.c_str()) == 0)
         {
             return std::format(
-                "there is no CAN interface {}: is the adapter plugged in and "
-                "brought up?",
+                "there is no CAN interface {}: plug the adapter in, then "
+                "`pixi run can`",
                 this->canbus);
         }
 

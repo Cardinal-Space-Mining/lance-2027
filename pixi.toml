@@ -86,6 +86,7 @@ test-sim = { cmd = "MEM=10G OPENBLAS_NUM_THREADS=1 LUNASIM_THREADS=1 ../tools/ca
 test-orca = { cmd = "python -m pytest -q tests", cwd = "orca", description = "Orca's own tests: seconds" }
 sim = { cmd = "python -m lunasim", description = "The simulator by itself: pixi run sim live" }
 orca = { cmd = "./orca", cwd = "orca", description = "The page that runs the team's computers" }
+can = { cmd = "python tools/can_up.py", description = "Linux: bring the CAN adapters up, before source:=live" }
 launch = { cmd = "tools/in_workspace ros2 launch launch/lance.launch.py", description = "Run it: pixi run launch source:=bench" }
 replay = { cmd = "tools/capped python eval/replay.py", description = "Run a recording through the code, offline, and score it" }
 data = { cmd = "python tools/data.py", description = "Recordings, labels, weights: list, get, add" }
