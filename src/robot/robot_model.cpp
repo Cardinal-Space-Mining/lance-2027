@@ -73,11 +73,13 @@ const RobotModel LANCE2{
          .stator_limit_a = 120.,
          .max_rps = 135.,
          .feedforward_v_per_rps = 0.10},
+        // At KSC 15.6 V moved it by 0.125 of its way a second down, and by 0.106
+        // up with soil in the hopper
         {.can_id = 4,
          .is_brushed = true,
          .stator_limit_a = 20.,
-         .max_rps = 1.,
-         .feedforward_v_per_rps = 16.},
+         .max_rps = 0.125,
+         .feedforward_v_per_rps = 125.},
     }}
 };
 
@@ -138,8 +140,8 @@ const RobotModel LANCE3{
         {.can_id = 4,
          .is_brushed = true,
          .stator_limit_a = 20.,
-         .max_rps = 1.,
-         .feedforward_v_per_rps = 16.},
+         .max_rps = 0.125,
+         .feedforward_v_per_rps = 125.},
     }}
 };
 
