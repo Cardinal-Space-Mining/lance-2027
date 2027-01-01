@@ -29,6 +29,14 @@ jobs:
           path: ~/.cache/ccache
           key: ccache-${{ matrix.computer }}-${{ github.sha }}
           restore-keys: ccache-${{ matrix.computer }}-
+      # So that the motor driver is compiled at least once. It isn't in any
+      # package list of ours: src/motors/README.md
+      - if: matrix.computer == 'ubuntu-24.04'
+        run: |
+          site=https://deb.ctr-electronics.com
+          sudo curl -fsSL -o /usr/share/keyrings/ctr-pubkey.gpg $site/ctr-pubkey.gpg
+          sudo curl -fsSL -o /etc/apt/sources.list.d/ctr2026.list $site/ctr2026.list
+          sudo apt-get update -qq && sudo apt-get install -qq phoenix6
       - run: pixi run test
       - run: pixi run test-slow
         if: matrix.computer == 'ubuntu-24.04'

@@ -43,7 +43,8 @@ struct MotorSetup
 {
     int can_id{0};
     bool is_inverted{false};
-    bool is_brushed{false};  // actuator on a Talon FXS, place from a pot
+    // An actuator on a Talon FXS. Its "turn" is its whole way, by a potentiometer
+    bool is_brushed{false};
     double stator_limit_a{0.};
     double max_rps{0.};
     double feedforward_v_per_rps{0.};
