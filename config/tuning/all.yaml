@@ -1,0 +1,4 @@
+# Values that differ from the code's defaults, for every robot.
+# node: {parameter: value}   Names: docs/reference/parameters.md
+
+{}

@@ -1,0 +1,16 @@
+name: Finding
+description: Something is wrong
+labels: [finding]
+body:
+  - type: textarea
+    id: seen
+    attributes: { label: What happens, and what should }
+    validations: { required: true }
+  - type: textarea
+    id: evidence
+    attributes: { label: Evidence, description: File and line, recording and time, log lines. Say if it was only read in the code and not seen happening. }
+    validations: { required: true }
+  - type: dropdown
+    id: cost
+    attributes: { label: What it can cost, options: [Somebody gets hurt or something breaks, A run, Points, Time and nerves] }
+    validations: { required: true }

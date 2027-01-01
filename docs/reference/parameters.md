@@ -1,0 +1,27 @@
+# Every value that can be tuned
+
+Defaults live next to the code that uses them. Another value goes into `config/tuning/`.
+
+| Node | Parameter | Default | Limits | |
+| --- | --- | ---: | --- | --- |
+| autonomy | `localize_limit_s` | 60 | 5 to 600 | Time limit: finding the boards at the start |
+| autonomy | `drive_limit_s` | 110 | 5 to 600 | Time limit: one way across the field |
+| autonomy | `dig_limit_s` | 170 | 5 to 600 | Time limit: filling the hopper |
+| autonomy | `dump_limit_s` | 50 | 5 to 600 | Time limit: emptying it |
+| autonomy | `recover_limit_s` | 20 | 5 to 600 | Time limit: one attempt to get free |
+| control | `modes.operator_timeout_s` | 0.25 | 0.1 to 1 | Teleop: stop when nothing came from mission control for this long |
+| control | `modes.autonomy_timeout_s` | 0.3 | 0.1 to 1 | Stop when autonomy hasn't sent a command for this long |
+| control | `modes.link_loss_limit_s` | 60 | 1 to 900 | Autonomy: how long to go on without mission control |
+| control | `mapping.max_acceleration_mpss` | 0.8 | 0.1 to 5 | How fast a track may change its speed |
+| control | `mapping.hopper_gain_per_s` | 6 | 0.5 to 20 | How hard the hopper is moved towards a wanted angle |
+| control | `mapping.max_hopper_rate_radps` | 0.05 | 0.01 to 0.3 | Fastest the hopper tilts |
+| control | `stall.min_speed_share` | 0.2 | 0 to 1 | Slower than this share of the command counts as stalled |
+| control | `stall.patience_s` | 0.5 | 0.1 to 5 | For this long, before it is called a stall |
+| control | `stall.ignore_below_rps` | 5 | 0 to 50 | Commands slower than this (motor turns) are never a stall |
+| perception | `map_range_m` | 4 | 1 to 15 | Returns further away than this aren't mapped |
+| perception | `grid_resolution_m` | 0.05 | 0.02 to 0.2 | Side of a cell of the terrain grid |
+| perception | `grid_size_m` | 12 | 5 to 40 | Side of the terrain grid, with the start in its middle |
+| perception | `rock_step_m` | 0.055 | 0.02 to 0.2 | Higher than its surroundings by this much is a rock |
+| perception | `use_rock_layer` | false |  | Let the trained layer add rocks that the rules miss |
+
+*Made from the code by `pixi run docs`. Don't edit.*

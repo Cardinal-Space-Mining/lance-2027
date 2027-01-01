@@ -1,0 +1,84 @@
+# What runs. A launch is five choices, and nothing else has to be named:
+#
+#   pixi run launch role:=robot robot:=lance3 arena:=ksc source:=live mode:=match
+#
+# launch/resolve.py turns this file and config/tuning/ into the programs to start
+# and every value they get. `python launch/resolve.py ...` prints the result.
+
+choices:
+  role:
+    all: Robot and mission control on one computer
+    robot: The robot's computer
+    station: Mission control
+  robot: {lance2: The test robot, lance3: The 2027 robot}
+  arena: {ksc: Artemis Arena, ucf_left: UCF left, ucf_right: UCF right}
+  source:
+    live: The real robot
+    sim: LunaSIM stands in for LiDAR and motors
+    bench: Invented data, for a laptop with nothing else
+    replay: A recording stands in for LiDAR, motors and operator
+  mode:
+    match: Nothing extra runs, little is recorded
+    test: Stage times, debug topics, a full recording
+
+defaults: {role: all, robot: lance2, arena: ksc, source: bench, mode: test}
+
+# Programs by role, in the order of the data.
+# without: sources in which something else does its job.
+programs:
+  lidar: {roles: [all, robot], program: lidar_node, without: [sim, replay]}
+  motors: {roles: [all, robot], program: motor_node, without: [sim, replay]}
+  perception: {roles: [all, robot], program: perception_node}
+  autonomy: {roles: [all, robot], program: autonomy_node}
+  control: {roles: [all, robot], program: control_node, without: [replay]}
+  link: {roles: [robot, station], program: link_node}
+  # Mission control's own view, from the scans that arrive there
+  station_perception:
+    roles: [station]
+    program: perception_node
+    topics:
+      /perception/pose: /station/perception/pose
+      /perception/terrain: /station/perception/terrain
+      /perception/reset: /station/perception/reset
+  controller: {roles: [all, station], program: joy/game_controller_node, without: [replay]}
+  operator: {roles: [all, station], program: operator_node, without: [replay]}
+  bridge: {roles: [all, station], program: foxglove_bridge/foxglove_bridge}
+  dashboard: {roles: [all, station], command: [python3, dashboard/serve.py]}
+  simulator: {roles: [all, robot], command: [python3, -m, lunasim, bridge, --motors, talon], only: [sim]}
+  player: {roles: [all, station], command: [ros2, bag, play, --clock, '100', --disable-keyboard-controls, --progress-bar-update-rate, '0'], only: [replay]}
+  recorder: {roles: [all, robot, station], command: [ros2, bag, record], without: [replay]}
+
+# Values that follow from the choices. Everything else is tuning.
+values:
+  lidar: {source: {live: sensor, bench: bench}}
+  motors: {source: {live: can, bench: bench}}
+  link: {side: {robot: robot, station: station}}
+  bridge:
+    # The dashboard may read everything but debug topics, and change nothing
+    topic_whitelist: ['^/(?!debug/).*']
+    client_topic_whitelist: ['^$']
+    param_whitelist: ['^$']
+    service_whitelist: ['^/(station/)?perception/reset$']
+    send_buffer_limit: 10000000
+
+modes:
+  match:
+    log_levels: info
+    # Inputs and decisions. Everything in between can be computed again from
+    # them: that is what `pixi run replay` does. About 0.3 MB/s.
+    record:
+      - /lidar/scan
+      - /lidar/imu
+      - /motors/states
+      - /motors/commands
+      - /control/state
+      - /autonomy/state
+      - /operator/input
+      - /perception/pose
+      - /status
+      - /rosout
+      - /station/stats
+      - /station/link
+  test:
+    log_levels: info
+    record: all

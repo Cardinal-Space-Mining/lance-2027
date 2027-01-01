@@ -1,0 +1,16 @@
+# Adds rocks that the height rules miss.
+
+about: Small network over one second of LiDAR, from Brandon's hands-free program
+status: candidate
+input: Returns of one second, in cells of 5 cm around the robot
+output: KIND_LEARNED and a cost in TerrainGrid. Adds rocks, never removes one
+runs_in: src/perception
+weights: rock-layer-1
+trained_on: []
+made_with: >-
+  Unknown. The training code and the list of recordings for these weights (weights_real_t90) aren't in any repository yet,
+  so this can't become active
+results: >-
+  In LunaSIM rocks of 5 to 8 cm are found 52 % of the time instead of 14, 8 to 12 cm 70 % instead of 32. At KSC the rules already
+  find all 21, and it adds one false one
+limits: The gain on low rocks was only ever seen in simulation

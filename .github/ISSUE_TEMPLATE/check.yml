@@ -1,0 +1,22 @@
+name: Check
+description: Something built that has to be tried on the real thing. Blocks nothing
+labels: [check]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: What to try, description: "Steps, short enough to do standing next to it.", placeholder: "1. X60 on canable_C. 2. `pixi run launch role:=robot source:=live`. 3. Teleop, 20 %. 4. Pull the cable." }
+    validations: { required: true }
+  - type: textarea
+    id: expect
+    attributes: { label: What we expect to see, placeholder: "Turns within 0.1 s, stops within 0.2 s, says 'track_left not connected'" }
+    validations: { required: true }
+  - type: dropdown
+    id: needs
+    attributes: { label: Needs, multiple: true, options: [motors, lidar, radio, robot, arena, driver, simulator] }
+    validations: { required: true }
+  - type: input
+    id: of
+    attributes: { label: Checks the work of, placeholder: "#12, #15" }
+  - type: textarea
+    id: seen
+    attributes: { label: What we saw, description: "Filled in afterwards: date, commit, recording, and what happened. Something wrong? Open a finding, and leave this open." }

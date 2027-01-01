@@ -1,0 +1,68 @@
+# Every large file the team shares. The rules are in README.md, the tool is
+# `pixi run data`. Files with `url: null` still have to be made or uploaded.
+#
+# id:
+#   about:   what it is and what it is good for
+#   file, mb, sha256, url
+#   sets:    get several at once: `pixi run data get check`
+#   from:    entries it was made from
+#   labels:  hand labels that belong to it, in data/labels/
+
+upload_to: Cardinal-Space-Mining/lance-2027@data
+
+files:
+  ksc-2026-run1:
+    about: KSC competition run 1, 20 May 2026. 93 L on the berm, by hand
+    file: ksc-2026-run1.mcap
+    mb: null
+    sha256: null
+    url: null
+    sets: [check, train]
+    labels: labels/rocks/ksc-2026-run1.json
+    note: made by tools/convert_2026_bag.py
+
+  ksc-2026-run2:
+    about: KSC competition run 2, 21 May 2026. 123 L on the berm, by hand
+    file: ksc-2026-run2.mcap
+    mb: null
+    sha256: null
+    url: null
+    sets: [check, train]
+    labels: labels/rocks/ksc-2026-run2.json
+    note: made by tools/convert_2026_bag.py
+
+  ucf-2026-run1:
+    about: UCF run 1, 14 May 2026. Another arena and another soil. Rocks not labelled yet
+    file: ucf-2026-run1.mcap
+    mb: null
+    sha256: null
+    url: null
+    sets: [check]
+    note: made by tools/convert_2026_bag.py
+
+  ksc-2026-video:
+    about: Both KSC runs from the arena cameras, cut to the runs, 720p
+    file: ksc-2026-video.mp4
+    mb: null
+    sha256: null
+    url: null
+    sets: [video]
+    note: to be cut from the livestream
+
+  ghost-filter-1:
+    about: Weights of the ghost filter that ran in lance-2026
+    file: ghost-filter-1.onnx
+    mb: null
+    sha256: null
+    url: null
+    sets: [robot]
+    note: to be exported from multiscan-driver/models/artifact_full
+
+  rock-layer-1:
+    about: Weights of Brandon's rock network (weights_real_t90)
+    file: rock-layer-1.onnx
+    mb: null
+    sha256: null
+    url: null
+    sets: []
+    note: to be exported from hands-free-autonomy; its training data isn't known yet

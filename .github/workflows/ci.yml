@@ -1,0 +1,58 @@
+# The same commands that people run, on the three kinds of computers that we use.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:  # by hand: runs everything
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        computer: [ubuntu-24.04, ubuntu-24.04-arm, macos-15]
+    runs-on: ${{ matrix.computer }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: prefix-dev/setup-pixi@v0.11.4
+        with: { cache: true, environments: default }
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ccache
+          key: ccache-${{ matrix.computer }}-${{ github.sha }}
+          restore-keys: ccache-${{ matrix.computer }}-
+      - run: pixi run test
+      - run: pixi run test-slow
+        if: matrix.computer == 'ubuntu-24.04'
+      - run: pixi run check
+      - run: pixi run format --check
+        if: matrix.computer == 'ubuntu-24.04'
+
+  # The simulator's and Orca's own tests, only if they were touched
+  part:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [sim, orca]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - id: touched
+        run: |
+          base=${{ github.event.pull_request.base.sha || github.event.before }}
+          git diff --quiet "$base" HEAD -- ${{ matrix.part }} pixi.toml || echo "yes=1" >> "$GITHUB_OUTPUT"
+      - uses: prefix-dev/setup-pixi@v0.11.4
+        if: steps.touched.outputs.yes
+        with: { cache: true, environments: default }
+      - run: pixi run test-${{ matrix.part }}
+        if: steps.touched.outputs.yes

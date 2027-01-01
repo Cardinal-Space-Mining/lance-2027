@@ -1,0 +1,17 @@
+# Made by building and running
+/build/
+/install/
+/log/
+/.pixi/
+/recordings/
+/data/store/
+local.env
+
+# Prototypes stay on your machine, except what they found out
+/prototypes/*/*
+!/prototypes/*/README.md
+!/prototypes/_template/**
+
+# Last, so that no exception above lets them in
+__pycache__/
+*.pyc

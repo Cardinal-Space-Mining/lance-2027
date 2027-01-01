@@ -1,0 +1,20 @@
+<CycloneDDS>
+  <!-- ROS never leaves the computer it runs on: link_node is the only way out.
+       So nothing can leak onto the radio, two robots on a network don't hear
+       each other, and macOS's firewall has nothing to drop. tools/activate.sh
+       sets this for every command.
+
+       The interface goes by address because its name differs (lo, lo0). There
+       is no multicast on it, so discovery asks the ports one by one. -->
+  <Domain>
+    <General>
+      <Interfaces><NetworkInterface address="127.0.0.1" /></Interfaces>
+      <AllowMulticast>false</AllowMulticast>
+    </General>
+    <Discovery>
+      <Peers><Peer address="127.0.0.1" /></Peers>
+      <ParticipantIndex>auto</ParticipantIndex>
+      <MaxAutoParticipantIndex>60</MaxAutoParticipantIndex>
+    </Discovery>
+  </Domain>
+</CycloneDDS>

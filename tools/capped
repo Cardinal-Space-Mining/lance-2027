@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Runs a command that can't take the whole computer down with it. The heavy pixi
+# tasks start through it; for your own: tools/capped COMMAND...
+#
+#   MEM=12G TIME=2h TASKS=2000 tools/capped COMMAND...    other limits
+#
+# Over its memory the command is killed (exit code 124 or 137), not the desktop.
+# All processes that it starts count together. By default: a third of the
+# memory but at least 8 GB, 1,000 processes, 30 minutes. Only Linux can do this;
+# elsewhere the command just runs.
+set -euo pipefail
+if [ -n "${LANCE_CAPPED:-}" ] || ! command -v systemd-run >/dev/null \
+    || ! systemctl --user show-environment >/dev/null 2>&1; then
+    exec "$@"
+fi
+third=$(awk '/MemTotal/ {print int($2 / 3 / 1024)}' /proc/meminfo)
+export LANCE_CAPPED=1  # what it starts stays within the same limit
+exec systemd-run --user --scope --quiet -p MemorySwapMax=0 \
+    -p MemoryMax="${MEM:-$((third > 8192 ? third : 8192))M}" \
+    -p TasksMax="${TASKS:-1000}" timeout --kill-after=10 "${TIME:-30m}" "$@"

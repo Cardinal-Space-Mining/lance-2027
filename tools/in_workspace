@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Runs a command that finds what was just built, our messages above all.
+#
+# pixi sets that up when it starts, which isn't enough in two cases: the first build
+# happens after that, and macOS removes library paths (DYLD_...) whenever a system
+# program like env or sh is in between.
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+if [ ! -f "$root/install/local_setup.bash" ]; then
+    echo "Nothing is built yet: pixi run build" >&2
+    exit 1
+fi
+. "$root/install/local_setup.bash"
+exec "$@"

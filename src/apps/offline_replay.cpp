@@ -1,0 +1,327 @@
+// Cardinal Space Mining Club, LANCE 2027. MIT license.
+
+// Runs a recording through perception as fast as the machine can, without any
+// node: the same code, the same inputs, the same result every time. Prints one
+// line of JSON that eval/replay.py turns into a scorecard.
+//
+//   offline_replay RECORDING [--robot lance2] [--params resolved.yaml]
+//                  [--trace trace.json] [--grid grid.csv]
+
+#include <chrono>
+#include <cstdio>
+#include <format>
+#include <fstream>
+#include <iostream>
+#include <map>
+#include <stdexcept>
+#include <string>
+
+#include <rclcpp/serialization.hpp>
+#include <rosbag2_cpp/reader.hpp>
+#include <sensor_msgs/msg/imu.hpp>
+
+#include "common/log.hpp"
+#include "common/profile.hpp"
+#include "common/ros/convert.hpp"
+#include "common/ros/topics.hpp"
+#include "link/channels.hpp"
+#include "link/encoders.hpp"
+#include "perception/pipeline.hpp"
+
+
+using namespace lance;
+using ImuMsg = sensor_msgs::msg::Imu;
+
+namespace
+{
+
+template<typename Message>
+Message read(const rcutils_uint8_array_t& data)
+{
+    const rclcpp::SerializedMessage bytes{data};
+    Message message;
+    rclcpp::Serialization<Message>{}.deserialize_message(&bytes, &message);
+    return message;
+}
+
+/* What the recording would have cost on the radio, if all had been sent as in
+ * CHANNELS. Only what was recorded can be counted. */
+class LinkMeter
+{
+public:
+    void take(
+        const std::string& topic,
+        const rcutils_uint8_array_t& data,
+        int64_t time_ns)
+    {
+        for (const link::Channel& channel : link::CHANNELS)
+        {
+            if (topic != channel.topic ||
+                channel.direction != link::Direction::Down)
+            {
+                continue;
+            }
+
+            int64_t& last_ns = this->last_ns[channel.id];
+            if (channel.max_hz > 0. &&
+                static_cast<double>(time_ns - last_ns) < 0.9e9 / channel.max_hz)
+            {
+                return;
+            }
+
+            last_ns = time_ns;
+            this->frame.entries.push_back(
+                {channel.id,
+                 link::encode(
+                     channel.encoding,
+                     rclcpp::SerializedMessage{data})});
+
+            if (channel.starts_frame)
+            {
+                this->num_bytes += link::pack(this->frame).size() + 60;
+                this->frame.entries.clear();
+            }
+        }
+    }
+
+    size_t numBytes() const { return this->num_bytes; }
+
+protected:
+    link::Frame frame;
+    std::map<uint8_t, int64_t> last_ns;
+    size_t num_bytes{0};
+};
+
+void writeGrid(const perception::TerrainGrid& grid, const std::string& file)
+{
+    std::ofstream out{file};
+    out << "x_m,y_m,height_mm,cost,kind\n";
+    for (size_t cell = 0; cell < grid.cost.size(); cell++)
+    {
+        if (grid.height_mm[cell] == perception::HEIGHT_UNKNOWN)
+        {
+            continue;
+        }
+
+        out << std::format(
+            "{:.3f},{:.3f},{},{},{}\n",
+            grid.origin_x_m + (static_cast<double>(cell % grid.width) + 0.5) *
+                                  grid.resolution_m,
+            grid.origin_y_m + (static_cast<double>(cell / grid.width) + 0.5) *
+                                  grid.resolution_m,
+            grid.height_mm[cell],
+            grid.cost[cell],
+            grid.kind[cell]);
+    }
+}
+
+struct Options
+{
+    std::string recording;
+    std::string robot{"lance2"};
+    std::string params_file;
+    std::string trace_file;
+    std::string grid_file;
+};
+
+/* What a run says about the code, for eval/replay.py. */
+struct Result
+{
+    int num_scans{0};
+    double length_s{0.};
+    double path_m{0.};
+    double link_kbps{0.};
+};
+
+
+Options parseOptions(int argc, char** argv)
+{
+    Options options;
+    options.recording = argv[1];
+
+    for (int i = 2; i + 1 < argc; i += 2)
+    {
+        const std::string name = argv[i];
+        const std::string value = argv[i + 1];
+
+        if (name == "--robot")
+        {
+            options.robot = value;
+        }
+        else if (name == "--params")
+        {
+            options.params_file = value;
+        }
+        else if (name == "--trace")
+        {
+            options.trace_file = value;
+        }
+        else if (name == "--grid")
+        {
+            options.grid_file = value;
+        }
+        else
+        {
+            throw std::invalid_argument{"there is no option " + name};
+        }
+    }
+
+    return options;
+}
+
+perception::PerceptionParams loadPerceptionParams(const std::string& file)
+{
+    perception::PerceptionParams params;
+
+    if (file.empty())
+    {
+        return params;
+    }
+
+    ParamSet set;
+    params.describe(set);
+    const auto problems = loadParams(file, "perception", set);
+    for (const std::string& problem : problems)
+    {
+        LOG_ERROR("replay", "{}", problem);
+    }
+
+    if (!problems.empty())
+    {
+        throw std::invalid_argument{file + " has wrong values"};
+    }
+
+    return params;
+}
+
+Result replay(const std::string& recording, perception::Pipeline& pipeline)
+{
+    Result result;
+    LinkMeter meter;
+    int64_t first_ns = 0;
+    int64_t last_ns = 0;
+    Eigen::Vector3d last_place = Eigen::Vector3d::Zero();
+
+    rosbag2_cpp::Reader reader;
+    reader.open(recording);
+
+    while (reader.has_next())
+    {
+        const auto message = reader.read_next();
+        const std::string& topic = message->topic_name;
+        const rcutils_uint8_array_t& data = *message->serialized_data;
+
+        meter.take(topic, data, message->recv_timestamp);
+
+        if (topic == topics::MOTOR_STATES)
+        {
+            pipeline.addMotors(fromMsg(read<MotorStatesMsg>(data)));
+        }
+        else if (topic == topics::LIDAR_IMU)
+        {
+            pipeline.addOrientation(fromMsg(read<ImuMsg>(data).orientation));
+        }
+        else if (topic == topics::LIDAR_SCAN)
+        {
+            const lidar::Scan scan = fromMsg(read<LidarScanMsg>(data));
+            pipeline.addScan(scan);
+
+            const Eigen::Vector3d place =
+                pipeline.pose().odom_from_base.translation();
+            result.path_m += (place - last_place).norm();
+            last_place = place;
+
+            result.num_scans++;
+            last_ns = scan.stamp_ns;
+
+            first_ns = first_ns ? first_ns : scan.stamp_ns;
+        }
+    }
+
+    result.length_s = static_cast<double>(last_ns - first_ns) * 1e-9;
+    if (result.length_s > 0.)
+    {
+        result.link_kbps =
+            static_cast<double>(meter.numBytes()) * 8e-3 / result.length_s;
+    }
+
+    return result;
+}
+
+void print(const Result& result, double took_s)
+{
+    std::cout << std::format(
+        "{{\"scans\": {}, \"length_s\": {:.1f}, \"took_s\": {:.1f}, "
+        "\"path_m\": {:.2f}, \"link_kbps\": {:.0f}, \"stages_ms\": {{",
+        result.num_scans,
+        result.length_s,
+        took_s,
+        result.path_m,
+        result.link_kbps);
+
+    std::string separator;
+
+    for (const profile::StageSummary& stage : profile::takeSummary())
+    {
+        std::cout << std::format(
+            "{}\"{}\": [{:.3f}, {:.3f}]",
+            separator,
+            stage.name,
+            stage.median_ms,
+            stage.slowest_ms);
+        separator = ", ";
+    }
+
+    std::cout << "}}\n";
+}
+
+void run(const Options& options)
+{
+    const perception::PerceptionParams params =
+        loadPerceptionParams(options.params_file);
+    perception::Pipeline pipeline{findRobot(options.robot), params};
+
+    profile::is_enabled = true;
+
+    if (!options.trace_file.empty())
+    {
+        profile::startTrace(options.trace_file);
+    }
+
+    const auto began = std::chrono::steady_clock::now();
+    const Result result = replay(options.recording, pipeline);
+    const std::chrono::duration<double> took =
+        std::chrono::steady_clock::now() - began;
+    profile::stopTrace();
+
+    if (!options.grid_file.empty())
+    {
+        writeGrid(pipeline.terrain(), options.grid_file);
+    }
+
+    print(result, took.count());
+}
+
+}  // namespace
+
+
+int main(int argc, char** argv)
+{
+    if (argc < 2)
+    {
+        std::fputs("offline_replay RECORDING [--robot NAME] ...\n", stderr);
+        return 2;
+    }
+
+    try
+    {
+        run(parseOptions(argc, argv));
+    }
+    catch (const std::exception& error)
+    {
+        LOG_ERROR("replay", "{}", error.what());
+        return 1;
+    }
+
+    return 0;
+}

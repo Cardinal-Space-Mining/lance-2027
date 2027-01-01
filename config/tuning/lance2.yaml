@@ -1,0 +1,6 @@
+# LANCE-2 only. See all.yaml.
+
+control:
+  # Its hopper lowers at 0.143 and rises at 0.129 of its stroke a second
+  # (KSC 2026 run 2), 0.35 rad a stroke
+  mapping.max_hopper_rate_radps: 0.045

@@ -1,0 +1,20 @@
+# The team's computers. `link` names the address at which mission control finds
+# the robot. Orca finds machines by their SSH key, so an address that changed is
+# only a slower start.
+
+robot_network: 10.11.11.0/24
+
+machines:
+  robot-mac:
+    about: Mac mini M4 on the robot
+    user: lance
+    runs: robot
+    addresses: [10.11.11.60, 10.11.11.34]   # Wi-Fi, Ethernet
+    link: 10.11.11.60
+  station-laptop:
+    about: Mission control
+    runs: station
+    addresses: []
+
+sensors:
+  lidar: 10.11.11.3

@@ -1,0 +1,14 @@
+# Marks LiDAR returns that aren't there (edges that blend, reflections).
+
+about: Probability that a return is a ghost, from its neighbours in the scan and in the two before
+status: candidate
+input: 5 x 9 beams around the return, distance and intensity, three scans
+output: FLAG_GHOST in LidarScan. Returns are marked, never dropped
+runs_in: src/lidar
+weights: ghost-filter-1
+trained_on: []
+made_with: ghost-ml, S1ink/ghost-ml. train.py to be ported
+results: >-
+  csm-dev notebook/2026-12-lidar-errors: none of 60,000 returns from raised ground over 1 m away at KSC was taken for a ghost,
+  0.7 % closer. Not tried on the robot
+limits: Needs intensity. A second model uses distances alone

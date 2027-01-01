@@ -1,0 +1,171 @@
+// Cardinal Space Mining Club, LANCE 2027. MIT license.
+
+#include "robot/robot_model.hpp"
+
+#include <format>
+#include <stdexcept>
+
+
+namespace lance
+{
+
+namespace
+{
+
+/* The sensor hangs upside down and looks ahead and down. */
+Eigen::Isometry3d hangingLidar(double x_m, double z_m, double tilt_rad)
+{
+    Eigen::Isometry3d mount = Eigen::Isometry3d::Identity();
+    mount.translate(Eigen::Vector3d{x_m, 0., z_m});
+    mount.rotate(Eigen::AngleAxisd{tilt_rad, Eigen::Vector3d::UnitY()});
+    mount.rotate(Eigen::AngleAxisd{PI, Eigen::Vector3d::UnitX()});
+    return mount;
+}
+
+}  // namespace
+
+
+// --- LANCE-2 -----------------------------------------------------------------
+// Values from lance-2026's dynamics.hpp, geometry.hpp, tf.json and
+// phoenix_driver.json. The outline is the one of Brandon's planner.
+
+const RobotModel LANCE2{
+    .name = "lance2",
+    .empty_mass_kg = 61.,
+    .outline{
+             {{-0.65, -0.50, 0.310}, {-0.50, 0.47, 0.365}, {0.47, 0.60, 0.235}}},
+
+    .tracks{.gearing = 64., .num_teeth = 18, .pitch_m = 0.0127},
+    .track_separation_m = 0.632,
+
+    // 48.26 mm effective radius in the CAD
+    .trencher{.gearing = 64., .num_teeth = 1, .pitch_m = 0.04826 * TWO_PI},
+    .trencher_width_m = 0.260,
+    .scoop_volume_l = 0.106,
+    .num_scoops = 44,
+    .scoop_chain_length_m = 1.5748,
+    .max_dig_depth_m = 0.1108,
+
+    .hopper_belt{.gearing = 64., .num_teeth = 1, .pitch_m = 0.028 * TWO_PI},
+    .hopper_hinge_m = [] { return Eigen::Vector3d{-0.4572, 0., 0.3488}; },
+    .hopper_lowest_rad = -0.175,
+    .hopper_highest_rad = 0.175,
+    .hopper_capacity_kg = 50.,
+
+    .lidar_mount = [] { return hangingLidar(0.5156, 0.5691, 0.349066); },
+
+    .motors{{
+        {.can_id = 1,
+         .stator_limit_a = 120.,
+         .max_rps = 125.,
+         .feedforward_v_per_rps = 0.10},
+        {.can_id = 0,
+         .is_inverted = true,
+         .stator_limit_a = 120.,
+         .max_rps = 125.,
+         .feedforward_v_per_rps = 0.10},
+        {.can_id = 2,
+         .stator_limit_a = 120.,
+         .max_rps = 175.,
+         .feedforward_v_per_rps = 0.12},
+        {.can_id = 3,
+         .is_inverted = true,
+         .stator_limit_a = 120.,
+         .max_rps = 135.,
+         .feedforward_v_per_rps = 0.10},
+        {.can_id = 4,
+         .is_brushed = true,
+         .stator_limit_a = 20.,
+         .max_rps = 1.,
+         .feedforward_v_per_rps = 16.},
+    }}
+};
+
+
+// --- LANCE-3 -----------------------------------------------------------------
+// A DRAFT. Dimensions from the unfinished CAD (Lance3V5CDR), the tracks' gearing
+// from csm-dev's 2026-12-lance3-track-gearing. Whatever isn't marked CAD or
+// decided is LANCE-2's value, to be replaced when the robot is measured:
+// docs/robots.md has the list.
+
+const RobotModel LANCE3{
+    .name = "lance3",
+    .is_draft = true,
+    .empty_mass_kg = 61.,
+    .outline{
+             {{-0.65, -0.50, 0.310}, {-0.50, 0.47, 0.365}, {0.47, 0.60, 0.235}}},
+
+    // Decided: Kraken X60 at 80:1, 18 teeth, 0.45 m/s, 80 A
+    .tracks{.gearing = 80., .num_teeth = 18, .pitch_m = 0.0127},
+    .track_separation_m = 0.5939, // CAD
+
+    .trencher{.gearing = 64., .num_teeth = 1, .pitch_m = 0.04826 * TWO_PI},
+    .trencher_width_m = 0.260,
+    .scoop_volume_l = 0.106,
+    .num_scoops = 48, // CAD
+    .scoop_chain_length_m = 1.5748,
+    .max_dig_depth_m = 0.1108,
+
+    .hopper_belt{.gearing = 64., .num_teeth = 1, .pitch_m = 0.028 * TWO_PI},
+    .hopper_hinge_m = []
+    { return Eigen::Vector3d{-0.4137, 0., 0.3839}; }, // CAD
+    .hopper_lowest_rad = -0.175,
+    .hopper_highest_rad = 0.175,
+    .hopper_capacity_kg = 50.,
+
+    .lidar_mount = []
+    { return hangingLidar(0.6211, 0.5486, 0.349066); }, // CAD
+
+    .motors{{
+        {.can_id = 1,
+         .stator_limit_a = 80.,
+         .max_rps = 157.5,
+         .feedforward_v_per_rps = 0.12},
+        {.can_id = 0,
+         .is_inverted = true,
+         .stator_limit_a = 80.,
+         .max_rps = 157.5,
+         .feedforward_v_per_rps = 0.12},
+        {.can_id = 2,
+         .stator_limit_a = 120.,
+         .max_rps = 175.,
+         .feedforward_v_per_rps = 0.12},
+        {.can_id = 3,
+         .is_inverted = true,
+         .stator_limit_a = 120.,
+         .max_rps = 135.,
+         .feedforward_v_per_rps = 0.10},
+        {.can_id = 4,
+         .is_brushed = true,
+         .stator_limit_a = 20.,
+         .max_rps = 1.,
+         .feedforward_v_per_rps = 16.},
+    }}
+};
+
+
+const std::array<const RobotModel*, 2> ALL_ROBOTS{&LANCE2, &LANCE3};
+
+const RobotModel& findRobot(std::string_view name)
+{
+    for (const RobotModel* robot : ALL_ROBOTS)
+    {
+        if (robot->name == name)
+        {
+            return *robot;
+        }
+    }
+
+    throw std::invalid_argument{std::format("there is no robot '{}'", name)};
+}
+
+TrackSpeeds toTrackSpeeds(
+    const RobotModel& robot,
+    double drive_speed_mps,
+    double turn_rate_radps)
+{
+    const double difference = turn_rate_radps * robot.track_separation_m / 2.;
+    return {drive_speed_mps - difference, drive_speed_mps + difference};
+}
+
+}  // namespace lance

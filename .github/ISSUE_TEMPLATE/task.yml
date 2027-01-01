@@ -1,0 +1,21 @@
+name: Task
+description: Something to build. Closes when the code is in main
+labels: [task]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: What should be possible afterwards, placeholder: The motor driver talks to X44 and X60 over CAN. }
+    validations: { required: true }
+  - type: textarea
+    id: where
+    attributes: { label: Where it goes, and what we know, description: Folder, source to port from, page in docs/knowledge. }
+  - type: textarea
+    id: desk
+    attributes:
+      label: How to see it at a desk
+      description: A test, the bench, a recording, the simulator. Nothing that needs hardware you don't have, and no comprehensive testing. That is a check, and another issue.
+      placeholder: "`pixi run drive teleop forward:3 stop` on the bench"
+    validations: { required: true }
+  - type: input
+    id: check
+    attributes: { label: Its check, description: "The issue for trying it on the real thing, or 'none'." }
