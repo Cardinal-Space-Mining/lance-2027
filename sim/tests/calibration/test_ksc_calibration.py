@@ -9,8 +9,8 @@ import numpy as np
 
 from lunasim.sim.ground import X, Y
 from lunasim.sim.motors import MotorBank
-from tools.calibration.ksc_2024 import tracks
-from tools.calibration.ksc_eval import simulated_profile
+from sim.tools.calibration.ksc_2024 import tracks
+from sim.tools.calibration.ksc_eval import simulated_profile
 
 
 class MotorTests(unittest.TestCase):
