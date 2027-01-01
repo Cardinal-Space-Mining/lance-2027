@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """Makes CAN interfaces of the CANables that are plugged in. Linux only.
 
     pixi run can            once; asks for the password
