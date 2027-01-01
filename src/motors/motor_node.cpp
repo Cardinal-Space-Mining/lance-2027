@@ -46,7 +46,7 @@ public:
         {
             this->setStatus(
                 Health::Error,
-                "the Phoenix driver isn't ported yet (src/motors/README.md)");
+                "built without Phoenix 6: no real motors here (src/motors/README.md)");
             return;
         }
 
