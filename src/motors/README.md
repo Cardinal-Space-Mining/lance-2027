@@ -37,5 +37,8 @@ Which motor is missing stands in the node's status: "not ready on CAN: trencher"
 | **Linux** | `sudo apt install phoenix6 can-utils` (CTRE's [package source](https://v6.docs.ctr-electronics.com/en/stable/docs/installation/installation-nonfrc.html) first) | `pixi run can` |
 | **Mac** | `src/motors/container/motors_container setup`: 10 minutes, asks for the password | Nothing. After changes to `motor_node`: `motors_container build` |
 
+**A Mac's firewall drops what comes from the container, and from the LiDAR,** because it doesn't know our programs. Nothing says so: the motors are just "not there". On the robot's Mac and
+at a bench it has to be off (System Settings → Network → Firewall). Tried on the M2 on 1 January 2027: of 20 packets from the container our Python got none, and Apple's all 20.
+
 On a Mac with `source:=live`, ROS goes over the container's network instead of staying on loopback. Another terminal hears it after
 `export LANCE_DDS_HERE=192.168.64.1 LANCE_DDS_THERE=192.168.64.250`.

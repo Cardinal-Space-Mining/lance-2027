@@ -103,7 +103,11 @@ setUp() {
     switchRosettaOff
     startServices
     [[ -n "$(kernel)" ]] || buildKernel
-    hasImage || container build -t "$IMAGE" "$HERE"
+    if ! hasImage; then
+        container build -t "$IMAGE" "$HERE"
+        container builder stop  # it would keep 2 GB
+    fi
+
     build
     status
 }
