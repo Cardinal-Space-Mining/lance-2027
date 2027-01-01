@@ -115,7 +115,7 @@ lance_library(ros_glue
     USES lance_perception rclcpp::rclcpp ${lance_msgs_TARGETS}
         ${geometry_msgs_TARGETS} ${sensor_msgs_TARGETS})
 lance_library(link
-    SOURCES link/frame.cpp link/encoders.cpp
+    SOURCES link/frame.cpp link/encoders.cpp link/scan_codec.cpp
     USES lance_ros_glue PkgConfig::ZSTD)
 
 lance_program(lidar_node
@@ -138,6 +138,9 @@ lance_program(describe
     USES lance_link lance_autonomy lance_control lance_station)
 lance_program(offline_replay
     SOURCES apps/offline_replay.cpp USES lance_link rosbag2_cpp::rosbag2_cpp)
+
+lance_program(train_scan_codec
+    SOURCES apps/train_scan_codec.cpp USES lance_link rosbag2_cpp::rosbag2_cpp)
 
 # --- Tests --------------------------------------------------------------------
 lance_test(common/test_common.cpp USES lance_common)
