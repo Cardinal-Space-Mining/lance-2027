@@ -89,8 +89,11 @@ lance_library(lidar
     USES lance_robot)
 lance_library(sick
     SOURCES
+        lidar/sick/accelerometer_correction.cpp
         lidar/sick/clock_estimator.cpp lidar/sick/cola_client.cpp
-        lidar/sick/driver.cpp lidar/sick/session.cpp lidar/sick/telegram.cpp
+        lidar/sick/driver.cpp lidar/sick/imu_correction.cpp
+        lidar/sick/imu_timing.cpp lidar/sick/orientation_correction.cpp
+        lidar/sick/session.cpp lidar/sick/telegram.cpp
         lidar/sick/turn_assembler.cpp lidar/sick/udp_receiver.cpp
     USES lance_lidar)
 lance_library(perception

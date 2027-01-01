@@ -20,6 +20,7 @@
 #include "lidar/scan.hpp"
 #include "lidar/sick/clock_estimator.hpp"
 #include "lidar/sick/cola_client.hpp"
+#include "lidar/sick/imu_correction.hpp"
 #include "lidar/sick/session.hpp"
 #include "lidar/sick/turn_assembler.hpp"
 #include "lidar/sick/udp_receiver.hpp"
@@ -96,6 +97,7 @@ protected:
     ColaClient client;
     ClockEstimator clock;
     TurnAssembler assembler;
+    ImuCorrection imu;
     Segment segment;
 
     // --- Shared ---
