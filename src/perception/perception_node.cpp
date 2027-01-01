@@ -4,7 +4,6 @@
 // Mission control runs the same program on the scans that come over the radio,
 // for the driver's view: launch renames its topics to /station/perception.
 
-#include <sensor_msgs/msg/imu.hpp>
 
 #include <lance_msgs/srv/reset.hpp>
 
@@ -18,7 +17,6 @@
 namespace lance
 {
 
-using ImuMsg = sensor_msgs::msg::Imu;
 
 class PerceptionNode : public NodeBase
 {

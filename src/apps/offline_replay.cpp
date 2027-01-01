@@ -18,7 +18,6 @@
 
 #include <rclcpp/serialization.hpp>
 #include <rosbag2_cpp/reader.hpp>
-#include <sensor_msgs/msg/imu.hpp>
 
 #include "common/log.hpp"
 #include "common/profile.hpp"
@@ -30,7 +29,6 @@
 
 
 using namespace lance;
-using ImuMsg = sensor_msgs::msg::Imu;
 
 namespace
 {

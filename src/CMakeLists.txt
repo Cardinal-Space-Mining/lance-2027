@@ -66,6 +66,10 @@ function(lance_test file)
     endif()
     ament_add_gtest(${name} ${file} TIMEOUT 60)
     target_link_libraries(${name} ${ARG_USES})
+    get_filename_component(folder ${file} DIRECTORY)
+    target_compile_definitions(
+        ${name} PRIVATE
+        TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/${folder}/test_data")
     set_tests_properties(${name} PROPERTIES LABELS "gtest;${tier}")
 endfunction()
 
@@ -83,6 +87,12 @@ lance_library(robot
 lance_library(lidar
     SOURCES lidar/scan.cpp lidar/bench_scan.cpp
     USES lance_robot)
+lance_library(sick
+    SOURCES
+        lidar/sick/clock_estimator.cpp lidar/sick/cola_client.cpp
+        lidar/sick/driver.cpp lidar/sick/session.cpp lidar/sick/telegram.cpp
+        lidar/sick/turn_assembler.cpp lidar/sick/udp_receiver.cpp
+    USES lance_lidar)
 lance_library(perception
     SOURCES perception/pipeline.cpp
     USES lance_lidar)
@@ -108,7 +118,8 @@ lance_library(link
     SOURCES link/frame.cpp link/encoders.cpp
     USES lance_ros_glue PkgConfig::ZSTD)
 
-lance_program(lidar_node SOURCES lidar/lidar_node.cpp USES lance_ros_glue)
+lance_program(lidar_node
+    SOURCES lidar/lidar_node.cpp USES lance_ros_glue lance_sick)
 lance_program(motor_node
     SOURCES motors/motor_node.cpp USES lance_ros_glue lance_motors)
 lance_program(perception_node
@@ -132,6 +143,7 @@ lance_program(offline_replay
 lance_test(common/test_common.cpp USES lance_common)
 lance_test(robot/test_robot.cpp USES lance_robot)
 lance_test(lidar/test_scan.cpp USES lance_lidar)
+lance_test(lidar/sick/test_sick.cpp USES lance_sick)
 lance_test(perception/test_pipeline.cpp USES lance_perception)
 lance_test(autonomy/test_mission.cpp USES lance_autonomy)
 lance_test(control/test_control.cpp USES lance_control)

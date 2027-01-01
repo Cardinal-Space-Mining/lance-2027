@@ -45,6 +45,14 @@ struct Scan
     }
 };
 
+/* Where a layer points: every beam's elevation, and the azimuth of column 0. */
+struct LayerDirection
+{
+    float elevation_rad;
+    float first_azimuth_rad;
+};
+const LayerDirection& layerDirection(size_t layer);
+
 /* Unit vector of a beam, in the sensor's frame. */
 const Eigen::Vector3f& beamDirection(size_t beam);
 

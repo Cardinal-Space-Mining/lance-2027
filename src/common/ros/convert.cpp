@@ -69,6 +69,41 @@ lidar::Scan fromMsg(const LidarScanMsg& msg)
     return scan;
 }
 
+ImuMsg toMsg(const lidar::ImuSample& sample)
+{
+    const auto toVector = [](const Eigen::Vector3d& from)
+    {
+        geometry_msgs::msg::Vector3 to;
+        to.x = from.x();
+        to.y = from.y();
+        to.z = from.z();
+        return to;
+    };
+
+    ImuMsg msg;
+    msg.header.stamp = toStamp(sample.stamp_ns);
+    msg.header.frame_id = "lidar_link";
+    msg.linear_acceleration = toVector(sample.acceleration_mps2);
+    msg.angular_velocity = toVector(sample.turn_rate_radps);
+    msg.orientation.w = sample.orientation.w();
+    msg.orientation.x = sample.orientation.x();
+    msg.orientation.y = sample.orientation.y();
+    msg.orientation.z = sample.orientation.z();
+    return msg;
+}
+
+lidar::ImuSample fromMsg(const ImuMsg& msg)
+{
+    const auto& acceleration = msg.linear_acceleration;
+    const auto& turn_rate = msg.angular_velocity;
+    return {
+        .stamp_ns = toNs(msg.header.stamp),
+        .acceleration_mps2 = {acceleration.x, acceleration.y, acceleration.z},
+        .turn_rate_radps = {   turn_rate.x,    turn_rate.y,    turn_rate.z},
+        .orientation = fromMsg(msg.orientation)
+    };
+}
+
 LidarScanMsg toMsg(const lidar::Scan& scan)
 {
     LidarScanMsg msg;

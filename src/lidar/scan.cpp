@@ -12,38 +12,25 @@ namespace lance::lidar
 namespace
 {
 
-// From multiscan-driver's multiscan_spec.hpp: elevation of each layer and the
-// azimuth of its first beam, as the sensor reports them (rad)
-constexpr std::array<float, NUM_LAYERS> ELEVATION_RAD{
-    -0.390975f,
-    -0.303366f,
-    -0.218469f,
-    -0.132131f,
-    -0.048453f,
-    0.034470f,
-    0.117062f,
-    0.219243f,
-    0.294787f,
-    0.375273f,
-    0.458180f,
-    0.544040f,
-    0.634508f,
-    0.731123f};
-constexpr std::array<float, NUM_LAYERS> FIRST_AZIMUTH_RAD{
-    2.961626f,
-    2.774730f,
-    2.715218f,
-    3.222567f,
-    2.724633f,
-    2.785353f,
-    2.958301f,
-    6.099781f,
-    5.912278f,
-    5.841743f,
-    0.103522f,
-    5.817581f,
-    5.873127f,
-    6.094876f};
+// As the sensor reports them in every telegram
+constexpr std::array<LayerDirection, NUM_LAYERS> LAYERS{
+    {
+     {-0.390975f, 2.961626f},
+     {-0.303366f, 2.774730f},
+     {-0.218469f, 2.715218f},
+     {-0.132131f, 3.222567f},
+     {-0.048453f, 2.724633f},
+     {0.034470f, 2.785353f},
+     {0.117062f, 2.958301f},
+     {0.219243f, 6.099781f},
+     {0.294787f, 5.912278f},
+     {0.375273f, 5.841743f},
+     {0.458180f, 0.103522f},
+     {0.544040f, 5.817581f},
+     {0.634508f, 5.873127f},
+     {0.731123f, 6.094876f},
+     }
+};
 
 std::array<Eigen::Vector3f, NUM_BEAMS> computeDirections()
 {
@@ -52,10 +39,10 @@ std::array<Eigen::Vector3f, NUM_BEAMS> computeDirections()
     std::array<Eigen::Vector3f, NUM_BEAMS> directions;
     for (size_t beam = 0; beam < NUM_BEAMS; beam++)
     {
-        const size_t layer = beam / NUM_COLUMNS;
-        const float azimuth = FIRST_AZIMUTH_RAD[layer] +
+        const LayerDirection& layer = LAYERS[beam / NUM_COLUMNS];
+        const float azimuth = layer.first_azimuth_rad +
                               static_cast<float>(beam % NUM_COLUMNS) * STEP_RAD;
-        const float elevation = ELEVATION_RAD[layer];
+        const float elevation = layer.elevation_rad;
         directions[beam] = {
             std::cos(elevation) * std::cos(azimuth),
             std::cos(elevation) * std::sin(azimuth),
@@ -67,6 +54,8 @@ std::array<Eigen::Vector3f, NUM_BEAMS> computeDirections()
 
 }  // namespace
 
+
+const LayerDirection& layerDirection(size_t layer) { return LAYERS[layer]; }
 
 const Eigen::Vector3f& beamDirection(size_t beam)
 {
