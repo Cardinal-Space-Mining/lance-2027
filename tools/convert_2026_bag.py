@@ -3,6 +3,9 @@
     python tools/convert_2026_bag.py RECORDING OUT.mcap \\
         [--start 600] [--seconds 900]
 
+It reads lance-2026's own messages: run it with the system's ROS, and with that
+workspace and ours sourced, not through pixi.
+
 Keeps the inputs: LiDAR scans, IMU, motors. A scan goes from 262 kB to 25 kB
 before compression, and nothing is lost: every beam's direction is fixed
 (src/lidar/scan.hpp), distances are whole millimetres.
@@ -53,32 +56,73 @@ def points_of(cloud):
     })
     return np.frombuffer(bytes(cloud.data), layout)
 
-def convert_scan(cloud):
-    points = points_of(cloud)
-    row = LAYER_ROW[points['layer'] & 15]
-    is_kept = (row >= 0) & (points['index'] < 360) & (points['range'] > 0)
-    points = points[is_kept]
-    beam = row[is_kept] * 360 + points['index']
+def times_of(points):
+    """When each point was measured, in microseconds."""
+    return points['tl'].astype(np.int64) + (points['th'].astype(np.int64) << 32)
 
-    distance = np.zeros(5040, np.uint16)
-    distance[beam] = np.round(points['range'] * 1000).clip(0, 65535)
+class TurnJoiner:
+    """Puts the sensor's turns back together.
 
-    intensity = np.zeros(5040, np.uint16)
-    intensity[beam] = points['intensity'].clip(0, 65535)
+    The driver of May 2026 began a cloud at column 210: with the end of one turn,
+    and the beginning of the next. Which turn a point is from follows from its
+    time and its column. A turn of which one cloud was lost keeps its other half.
+    """
+    COLUMN_US = 50_000 / 360
 
-    flags = np.zeros(5040, np.uint8)
-    flags[beam] = (points['reflective'] > 0) * LidarScan.FLAG_REFLECTOR
+    def __init__(self):
+        self.scan = None
+        self.began_us = 0
+
+    def add(self, cloud):
+        """The turns that this cloud completes."""
+        points = points_of(cloud)
+        points = points[
+            (LAYER_ROW[points['layer'] & 15] >= 0) & (points['index'] < 360)]
+        time_us = times_of(points)
+        stamp = cloud.header.stamp
+        stamp_us = stamp.sec * 1_000_000 + stamp.nanosec // 1000
+        began_us = (
+            stamp_us - time_us.min() + time_us
+            - points['index'] * self.COLUMN_US)
+        is_next = began_us > began_us.min() + 25_000
+
+        done = []
+
+        for half in (~is_next, is_next):
+            if not half.any():
+                continue
+
+            half_began_us = int(np.median(began_us[half]))
+
+            if (self.scan is None
+                    or abs(half_began_us - self.began_us) > 10_000):
+                if self.scan is not None:
+                    done.append(self.scan)
+
+                self.scan = empty_scan(half_began_us)
+                self.began_us = half_began_us
+
+            fill(self.scan, points[half])
+
+        return done
+
+
+def empty_scan(began_us):
+    scan = LidarScan()
+    scan.header.stamp.sec = began_us // 1_000_000
+    scan.header.stamp.nanosec = began_us % 1_000_000 * 1000
+    scan.header.frame_id = 'lidar_link'
+    return scan
+
+def fill(scan, points):
+    points = points[points['range'] > 0]
+    beam = LAYER_ROW[points['layer']] * 360 + points['index']
+    scan.range_mm[beam] = np.round(points['range'] * 1000).clip(0, 65535)
+    scan.intensity[beam] = points['intensity'].clip(0, 65535)
+    scan.flags[beam] = (points['reflective'] > 0) * LidarScan.FLAG_REFLECTOR
 
     if 'artifact' in points.dtype.names:
-        flags[beam[points['artifact'] < 0]] |= LidarScan.FLAG_GHOST
-
-    scan = LidarScan()
-    scan.header.stamp = cloud.header.stamp
-    scan.header.frame_id = 'lidar_link'
-    scan.range_mm = distance
-    scan.intensity = intensity
-    scan.flags = flags
-    return scan
+        scan.flags[beam[points['artifact'] < 0]] |= LidarScan.FLAG_GHOST
 
 
 def fault_bits(faults, prefix=''):
@@ -156,6 +200,7 @@ def convert(source, target, start_s, seconds):
             )
 
         infos, faults, counts = {}, {}, dict.fromkeys(TYPES, 0)
+        turns = TurnJoiner()
 
         def write(topic, message, time_ns):
             writer.write(topic, serialize_message(message), time_ns)
@@ -166,11 +211,8 @@ def convert(source, target, start_s, seconds):
             if time_ns > began_ns + seconds * 1e9:
                 break
             if topic == '/multiscan/lidar_scan':
-                write(
-                    '/lidar/scan',
-                    convert_scan(deserialize_message(data, PointCloud2)),
-                    time_ns
-                )
+                for scan in turns.add(deserialize_message(data, PointCloud2)):
+                    write('/lidar/scan', scan, time_ns)
             elif topic == '/multiscan/imu':
                 imu = deserialize_message(data, Imu)
                 imu.header.frame_id = 'lidar_link'

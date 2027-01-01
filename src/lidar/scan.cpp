@@ -45,11 +45,6 @@ constexpr std::array<float, NUM_LAYERS> FIRST_AZIMUTH_RAD{
     5.873127f,
     6.094876f};
 
-// Column 0 comes in the middle of the turn. Layers differ by under 0.25 ms,
-// which is 0.1 mm at 0.45 m/s: one value for all.
-constexpr double FIRST_COLUMN_TIME_S = 0.0209;
-constexpr double COLUMN_TIME_S = TURN_TIME_S / NUM_COLUMNS;
-
 std::array<Eigen::Vector3f, NUM_BEAMS> computeDirections()
 {
     constexpr float STEP_RAD =
@@ -82,10 +77,9 @@ const Eigen::Vector3f& beamDirection(size_t beam)
 
 double beamTimeS(size_t beam)
 {
-    const double time_s =
-        FIRST_COLUMN_TIME_S +
-        static_cast<double>(beam % NUM_COLUMNS) * COLUMN_TIME_S;
-    return time_s < TURN_TIME_S ? time_s : time_s - TURN_TIME_S;
+    // Layers differ by under 0.1 ms, which is 0.05 mm at 0.45 m/s
+    constexpr double COLUMN_TIME_S = TURN_TIME_S / NUM_COLUMNS;
+    return static_cast<double>(beam % NUM_COLUMNS) * COLUMN_TIME_S;
 }
 
 }  // namespace lance::lidar
