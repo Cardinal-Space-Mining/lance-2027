@@ -37,6 +37,7 @@ namespace configs = ctre::phoenix6::configs;
 namespace controls = ctre::phoenix6::controls;
 
 using namespace std::chrono_literals;
+using namespace units::literals;
 using Hertz = units::frequency::hertz_t;
 using Seconds = units::time::second_t;
 using Signal = phoenix::BaseStatusSignal;
@@ -93,7 +94,11 @@ Config wantedConfig(const MotorSetup& setup)
     config.CurrentLimits.StatorCurrentLimit =
         units::current::ampere_t{setup.stator_limit_a};
     config.CurrentLimits.StatorCurrentLimitEnable = true;
-    config.CurrentLimits.SupplyCurrentLimitEnable = false;
+    config.CurrentLimits.SupplyCurrentLimit =
+        units::current::ampere_t{setup.stator_limit_a};
+    config.CurrentLimits.SupplyCurrentLimitEnable = true;
+    // Otherwise it goes down to 40 A by itself after a second
+    config.CurrentLimits.SupplyCurrentLowerTime = 0_s;
     config.Voltage.PeakForwardVoltage = units::voltage::volt_t{most_v};
     config.Voltage.PeakReverseVoltage = units::voltage::volt_t{-most_v};
 
@@ -130,8 +135,14 @@ bool isSame(const Config& a, const Config& b)
             b.CurrentLimits.StatorCurrentLimit) &&
         a.CurrentLimits.StatorCurrentLimitEnable ==
             b.CurrentLimits.StatorCurrentLimitEnable &&
+        isNear(
+            a.CurrentLimits.SupplyCurrentLimit,
+            b.CurrentLimits.SupplyCurrentLimit) &&
         a.CurrentLimits.SupplyCurrentLimitEnable ==
             b.CurrentLimits.SupplyCurrentLimitEnable &&
+        isNear(
+            a.CurrentLimits.SupplyCurrentLowerTime,
+            b.CurrentLimits.SupplyCurrentLowerTime) &&
         isNear(a.Voltage.PeakForwardVoltage, b.Voltage.PeakForwardVoltage) &&
         isNear(a.Voltage.PeakReverseVoltage, b.Voltage.PeakReverseVoltage);
 
@@ -422,7 +433,10 @@ protected:
 class PhoenixMotors : public MotorBank
 {
 public:
-    PhoenixMotors(const RobotModel& robot, const std::string& canbus) :
+    PhoenixMotors(
+        const RobotModel& robot,
+        const std::string& canbus,
+        double most_current_a) :
         canbus{canbus},
         bus{canbus}
     {
@@ -430,8 +444,11 @@ public:
 
         for (size_t i = 0; i < NUM_MOTORS; i++)
         {
+            MotorSetup setup = robot.motors[i];
+            setup.stator_limit_a =
+                std::min(setup.stator_limit_a, most_current_a);
             this->motors[i] = std::make_unique<PhoenixMotor>(
-                robot.motors[i],
+                setup,
                 MOTOR_NAMES[i],
                 this->bus);
             this->motors[i]->addSignals(this->signals);
@@ -563,9 +580,10 @@ protected:
 
 std::unique_ptr<MotorBank> makePhoenixMotors(
     const RobotModel& robot,
-    const std::string& canbus)
+    const std::string& canbus,
+    double most_current_a)
 {
-    return std::make_unique<PhoenixMotors>(robot, canbus);
+    return std::make_unique<PhoenixMotors>(robot, canbus, most_current_a);
 }
 
 }  // namespace lance::motors

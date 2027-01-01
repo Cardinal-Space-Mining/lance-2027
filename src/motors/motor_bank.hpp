@@ -31,6 +31,7 @@ std::unique_ptr<MotorBank> makeBenchMotors(const RobotModel& robot);
  * this build has no Phoenix 6 (it only exists for Linux: README.md). */
 std::unique_ptr<MotorBank> makePhoenixMotors(
     const RobotModel& robot,
-    const std::string& canbus);
+    const std::string& canbus,
+    double most_current_a);
 
 }  // namespace lance::motors
