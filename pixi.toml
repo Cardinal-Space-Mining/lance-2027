@@ -81,7 +81,8 @@ setup = { cmd = "python tools/first_run.py", description = "First run: build, fe
 build = { cmd = "tools/capped colcon build --base-paths msgs src --symlink-install --cmake-args -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_EXPORT_COMPILE_COMMANDS=ON", description = "Build everything" }
 test = { cmd = "tools/capped python tools/run_tests.py", depends-on = ["build"], description = "Fast tests: under a minute, also what CI runs" }
 test-slow = { cmd = "tools/capped python tools/run_tests.py --slow", depends-on = ["build"], description = "Slow tests: once before a pull request" }
-test-sim = { cmd = "../tools/capped python -m pytest -q -n 4 tests", cwd = "sim", description = "The simulator's own tests: minutes, 7 GB" }
+# One worker takes up to 2.5 GB, one thread, and a class's expensive setup stays on it.
+test-sim = { cmd = "MEM=10G OPENBLAS_NUM_THREADS=1 LUNASIM_THREADS=1 ../tools/capped python -m pytest -n 3 --dist loadgroup tests", cwd = "sim", description = "The simulator's own tests: 5 minutes, 8 GB" }
 test-orca = { cmd = "python -m pytest -q tests", cwd = "orca", description = "Orca's own tests: seconds" }
 sim = { cmd = "python -m lunasim", description = "The simulator by itself: pixi run sim live" }
 orca = { cmd = "./orca", cwd = "orca", description = "The page that runs the team's computers" }
