@@ -1,0 +1,2154 @@
+{
+  "format": "lunasim-robot",
+  "format_version": 1,
+  "name": "compact",
+  "about": "A test robot: LANCE-2 scaled down, with a narrower gauge, five support stations, a smaller hopper and no CAD. It checks that a second profile runs without code changes (LS-39, #39). Not a real robot; values are illustrative.",
+  "vehicle": {
+    "empty_mass_kg": {
+      "value": 48,
+      "unit": "kg",
+      "source": "estimated",
+      "reference": "Test profile"
+    },
+    "drive_radius_m": {
+      "value": 0.036,
+      "unit": "m",
+      "source": "calibrated",
+      "reference": "docs/calibration.md, Findings: effective drive radius; the 45 mm sprocket overstated travel by 25%"
+    },
+    "motor_revs_per_drive_rev": {
+      "value": 64,
+      "unit": "ratio",
+      "source": "calibrated",
+      "reference": "docs/calibration.md, Findings"
+    },
+    "straight_efficiency": {
+      "value": 0.999,
+      "unit": "fraction",
+      "source": "calibrated",
+      "reference": "Belt speed to ground speed on packed soil; docs/calibration.md, Continuous motor replay"
+    },
+    "straight_surface_loose_loss": {
+      "value": 0.012,
+      "unit": "fraction per unit surface looseness",
+      "source": "calibrated",
+      "reference": "Straight progress lost to shallow loose cover; docs/calibration.md, Continuous motor replay, Soil and elevation"
+    },
+    "straight_deep_loose_loss": {
+      "value": 0.05,
+      "unit": "fraction per unit bed weakness",
+      "source": "calibrated",
+      "reference": "Straight progress lost over deep loose soil; docs/calibration.md, Continuous motor replay, Soil and elevation"
+    },
+    "climbing_loss": {
+      "value": [0.25, 2.55, 0.21, 2.05],
+      "unit": "[bank slope at onset, loss per slope beyond, climb slope at onset, loss per slope beyond]",
+      "source": "estimated",
+      "reference": "Loss of progress on a bank under the front of the belts and on a climb. KSC 2026 runs 1 and 2: none up to 8 degrees, 2% at 8 to 12, 9% beyond; docs/calibration.md, Where a replay leaves the real path (LANCE-2 value)"
+    },
+    "full_traction_load_fraction": {
+      "value": 0.125,
+      "unit": "fraction of total weight per belt",
+      "source": "estimated",
+      "reference": "A belt carrying less than this share of the static weight loses thrust and steering in proportion (a hanging track cannot propel the chassis)"
+    },
+    "turn_center_x_m": {
+      "value": 0.0,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Point the robot turns about, ahead of its middle"
+    },
+    "turn_grip": {
+      "value": 0.8,
+      "unit": "fraction",
+      "source": "calibrated",
+      "reference": "Yaw rate over differential belt speed / gauge on packed soil; docs/calibration.md, Findings (measured median 63.4%)"
+    },
+    "turn_surface_loose_loss": {
+      "value": 0.23,
+      "unit": "fraction per unit surface looseness",
+      "source": "calibrated",
+      "reference": "Turn grip lost to shallow loose cover; docs/calibration.md, Continuous motor replay"
+    },
+    "turn_worn_loss": {
+      "value": 0.08,
+      "unit": "fraction",
+      "source": "calibrated",
+      "reference": "Turn grip lost on ground whose bonds the belts have broken (soil.worn_slide_m). KSC 2026, each run foretelling the other; docs/calibration.md, Ground that was worked"
+    },
+    "worn_resistance": {
+      "value": 0.12,
+      "unit": "force / weight",
+      "source": "calibrated",
+      "reference": "Rolling resistance of the belts on ground whose bonds they have broken (soil.worn_slide_m), none on fresh ground: the force that explains how much way KSC's robot lost in turns, each run foretelling the other; docs/calibration.md, Turning uses up the grip"
+    },
+    "arc_relief": {
+      "value": 0.22,
+      "unit": "per gauge",
+      "source": "calibrated",
+      "reference": "How much less of a turn is lost for each gauge of the arc's radius: 1 / (1 + this x radius). KSC 2026 kept 0.49 to 0.58 of turns on the spot and 0.68 of arcs wider than 0.8 m; docs/calibration.md, Ground that was worked"
+    },
+    "side_slope_turn": {
+      "value": 5.0,
+      "unit": "1/m2",
+      "source": "calibrated",
+      "reference": "How far a side slope turns the robot for each metre it drives, over the slope and the distance between its weight and the belts' grip. Straight drives of KSC 2026: 6.0 in run 1, 3.8 in run 2, which means that soil shears by 3.5 cm before it holds; docs/calibration.md, Side slopes"
+    },
+    "turn_tilt_loss": {
+      "value": 0.8,
+      "unit": "fraction per unit slope",
+      "source": "estimated",
+      "reference": "Turn grip lost as the robot tilts, whichever way. Yaw rate over 315 s of turns in KSC 2026 runs 1 and 2; docs/calibration.md, Where a replay leaves the real path (LANCE-2 value)"
+    },
+    "track_mobility": {
+      "value": 0.85,
+      "unit": "fraction",
+      "source": "calibrated",
+      "reference": "Share of belt-loosened soil that moves; docs/calibration.md, Findings"
+    },
+    "track_mobility_soft_soil_loss": {
+      "value": 0.6,
+      "unit": "fraction per unit weakness",
+      "source": "calibrated",
+      "reference": "Spinning cleats recirculate the same grains on a weak bed; docs/calibration.md, Findings"
+    }
+  },
+  "excavation": {
+    "dump_rate_kg_per_s": {
+      "value": 0.0,
+      "unit": "kg/s",
+      "source": "estimated",
+      "reference": "Optional independent discharge restriction. Zero uses the swept gate volume alone."
+    },
+    "bucket_volume_l": {
+      "value": 0.106,
+      "unit": "L",
+      "source": "estimated",
+      "reference": "lance/src/robot/model/dynamics.hpp, TRENCHER constants (compact borrows LANCE-2)"
+    },
+    "gear_ratio": {
+      "value": 64,
+      "unit": "motor rev/output rev",
+      "source": "estimated",
+      "reference": "lance/src/robot/model/dynamics.hpp, TRENCHER constants (compact borrows LANCE-2)"
+    },
+    "drive_radius_m": {
+      "value": 0.04826,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "lance/src/robot/model/dynamics.hpp, TRENCHER constants (compact borrows LANCE-2)"
+    },
+    "impact_radius_m": {
+      "value": 0.0953,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "lance/src/robot/model/dynamics.hpp, TRENCHER constants (compact borrows LANCE-2)"
+    },
+    "efficiency": {
+      "value": 0.75,
+      "unit": "fraction",
+      "source": "estimated",
+      "reference": "First-order drive and lift estimates, see docs/calibration.md, Ladder pickup"
+    },
+    "motor_kt": {
+      "value": 0.018,
+      "unit": "N m/A",
+      "source": "estimated",
+      "reference": "First-order drive and lift estimates, see docs/calibration.md, Ladder pickup"
+    },
+    "lift_n_per_amp": {
+      "value": 30,
+      "unit": "N/A at tip",
+      "source": "estimated",
+      "reference": "First-order drive and lift estimates, see docs/calibration.md, Ladder pickup"
+    },
+    "chain_limit_a": {
+      "value": 120,
+      "unit": "A",
+      "source": "estimated",
+      "reference": "LANCE-2 r2 stator limit, assumed for other profiles"
+    },
+    "idle_current_a": {
+      "value": 7,
+      "unit": "A",
+      "source": "estimated",
+      "reference": "LANCE-2 tools fit, assumed for other profiles"
+    },
+    "lift_limit_n": {
+      "value": 537,
+      "unit": "N",
+      "source": "estimated",
+      "reference": "LANCE-2 (20 - 2.1) A times estimated lift force per amp"
+    },
+    "fill_fraction": {
+      "value": 0.2,
+      "unit": "fraction",
+      "source": "estimated",
+      "reference": "Share of its volume a scoop still holds when it leaves the soil; the rest shakes out. Payload per metre in KSC 2026 digs, weighed by the current of the hopper actuator, docs/calibration.md, What the scoops lift (LANCE-2 value)"
+    },
+    "refill_m": {
+      "value": 0.04,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "pour_half_width_m": {
+      "value": 0.2105,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Half the width over which soil that slides down inside the ladder's cover pours out"
+    },
+    "overflow_exit": {
+      "value": [0.1, 0.3, 1.8, 0.8],
+      "unit": "[height m, slowest and fastest forward m/s, sideways m/s at the edge]",
+      "source": "estimated",
+      "reference": "Soil a full hopper turns away pours out under the front of the ladder's cover and lands up to 25 cm ahead, wider than the cover: KSC 2026 broadcast, run 1 at 303 s"
+    },
+    "throw_fraction": {
+      "value": 0.12,
+      "unit": "fraction at nominal speed",
+      "source": "estimated",
+      "reference": "Front spray observed in run 2 at 66 s, magnitude estimated"
+    },
+    "cover_mouth_m": {
+      "value": 0.03,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "LANCE-2 value (measured: LANCE-2 CAD: how far up the ladder from its lower pulley the plate over it begins)"
+    },
+    "stones_kept": {
+      "value": 0.1,
+      "unit": "fraction",
+      "source": "estimated",
+      "reference": "LANCE-2 value (estimated: Chance, at each hit, that a scoop keeps a stone small enough to lie in it (motion.stand_in_parts); it flings the others out ahead. The driver: most were flung at KSC 2026, and no big one ever reached the hopper, docs/calibration.md, Stones in the bed)"
+    },
+    "scoop_rivets": {
+      "value": [
+        0.12,
+        300
+      ],
+      "unit": "[chance, N]",
+      "source": "estimated",
+      "reference": "LANCE-2 value (estimated: A scoop that pulls at a stone with excavation.lift_limit_n loses all but one of its rivets with this chance, falling to none at the pull after the comma. KSC 2026 run 2: some 60 scoops passed the stone in 2.5 s; two came off and others were left hanging by one rivet, docs/calibration.md, Stones in the bed)"
+    },
+    "loose_scoop": {
+      "value": [
+        0.5,
+        540,
+        0.04,
+        0.1
+      ],
+      "unit": "[chance, N, chance, chance]",
+      "source": "estimated",
+      "reference": "LANCE-2 value (estimated: What a scoop that hangs by one rivet does each time it runs up under the ladder's cover: the chance that it catches there; how much that drags on the chain; the chance that it then wedges and jams the chain until it is reversed; and the chance that it comes off. The drag is measured: after the hit of KSC 2026 run 2 the lifted chain drew up to 30 A more on some turns of the loop and nothing more on others. The team names jams by loose scoops as LANCE-2's main failure, docs/calibration.md, Stones in the bed)"
+    },
+    "drive_slip_s": {
+      "value": 2.0,
+      "unit": "s",
+      "source": "estimated",
+      "reference": "LANCE-2 value (estimated: How long, on average, a chain that a loose scoop jams can be driven on before the belt slides off the cage that drives it. After KSC 2026 run 2 it had, and sat crooked, docs/calibration.md, Stones in the bed)"
+    },
+    "kickback_support_fraction": {
+      "value": 0.05,
+      "unit": "fraction of supported weight",
+      "source": "calibrated",
+      "reference": "Largest share of the supported weight the running cutter carries. KSC 2026: the nose stands no higher with the cutter in than without, docs/calibration.md, The end that follows sits deeper"
+    }
+  },
+  "contact": {
+    "support_compact_stiffness_n_per_m": {
+      "value": 4200,
+      "unit": "N/m per support station",
+      "source": "calibrated",
+      "reference": "Belt, suspension and soil stiffness on compact ground, swept from 2,450 to 7,000 against run 2 pitch; docs/calibration.md, Soil and elevation"
+    },
+    "support_loose_stiffness_n_per_m": {
+      "value": 1666,
+      "unit": "N/m per support station",
+      "source": "calibrated",
+      "reference": "The same over deep loose soil, blended by the loose fraction; docs/calibration.md, Soil and elevation"
+    },
+    "support_damping_ratio": {
+      "value": 1.22,
+      "unit": "ratio",
+      "source": "estimated",
+      "reference": "Damping relative to critical for one station's share of the mass"
+    }
+  },
+  "body": {
+    "radii_of_gyration_m": {
+      "value": [
+        0.32,
+        0.29
+      ],
+      "unit": "[pitch m, roll m]",
+      "source": "estimated",
+      "reference": "Pitch and roll inertia as mass times radius squared"
+    },
+    "payload_lever_m": {
+      "value": 0.1,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Hopper load centre behind the support centre"
+    },
+    "load_transfer_height_m": {
+      "value": 0.22,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Centre of gravity height for load transfer under acceleration and turning"
+    },
+    "bump_stop_gap_m": {
+      "value": 0.014,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Compression at which the progressive bump stop engages"
+    },
+    "bump_stop_stiffness_n_per_m": {
+      "value": 14000,
+      "unit": "N/m per station",
+      "source": "estimated",
+      "reference": "Bump stop stiffness"
+    },
+    "rebound_limit_m": {
+      "value": 0.025,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Largest upward station offset shown and used by the soil solve"
+    }
+  },
+  "tracks": {
+    "half_gauge_m": {
+      "value": 0.27,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Test profile"
+    },
+    "support_station_span_m": {
+      "value": [
+        -0.24,
+        0.24
+      ],
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Test profile"
+    },
+    "num_support_stations": {
+      "value": 5,
+      "unit": "count",
+      "source": "estimated",
+      "reference": "Test profile"
+    },
+    "support_roller_radius_m": {
+      "value": 0.055,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Test profile"
+    },
+    "contact_profile_half_length_m": {
+      "value": 0.05,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Test profile"
+    },
+    "contact_strip_offsets_m": {
+      "value": [
+        -0.032,
+        0,
+        0.032
+      ],
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Three strips across each belt sampled for support"
+    },
+    "suspension_travel_m": {
+      "value": 0.021,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Vertical travel of a support station before the bump stop"
+    },
+    "shoe_half_width_m": {
+      "value": 0.04,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Test profile"
+    },
+    "contact_half_length_m": {
+      "value": 0.29,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Test profile"
+    },
+    "cleat_pitch_m": {
+      "value": 0.061,
+      "unit": "m",
+      "source": "measured",
+      "reference": "LANCE 2026 CAD (csm-sim assets/gz/lance2), grouser spacing"
+    },
+    "cleat_length_m": {
+      "value": 0.016,
+      "unit": "m",
+      "source": "measured",
+      "reference": "LANCE 2026 CAD (csm-sim assets/gz/lance2), grouser length along the belt"
+    },
+    "cleat_height_m": {
+      "value": 0.006,
+      "unit": "m",
+      "source": "measured",
+      "reference": "LANCE 2026 CAD (csm-sim assets/gz/lance2), grouser height"
+    },
+    "spoil_edge_offset_m": {
+      "value": 0.064,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Distance from the belt centreline at which scattered soil lands"
+    },
+    "belt_half_width_m": {
+      "value": 0.06,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Half width of the rigid belt for soil clearing"
+    },
+    "belt_rear_x_m": {
+      "value": -0.37,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Test profile"
+    },
+    "belt_front_x_m": {
+      "value": 0.39,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Test profile"
+    },
+    "belt_flat_half_length_m": {
+      "value": 0.165,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Half length of the flat lower run, beyond which the belt curves up"
+    },
+    "belt_end_rise_m_per_m": {
+      "value": 0.038,
+      "unit": "m/m",
+      "source": "estimated",
+      "reference": "Rise of the curved belt ends per metre beyond the flat run"
+    },
+    "belt_end_compliance_m": {
+      "value": 0.002,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Shoe compliance allowance at the belt ends"
+    }
+  },
+  "footprint": {
+    "collision_sections": {
+      "value": [
+        [
+          -0.55,
+          -0.42,
+          0.27
+        ],
+        [
+          -0.42,
+          0.4,
+          0.31
+        ],
+        [
+          0.4,
+          0.52,
+          0.2
+        ]
+      ],
+      "unit": "[x min m, x max m, half width m]",
+      "source": "estimated",
+      "reference": "Test profile"
+    },
+    "layout_footprint": {
+      "value": [
+        -0.55,
+        0.52,
+        0.31
+      ],
+      "unit": "[x min m, x max m, half width m]",
+      "source": "estimated",
+      "reference": "the extent of collision_sections; the layout generator's clearance and spawn footprint"
+    },
+    "underside_plates": {
+      "value": [
+        [
+          -0.645,
+          -0.48,
+          0.245,
+          0.3,
+          0.314
+        ],
+        [
+          -0.515,
+          -0.465,
+          0,
+          0.15,
+          0.124
+        ],
+        [
+          -0.48,
+          0.29,
+          0,
+          0.245,
+          0.098
+        ],
+        [
+          -0.49,
+          0.42,
+          0.218,
+          0.268,
+          0.096
+        ],
+        [
+          -0.295,
+          -0.20500000000000002,
+          0.15,
+          0.25,
+          0.056
+        ],
+        [
+          0.05500000000000001,
+          0.14500000000000002,
+          0.15,
+          0.25,
+          0.056
+        ]
+      ],
+      "unit": "[x min m, x max m, inner |y| m, outer |y| m, height m]",
+      "source": "estimated",
+      "reference": "Lower envelope approximated from LANCE link clearances: rear brackets, belly pan, frame rails, roller brackets"
+    },
+    "hopper_underside": {
+      "value": [
+        -0.505,
+        0.35,
+        0,
+        0.239
+      ],
+      "unit": "[x min m, x max m, inner |y| m, outer |y| m]",
+      "source": "estimated",
+      "reference": "Plan extent of the hopper floor"
+    },
+    "hopper_underside_height_m": {
+      "value": 0.319,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Hopper floor height at the hinge"
+    },
+    "hopper_underside_reach_m": {
+      "value": 0.94,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Hinge-to-teeth distance that turns cut depth into extra floor angle"
+    },
+    "hopper_underside_max_lift_rad": {
+      "value": 0.175,
+      "unit": "rad",
+      "source": "estimated",
+      "reference": "Largest extra floor angle while cutting"
+    },
+    "cutter_guard": {
+      "value": [
+        0.31,
+        0.48,
+        0.13,
+        0.18
+      ],
+      "unit": "[x min m, x max m, inner |y| m, outer |y| m]",
+      "source": "estimated",
+      "reference": "Plan extent of the ladder side guards"
+    },
+    "cutter_guard_height_m": {
+      "value": 0.19,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Guard height at its rear edge"
+    },
+    "cutter_guard_slope": {
+      "value": 0.48,
+      "unit": "m/m",
+      "source": "estimated",
+      "reference": "Guard height lost per metre forward"
+    },
+    "teeth_extent_m": {
+      "value": [
+        0.355,
+        0.584
+      ],
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Ladder teeth along x"
+    },
+    "match_half_size_m": {
+      "value": [
+        0.53,
+        0.31
+      ],
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Test profile"
+    },
+    "match_center_x_m": {
+      "value": -0.025,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Envelope centre along x"
+    },
+    "match_cutter_x_m": {
+      "value": [
+        0.42,
+        0.68
+      ],
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Cutter footprint along x for the mining-zone indicator"
+    },
+    "match_cutter_half_width_m": {
+      "value": 0.139,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Cutter footprint half width for the mining-zone indicator"
+    },
+    "plan_rectangles": {
+      "value": {
+        "track": [
+          0,
+          0.86,
+          0.11
+        ],
+        "body": [
+          -0.12,
+          0.95,
+          0.48
+        ],
+        "cutter": [
+          0.5,
+          0.32,
+          0.28
+        ],
+        "mast": [
+          0.29,
+          0.07,
+          0.46
+        ]
+      },
+      "unit": "[centre x m, length m, width m]; tracks centred on each belt",
+      "source": "estimated",
+      "reference": "Plan view drawn on the replay page"
+    }
+  },
+  "cutter": {
+    "drum_half_width_m": {
+      "value": 0.11,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Test profile"
+    },
+    "teeth_center_x_m": {
+      "value": 0.515,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Centre of the tooth envelope that limits lowering"
+    },
+    "teeth_half_width_m": {
+      "value": 0.15,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Half width of the tooth envelope"
+    },
+    "teeth_curvature_per_m": {
+      "value": 4.6,
+      "unit": "1/m",
+      "source": "estimated",
+      "reference": "Curvature of the tooth envelope in side view"
+    },
+    "teeth_clearance_m": {
+      "value": 0.0154,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Height of the lowest tooth above the chassis plane when raised"
+    }
+  },
+  "hopper": {
+    "pivot_xyz_m": {
+      "value": [
+        -0.39,
+        0.0,
+        0.3
+      ],
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Test profile"
+    },
+    "carry_angle_rad": {
+      "value": 0.175,
+      "unit": "rad",
+      "source": "measured",
+      "reference": "lance config/actions/tf.json, robot_tf.lance2, hopper_joint rpy pitch and limit"
+    },
+    "raised_angle_rad": {
+      "value": 0.02,
+      "unit": "rad",
+      "source": "measured",
+      "reference": "Recorded KSC hopper transform while unloading, docs/calibration.md"
+    },
+    "lift_rate_rad_per_s": {
+      "value": 0.18,
+      "unit": "rad/s",
+      "source": "estimated",
+      "reference": "Actuator lift speed"
+    },
+    "actuator_angle": {
+      "value": [
+        0.35,
+        0.35,
+        0.01,
+        0.34
+      ],
+      "unit": "[offset rad, rad per unit position, min rad, max rad]",
+      "source": "calibrated",
+      "reference": "Hinge angle from normalized actuator position in the KSC replay, docs/calibration.md"
+    },
+    "lifted_angle_rad": {
+      "value": 0.035,
+      "unit": "rad",
+      "source": "estimated",
+      "reference": "Below this the hopper counts as raised for unloading"
+    },
+    "gate_open_rad": {
+      "value": 1.12,
+      "unit": "rad",
+      "source": "estimated",
+      "reference": "Rear hatch open angle"
+    },
+    "gate_max_hopper_angle_rad": {
+      "value": 0.11,
+      "unit": "rad",
+      "source": "estimated",
+      "reference": "The hatch opens only once the hopper is this far up"
+    },
+    "gate_rate_rad_per_s": {
+      "value": 3.0,
+      "unit": "rad/s",
+      "source": "estimated",
+      "reference": "Hatch speed"
+    },
+    "gate_open_fraction": {
+      "value": 0.95,
+      "unit": "fraction",
+      "source": "estimated",
+      "reference": "Share of gate_open_rad at which the belt starts"
+    },
+    "chain_speed_m_per_s": {
+      "value": 0.72,
+      "unit": "m/s",
+      "source": "estimated",
+      "reference": "Bucket chain speed while cutting"
+    },
+    "belt_speed_m_per_s": {
+      "value": 0.61,
+      "unit": "m/s",
+      "source": "estimated",
+      "reference": "Hopper belt speed while unloading"
+    },
+    "release_x_m": {
+      "value": [
+        -0.086,
+        -0.064
+      ],
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Parcel release range behind the head pulley, belt frame"
+    },
+    "release_width_m": {
+      "value": 0.39,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Width of the released ribbon"
+    },
+    "release_z_m": {
+      "value": [
+        0.02,
+        0.055
+      ],
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Parcel release height range, belt frame"
+    },
+    "release_velocity_m_per_s": {
+      "value": [
+        [
+          -0.61,
+          0,
+          -0.1
+        ],
+        [
+          0.13,
+          0.08,
+          0.1
+        ]
+      ],
+      "unit": "[mean xyz, standard deviation xyz] m/s",
+      "source": "estimated",
+      "reference": "Parcel launch velocity in the belt frame"
+    },
+    "parcels_per_pulse": {
+      "value": [
+        96,
+        0.55
+      ],
+      "unit": "[parcels, per kg]",
+      "source": "estimated",
+      "reference": "Discharge sampling density"
+    },
+    "rim_height_m": {
+      "value": 0.27,
+      "unit": "m above belt",
+      "source": "estimated",
+      "reference": "LANCE-2 gate top 0.300 m above hinge less 0.030 m belt surface, borrowed for other profiles"
+    },
+    "release_speed_fraction": {
+      "value": 0.45,
+      "unit": "fraction of chain speed",
+      "source": "estimated",
+      "reference": "Assumed rearward speed after deflection at crest, docs/calibration.md"
+    },
+    "side_walls": {
+      "value": [
+        [
+          -0.05,
+          0.03
+        ],
+        [
+          0.35,
+          0.165
+        ],
+        [
+          0.53,
+          0.175
+        ]
+      ],
+      "unit": "[x m in the hinge frame, height above the rim m]",
+      "source": "estimated",
+      "reference": "LANCE-2 value: How far the side panels stand above the gate and the front wall, LANCE-2 CAD"
+    },
+    "door": {
+      "value": [
+        0.291,
+        0.6,
+        3.0,
+        2.0
+      ],
+      "unit": "[m from the hinge to the bottom edge, kg, N m that the magnets hold, 1/s damping]",
+      "source": "estimated",
+      "reference": "LANCE-2 value: The rear door hangs from its top edge and weak magnets hold it shut (the team, December 2026). Length from the CAD; docs/calibration.md, Soil lost from the hopper"
+    },
+    "face_m": {
+      "value": 0.15,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "LANCE-2 value: How high a face of the load stands by itself at the open door while the robot stands still. Bumps bring it down; docs/calibration.md, Soil lost from the hopper"
+    },
+    "driving_wobble": {
+      "value": [
+        0.26,
+        0.4
+      ],
+      "unit": "rad, at belt speed m/s",
+      "source": "estimated",
+      "reference": "LANCE-2 value: How far bumps tip the load for a moment while driving: 1.5 times the shaking the IMU recorded at KSC 2026 (1.7 m/s² RMS on each axis at 0.3 to 0.5 m/s); docs/calibration.md, Soil lost from the hopper"
+    },
+    "front_clearance": {
+      "value": [
+        0.698,
+        0.0
+      ],
+      "unit": "[x at rim m, inward wall drop m/m]",
+      "source": "estimated",
+      "reference": "Rectangular payload envelope pending a measured front profile"
+    },
+    "gate_fill_fraction": {
+      "value": 0.55,
+      "unit": "fraction",
+      "source": "estimated",
+      "reference": "Mean occupied fraction of clear gate area, KSC run 2 offload check in docs/calibration.md"
+    }
+  },
+  "sensors": {
+    "lidar_xyz_m": {
+      "value": [
+        0.44,
+        0.0,
+        0.5
+      ],
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Test profile"
+    },
+    "lidar_rpy_rad": {
+      "value": [
+        3.141592653589793,
+        0.3,
+        0.0
+      ],
+      "unit": "rad",
+      "source": "estimated",
+      "reference": "Test profile"
+    },
+    "camera_xyz_m": {
+      "value": [
+        0.575,
+        0,
+        0.69
+      ],
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Proposed RGB camera above the LiDAR (docs/training-data.md)"
+    },
+    "camera_rpy_rad": {
+      "value": [
+        0.0,
+        0.3490658503988659,
+        0.0
+      ],
+      "unit": "rad",
+      "source": "estimated",
+      "reference": "Proposed camera, pitched down 20 degrees; the optical frame follows"
+    },
+    "self_occlusion_boxes": {
+      "value": [
+        [
+          -0.13,
+          0,
+          0.21,
+          0.8,
+          0.42,
+          0.32
+        ],
+        [
+          0.41,
+          0,
+          0.1,
+          0.3,
+          0.25,
+          0.2
+        ],
+        [
+          0,
+          0.27,
+          0.08,
+          0.75,
+          0.08,
+          0.16
+        ],
+        [
+          0,
+          -0.27,
+          0.08,
+          0.75,
+          0.08,
+          0.16
+        ],
+        [
+          0.34,
+          0,
+          0.41,
+          0.18,
+          0.1,
+          0.06
+        ]
+      ],
+      "unit": "[centre xyz m, size xyz m]",
+      "source": "estimated",
+      "reference": "Test profile"
+    },
+    "lidar_case_m": {
+      "value": 0.09,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "The multiScan136's case and window end 5 to 7 cm from its middle; the nearest return from the robot at KSC was at 0.117 m"
+    },
+    "lidar_hopper_offset_rad": {
+      "value": 0.0,
+      "unit": "rad, added to the hinge's angle for what the LiDAR sees of the hopper",
+      "source": "estimated",
+      "reference": "None: a robot for the tests"
+    },
+    "lidar_table": {
+      "value": "ksc136.npz",
+      "unit": "file in lunasim/sensors/data",
+      "source": "measured",
+      "reference": "Firing directions, times and housing mask from KSC run 2 scans, docs/calibration.md"
+    },
+    "imu_rate_hz": {
+      "value": 100,
+      "unit": "1/s",
+      "source": "estimated",
+      "reference": "LANCE-2 value: 100.5 and 101.0 a second in KSC 2026 runs 1 and 2"
+    },
+    "imu_at_rest": {
+      "value": [0.015, 0.08],
+      "unit": "[noise, bias of an axis] m/s², standard deviations",
+      "source": "estimated",
+      "reference": "LANCE-2 value: Robot switched on and still after KSC 2026 run 2; its length read 9.84 to 10.0 m/s²; docs/calibration.md, The multiScan136"
+    },
+    "imu_attitude": {
+      "value": [0.00035, 0.0009],
+      "unit": "[wander of the tilt, rad; drift of the heading, rad/min]",
+      "source": "estimated",
+      "reference": "LANCE-2 value: Robot still before and after the KSC 2026 runs; docs/calibration.md, The multiScan136"
+    },
+    "lidar_shaking_deg": {
+      "value": [0.08, 0.035, 0.02],
+      "unit": "deg RMS about each axis over a twelfth of a sweep: tracks, chain and belt at full speed",
+      "source": "estimated",
+      "reference": "LANCE-2 value: How the ground's height jumps from sweep to sweep in KSC 2026 runs 1 and 2, less what the simulated chassis bounces itself; grows with speed as imu_vibration; docs/calibration.md, The multiScan136"
+    },
+    "imu_vibration": {
+      "value": [
+        [2.2, 3.5, 2.7],
+        [1.07, 2.2, 1.5],
+        [1.1, 1.4, 1.8]
+      ],
+      "unit": "m/s² RMS along x, y, z of the sensor: tracks, chain and belt at full speed",
+      "source": "estimated",
+      "reference": "LANCE-2 value: KSC 2026 runs 1 and 2, mean of the two; docs/calibration.md, The multiScan136"
+    },
+    "imu_vibration_growth": {
+      "value": 0.3,
+      "unit": "power of the speed",
+      "source": "estimated",
+      "reference": "LANCE-2 value: At a quarter of full speed the tracks still shake the sensor 0.7 as much; docs/calibration.md, The multiScan136"
+    },
+    "imu_sway": {
+      "value": [10.0, 0.923],
+      "unit": "[Hz, share of the swing left after a reading]",
+      "source": "estimated",
+      "reference": "LANCE-2 value: The sensor swings sideways on its mount: autocorrelation of y in KSC 2026 runs 1 and 2; docs/calibration.md, The multiScan136"
+    },
+    "imu_turn_at_rest": {
+      "value": [0.002, 0.0003],
+      "unit": "[noise, bias of an axis] rad/s, standard deviations",
+      "source": "estimated",
+      "reference": "LANCE-2 value: KSC 2026 runs 1 and 2 with every motor off; docs/calibration.md, The multiScan136"
+    },
+    "imu_turn_shaking": {
+      "value": [
+        [0.08, 0.18, 0.13],
+        [0.02, 0.09, 0.02],
+        [0.01, 0.05, 0.012]
+      ],
+      "unit": "rad/s RMS about x, y, z of the sensor: tracks, chain and belt at full speed",
+      "source": "estimated",
+      "reference": "LANCE-2 value: KSC 2026 runs 1 and 2; docs/calibration.md, The multiScan136"
+    },
+    "lidar_intensity": {
+      "value": [0.64, 0.072, 0.8],
+      "unit": "[share of full scale far away, more close by, m over which that fades]",
+      "source": "estimated",
+      "reference": "LANCE-2 value: Soil and walls alike, at any angle: 328 sweeps of KSC 2026 runs 1 and 2; docs/calibration.md, The multiScan136"
+    },
+    "lidar_intensity_spread": {
+      "value": [0.006, 0.0095],
+      "unit": "[share of full scale, per m]",
+      "source": "estimated",
+      "reference": "LANCE-2 value: As lidar_intensity"
+    },
+    "lidar_range_noise": {
+      "value": [0.0048, 0.0004],
+      "unit": "[m, m per m]",
+      "source": "estimated",
+      "reference": "LANCE-2 value: Pairs of sweeps with the robot still, KSC 2026 runs 1 and 2; docs/calibration.md, The multiScan136"
+    }
+  },
+  "procedural": {
+    "chassis_boxes": {
+      "value": [
+        [
+          -0.05,
+          0,
+          0.164,
+          0.87,
+          0.53,
+          0.096,
+          8
+        ],
+        [
+          0.175,
+          0,
+          0.25,
+          0.27,
+          0.45,
+          0.115,
+          12
+        ]
+      ],
+      "unit": "[centre xyz m, size xyz m, material]",
+      "source": "estimated",
+      "reference": "Running gear and electronics box of the stand-in robot drawn when the team CAD is missing"
+    },
+    "belt_box": {
+      "value": [
+        0,
+        0.118,
+        0.72,
+        0.062,
+        0.055,
+        8
+      ],
+      "unit": "[centre x m, centre z m, size xyz m, material]; y is each belt",
+      "source": "estimated",
+      "reference": "Belt carcass"
+    },
+    "station_parts": {
+      "value": [
+        [
+          0.065,
+          0.126,
+          0.097,
+          0.126,
+          8,
+          1
+        ],
+        [
+          0.065,
+          0.068,
+          0.103,
+          0.068,
+          9,
+          1
+        ],
+        [
+          0.011,
+          0.106,
+          0.098,
+          0.022,
+          8,
+          0
+        ]
+      ],
+      "unit": "[centre z m, size xyz m, material, wheel 0/1] at each support station",
+      "source": "estimated",
+      "reference": "Rollers, hubs and shoes at each support station, following its offset"
+    },
+    "side_rail": {
+      "value": [
+        -0.084,
+        0.245,
+        0.263,
+        0.965,
+        0.034,
+        0.077,
+        9
+      ],
+      "unit": "[centre x m, |y| m, centre z m, size xyz m, material]",
+      "source": "estimated",
+      "reference": "Frame side rails"
+    },
+    "hopper_floor": {
+      "value": [
+        0.374,
+        0,
+        0,
+        0.748,
+        0.45,
+        0.053,
+        8
+      ],
+      "unit": "[centre xyz m, size xyz m, material] in the hinge frame",
+      "source": "estimated",
+      "reference": "Hopper floor"
+    },
+    "hopper_side_boxes": {
+      "value": [
+        [
+          0.35,
+          0.227,
+          0.16,
+          0.76,
+          0.017,
+          0.32,
+          9,
+          0
+        ],
+        [
+          0.78,
+          0.15,
+          0.17,
+          0.635,
+          0.023,
+          0.094,
+          10,
+          0.91
+        ]
+      ],
+      "unit": "[centre x m, |y| m, centre z m, size xyz m, material, pitch rad] in the hinge frame, mirrored",
+      "source": "estimated",
+      "reference": "Hopper walls and ladder sides"
+    },
+    "hopper_front": {
+      "value": [
+        0.725,
+        0,
+        0.12,
+        0.024,
+        0.45,
+        0.21,
+        9
+      ],
+      "unit": "[centre xyz m, size xyz m, material] in the hinge frame",
+      "source": "estimated",
+      "reference": "Hopper front plate"
+    },
+    "hopper_cover": {
+      "value": [
+        0.35,
+        0,
+        0.32,
+        0.76,
+        0.45,
+        0.02,
+        11
+      ],
+      "unit": "[centre xyz m, size xyz m, material] in the hinge frame",
+      "source": "estimated",
+      "reference": "Hopper cover, shown when toggled"
+    },
+    "gate": {
+      "value": [
+        -0.038,
+        0,
+        0.295,
+        -0.135,
+        0.014,
+        0.448,
+        0.27,
+        9
+      ],
+      "unit": "[hinge xyz m, hinge-to-centre z m, size xyz m, material] in the hinge frame",
+      "source": "estimated",
+      "reference": "Rear hatch"
+    },
+    "mast_boxes": {
+      "value": [
+        [
+          0.23,
+          0,
+          0.326,
+          0.219,
+          0.32,
+          0.044,
+          9
+        ],
+        [
+          0.31,
+          0,
+          0.431,
+          0.05,
+          0.061,
+          0.2,
+          9
+        ],
+        [
+          0.404,
+          0,
+          0.515,
+          0.244,
+          0.058,
+          0.04,
+          9
+        ],
+        [
+          0.516,
+          0,
+          0.565,
+          0.114,
+          0.132,
+          0.093,
+          8
+        ],
+        [
+          0.516,
+          0,
+          0.619,
+          0.12,
+          0.135,
+          0.017,
+          10
+        ],
+        [
+          0.55,
+          0,
+          0.673,
+          0.068,
+          0.141,
+          0.068,
+          12
+        ],
+        [
+          0.585,
+          0,
+          0.676,
+          0.013,
+          0.066,
+          0.04,
+          8
+        ]
+      ],
+      "unit": "[centre xyz m, size xyz m, material]",
+      "source": "estimated",
+      "reference": "Sensor mast, LiDAR and camera"
+    }
+  },
+  "cad": {
+    "model_setting": {
+      "value": "COMPACT_CAD",
+      "unit": "LUNASIM_<name> variable",
+      "source": "estimated",
+      "reference": "Test profile"
+    },
+    "model_default": {
+      "value": "no-such-model",
+      "unit": "path from the folder above LunaSIM",
+      "source": "estimated",
+      "reference": "Test profile"
+    },
+    "links": {
+      "value": {
+        "base": [
+          "base_link"
+        ],
+        "hopper": [
+          "hopper_link"
+        ]
+      },
+      "unit": "cache body: SDF links drawn in it",
+      "source": "measured",
+      "reference": "LANCE 2026 CAD (csm-sim assets/gz/lance2), model.sdf; the hinged body turns with the hopper joint"
+    },
+    "hinged_link": {
+      "value": "hopper",
+      "unit": "cache body",
+      "source": "measured",
+      "reference": "LANCE 2026 CAD (csm-sim assets/gz/lance2); its pose is the hinge"
+    },
+    "cache": {
+      "value": ".cad-cache-compact.npz",
+      "unit": "file in the repository root",
+      "source": "estimated",
+      "reference": "Test profile"
+    },
+    "moving_parts": {
+      "value": {
+        "GROUSER.171": "shoe",
+        "Flat Grouser.200": "flat",
+        "SHORT SCOOP.010": "scoop",
+        "Object.732": "lid",
+        "Object.715": "gate",
+        "Object.716": "braces"
+      },
+      "unit": "COLLADA node name: role",
+      "source": "measured",
+      "reference": "LANCE 2026 CAD (csm-sim assets/gz/lance2); one straight-run example of each repeated moving part"
+    },
+    "centered_parts": {
+      "value": [
+        "shoe",
+        "flat",
+        "scoop"
+      ],
+      "unit": "roles",
+      "source": "measured",
+      "reference": "Moving parts re-centred so they can be placed along a loop"
+    },
+    "skipped_prefixes": {
+      "value": [
+        "GROUSER.",
+        "Flat Grouser.",
+        "SHORT SCOOP.",
+        "Actuator Base.",
+        "BELT TEETH "
+      ],
+      "unit": "COLLADA node name prefixes",
+      "source": "measured",
+      "reference": "LANCE 2026 CAD (csm-sim assets/gz/lance2); the static copies that the animation replaces"
+    },
+    "origin_offset_m": {
+      "value": 0.00836,
+      "unit": "m",
+      "source": "measured",
+      "reference": "LANCE 2026 CAD (csm-sim assets/gz/lance2): lowest cleat 6.36 mm below the link origin, plus 2 mm shoe compliance to the belt contact plane"
+    }
+  },
+  "motion": {
+    "track_pulleys": {
+      "value": [
+        [
+          -0.362,
+          0.078,
+          0.08
+        ],
+        [
+          -0.362,
+          0.248,
+          0.048
+        ],
+        [
+          0.4,
+          0.078,
+          0.08
+        ],
+        [
+          0.152,
+          0.031,
+          0.033
+        ],
+        [
+          -0.152,
+          0.031,
+          0.033
+        ]
+      ],
+      "unit": "[x m, z m, radius m], clockwise",
+      "source": "measured",
+      "reference": "LANCE 2026 CAD (csm-sim assets/gz/lance2), track loop"
+    },
+    "track_y_m": {
+      "value": 0.32385,
+      "unit": "m",
+      "source": "measured",
+      "reference": "lance config tf.json, robot_tf.lance2 track centres"
+    },
+    "num_track_shoes": {
+      "value": 80,
+      "unit": "count",
+      "source": "measured",
+      "reference": "LANCE 2026 CAD (csm-sim assets/gz/lance2), alternating shoes and flats"
+    },
+    "track_parts": {
+      "value": [
+        "shoe",
+        "flat"
+      ],
+      "unit": "roles, repeated along the track",
+      "source": "measured",
+      "reference": "LANCE 2026 CAD (csm-sim assets/gz/lance2), alternating shoes and flats"
+    },
+    "shoe_lift_m": {
+      "value": 0.003,
+      "unit": "m",
+      "source": "measured",
+      "reference": "LANCE 2026 CAD (csm-sim assets/gz/lance2), flats sit this far inside the shoes"
+    },
+    "ladder_pulleys": {
+      "value": [
+        [
+          0.586,
+          0.424,
+          0.08
+        ],
+        [
+          0.975,
+          -0.074,
+          0.08
+        ]
+      ],
+      "unit": "[x m, z m, radius m] in the hinge frame",
+      "source": "measured",
+      "reference": "LANCE 2026 CAD (csm-sim assets/gz/lance2), bucket ladder"
+    },
+    "num_scoops": {
+      "value": 48,
+      "unit": "count",
+      "source": "measured",
+      "reference": "LANCE 2026 CAD (csm-sim assets/gz/lance2), bucket ladder"
+    },
+    "scoop_y_m": {
+      "value": [
+        -0.062,
+        0.065
+      ],
+      "unit": "m",
+      "source": "measured",
+      "reference": "LANCE 2026 CAD (csm-sim assets/gz/lance2), alternating scoop rows"
+    },
+    "scoop_pitch_rad": {
+      "value": -0.908,
+      "unit": "rad",
+      "source": "measured",
+      "reference": "LANCE 2026 CAD (csm-sim assets/gz/lance2), scoop angle on the chain"
+    },
+    "stand_in_parts": {
+      "value": {
+        "shoe": [
+          0.026,
+          0.076,
+          0.009
+        ],
+        "flat": [
+          0.022,
+          0.076,
+          0.003
+        ],
+        "scoop": [
+          0.034,
+          0.13,
+          0.026
+        ]
+      },
+      "unit": "size xyz m",
+      "source": "estimated",
+      "reference": "Boxes drawn for the moving parts without the CAD"
+    },
+    "actuator_foot_m": {
+      "value": [
+        0.005,
+        0.281,
+        0.272
+      ],
+      "unit": "m (|y|)",
+      "source": "measured",
+      "reference": "LANCE 2026 CAD (csm-sim assets/gz/lance2), frame pin of the lift cylinder"
+    },
+    "actuator_pin_m": {
+      "value": [
+        0.367,
+        0.281,
+        0.229
+      ],
+      "unit": "m (|y|) in the hinge frame",
+      "source": "measured",
+      "reference": "LANCE 2026 CAD (csm-sim assets/gz/lance2), hopper clevis of the lift cylinder"
+    },
+    "actuator_barrel": {
+      "value": [
+        0.148,
+        0.86
+      ],
+      "unit": "[max length m, share of span]",
+      "source": "estimated",
+      "reference": "Cylinder barrel length"
+    },
+    "actuator_radii_m": {
+      "value": [
+        0.019,
+        0.01,
+        0.022
+      ],
+      "unit": "[barrel m, rod m, collar m]",
+      "source": "estimated",
+      "reference": "Cylinder radii"
+    },
+    "gate_hinge_m": {
+      "value": [
+        -0.038,
+        0,
+        0.295
+      ],
+      "unit": "m in the hinge frame",
+      "source": "measured",
+      "reference": "LANCE 2026 CAD (csm-sim assets/gz/lance2), rear hatch crossbar"
+    },
+    "conveyor_slats": {
+      "value": [
+        17,
+        0.044,
+        0.748,
+        0.029
+      ],
+      "unit": "[count, spacing m, belt length m, height m]",
+      "source": "measured",
+      "reference": "LANCE 2026 CAD (csm-sim assets/gz/lance2), discharge conveyor"
+    },
+    "slat_size_m": {
+      "value": [
+        0.009,
+        0.437,
+        0.005
+      ],
+      "unit": "size xyz m",
+      "source": "measured",
+      "reference": "LANCE 2026 CAD (csm-sim assets/gz/lance2), conveyor crossbar"
+    },
+    "payload": {
+      "value": [
+        0.69,
+        0.421,
+        0.008,
+        0.03
+      ],
+      "unit": "[full length m, width m, start x m, belt height m] in the hinge frame",
+      "source": "estimated",
+      "reference": "Visible load on the hopper belt"
+    }
+  },
+  "actuation": {
+    "track_separation_m": {
+      "value": 0.632,
+      "unit": "m",
+      "source": "measured",
+      "reference": "lance src/robot/model/dynamics.hpp (LANCE >= 2); turns /cmd_vel into belt speeds as lance does"
+    },
+    "hopper_joint_name": {
+      "value": "hopper_joint",
+      "unit": "joint name",
+      "source": "measured",
+      "reference": "lance src/robot/core/ros_interface.hpp"
+    },
+    "actuator_angle_deg": {
+      "value": [
+        10.0,
+        -10.0
+      ],
+      "unit": "[at position 0 deg, at position 1 deg]",
+      "source": "measured",
+      "reference": "lance src/robot/model/dynamics.hpp (LANCE >= 2), linearActuatorToJointAngle"
+    },
+    "mining_depth_fit": {
+      "value": [
+        0.1108,
+        -0.3397
+      ],
+      "unit": "[offset m, m per unit position]",
+      "source": "measured",
+      "reference": "lance src/robot/model/dynamics.hpp (LANCE >= 2), cutter depth from actuator position"
+    },
+    "mining_max_depth_m": {
+      "value": 0.1108,
+      "unit": "m",
+      "source": "measured",
+      "reference": "lance src/robot/model/dynamics.hpp (LANCE >= 2)"
+    },
+    "actuator_start_position": {
+      "value": 0.75,
+      "unit": "normalized position",
+      "source": "measured",
+      "reference": "lance motor_sim, BasicActuator::setPosition(0.75)"
+    },
+    "hopper_belt_gearing": {
+      "value": 64.0,
+      "unit": "motor turns per pulley turn",
+      "source": "measured",
+      "reference": "lance src/robot/model/dynamics.hpp (LANCE >= 2)"
+    },
+    "hopper_belt_radius_m": {
+      "value": 0.028,
+      "unit": "m",
+      "source": "measured",
+      "reference": "lance src/robot/model/dynamics.hpp (LANCE >= 2)"
+    },
+    "hopper_num_bins": {
+      "value": 25,
+      "unit": "count",
+      "source": "measured",
+      "reference": "csm-sim src/deformable_terrain/deformable_terrain.cpp, Hopper"
+    },
+    "hopper_belt_deadzone_rps": {
+      "value": 1.0,
+      "unit": "motor turns/s",
+      "source": "measured",
+      "reference": "csm-sim src/deformable_terrain/deformable_terrain.cpp"
+    },
+    "trencher_deadzone_rps": {
+      "value": 1.0,
+      "unit": "motor turns/s",
+      "source": "measured",
+      "reference": "csm-sim src/deformable_terrain/deformable_terrain.cpp"
+    }
+  },
+  "teleop": {
+    "keyboard_speed_m_per_s": {
+      "value": 0.25,
+      "unit": "m/s",
+      "source": "estimated",
+      "reference": "Test profile"
+    },
+    "keyboard_turn_m_per_s": {
+      "value": 0.22,
+      "unit": "m/s",
+      "source": "estimated",
+      "reference": "Differential belt speed while turning with the keyboard"
+    },
+    "keyboard_mining_rps": {
+      "value": 20,
+      "unit": "motor turns/s",
+      "source": "calibrated",
+      "reference": "Manual mining drive speed, following KSC run 2 (docs/calibration.md, Findings)"
+    },
+    "mining_depth_m": {
+      "value": 0.103,
+      "unit": "m",
+      "source": "calibrated",
+      "reference": "Nominal manual cut depth, following KSC run 2 (docs/calibration.md, Findings)"
+    },
+    "track_max_rps": {
+      "value": 125.0,
+      "unit": "motor turns/s",
+      "source": "measured",
+      "reference": "lance teleop: full stick at high speed (hid_bindings.hpp, teleop_controller.cpp)"
+    },
+    "tool_max_rps": {
+      "value": [
+        175,
+        135
+      ],
+      "unit": "motor rev/s [trencher, hopper belt]",
+      "source": "estimated",
+      "reference": "lance/config/actions/robot_control.json, manual limits"
+    },
+    "stroke_rate": {
+      "value": [
+        0.143,
+        0.129
+      ],
+      "unit": "stroke/s [down, up]",
+      "source": "estimated",
+      "reference": "KSC r2_stroke, borrowed for other profiles"
+    },
+    "assist_positions": {
+      "value": [
+        0.064,
+        0.1,
+        0.47,
+        0.47,
+        0.9,
+        0.025
+      ],
+      "unit": "stroke [deepest, mining, transport, traversal, offload, tolerance]",
+      "source": "measured",
+      "reference": "lance config/actions/robot_control.json, assisted teleop"
+    },
+    "assist_speeds": {
+      "value": [
+        0.7,
+        0.8,
+        1.0
+      ],
+      "unit": "fraction [plunge, extract, max]",
+      "source": "measured",
+      "reference": "lance config/actions/robot_control.json, assisted teleop"
+    },
+    "assist_tracks_rps": {
+      "value": [
+        20,
+        30
+      ],
+      "unit": "motor turns/s [mining, offload]",
+      "source": "measured",
+      "reference": "lance config/actions/robot_control.json, assisted teleop"
+    },
+    "assist_belt": {
+      "value": [
+        10,
+        1.0
+      ],
+      "unit": "[motor turns/s, minimum seconds stopped]",
+      "source": "measured",
+      "reference": "lance config/actions/robot_control.json, assisted teleop"
+    },
+    "assist_stall_s": {
+      "value": 0.5,
+      "unit": "s",
+      "source": "measured",
+      "reference": "lance config/actions/robot_control.json, assisted teleop"
+    },
+    "assist_collection": {
+      "value": [
+        50,
+        50,
+        0.6,
+        0.75,
+        1.2,
+        0.5
+      ],
+      "unit": "[initial fill L, capacity L, footprint m, belt m, offload m, efficiency]",
+      "source": "measured",
+      "reference": "lance config/actions/robot_control.json, assisted teleop"
+    },
+    "assist_odometry": {
+      "value": [
+        0.004417864669110647,
+        2.9616459232918464
+      ],
+      "unit": "[m per track motor turn, L per m of chain]",
+      "source": "measured",
+      "reference": "lance src/robot/model/dynamics.hpp track gearing and bucket spacing"
+    }
+  },
+  "talon": {
+    "velocity_gains": {
+      "value": [
+        [0.4, 0.05, 0.1],
+        [0.4, 0.05, 0.12],
+        [0.4, 0.05, 0.1]
+      ],
+      "unit": "[kP V per turn/s, kI V per turn, kV V per turn/s] of a track, the chain and the belt",
+      "source": "estimated",
+      "reference": "LANCE-2 value: lance config/actions/phoenix_driver.json"
+    },
+    "neutral_deadband": {
+      "value": 0.05,
+      "unit": "share of the supply below which nothing is put out",
+      "source": "estimated",
+      "reference": "LANCE-2 value: lance config/actions/phoenix_driver.json. Tracks told to turn slower than 2.4 turns/s stood still at KSC"
+    },
+    "actuator_volts": {
+      "value": 16.0,
+      "unit": "V per unit of velocity command",
+      "source": "estimated",
+      "reference": "LANCE-2 value: lance config/actions/phoenix_driver.json, hopper_act kV"
+    },
+    "voltage_limit_v": {
+      "value": 25.0,
+      "unit": "V",
+      "source": "estimated",
+      "reference": "LANCE-2 value: lance config/actions/phoenix_driver.json"
+    },
+    "position_wrap_turns": {
+      "value": 16384,
+      "unit": "turns",
+      "source": "estimated",
+      "reference": "LANCE-2 value: Phoenix 6 position signal; the trencher passed it in both KSC 2026 runs"
+    },
+    "processor_temperature": {
+      "value": [30, 0.85],
+      "unit": "[deg C with the motor at ambient, deg C per deg C of the motor]",
+      "source": "estimated",
+      "reference": "LANCE-2 value: Processor against motor temperature, KSC 2026 runs 1 and 2"
+    },
+    "speed_noise": {
+      "value": [0.65, 0.9, 0.72],
+      "unit": "turns/s, scatter of a turning track, chain and belt from one report to the next",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "acceleration_noise": {
+      "value": [12.5, 14.4, 12.3],
+      "unit": "turns/s², track, chain and belt",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "voltage_noise": {
+      "value": [0.285, 0.355, 0.27],
+      "unit": "V, track, chain and belt",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "follows_speed_noise": {
+      "value": [0.9, -0.4],
+      "unit": "correlation with the speed noise: of the acceleration, of the voltage",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "position_timing_s": {
+      "value": 0.008,
+      "unit": "s, scatter of the moment a position is read at",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "current_scatter": {
+      "value": [[0.24, 6], [0.4, 12], [0.2, 6], [0.07, 1]],
+      "unit": "[share of the current, A at the most] of a track, the chain, the belt and an actuator, from one refresh to the next",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "current_scatter_at_limit_a": {
+      "value": 0.5,
+      "unit": "A",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "supply_noise_v": {
+      "value": 0.01,
+      "unit": "V",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "temperature_noise_c": {
+      "value": [0.01, 0.13],
+      "unit": "deg C before rounding, motor and processor",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "stroke_noise": {
+      "value": 0.0005,
+      "unit": "of the lift stroke",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "slow_refresh_s": {
+      "value": 0.05,
+      "unit": "s between new currents, supply voltage, temperatures and lift position",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "resolution": {
+      "value": {"position": 0.00048828125, "stroke": 0.0006666666666666666, "velocity": 0.001953125, "acceleration": 0.25, "device_temp": 1, "processor_temp": 1, "bus_voltage": 0.025, "supply_current": 0.02, "output_percent": 0.0009765625, "output_voltage": 0.01, "output_current": 0.02},
+      "unit": "turns, stroke, turns/s, turns/s², deg C, V, A and share, by field of TalonInfo",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    }
+  },
+  "power": {
+    "bus_v": {
+      "value": 23.5,
+      "unit": "V",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "bus_ohm": {
+      "value": 0.031,
+      "unit": "ohm",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "battery_cells": {
+      "value": 6,
+      "unit": "lithium polymer cells in series",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "battery_ah": {
+      "value": 9,
+      "unit": "A h",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "cell_curve": {
+      "value": [
+        [0, 4.18],
+        [0.048, 4.13],
+        [0.098, 4.08],
+        [0.183, 4.01],
+        [0.268, 3.93],
+        [0.365, 3.875],
+        [0.487, 3.815],
+        [0.61, 3.78],
+        [0.706, 3.768],
+        [0.785, 3.74],
+        [0.85, 3.7],
+        [0.915, 3.6],
+        [0.96, 3.45],
+        [1, 3.0],
+        [1.02, 2.5],
+        [1.04, 1.8],
+        [1.06, 0.8],
+        [1.08, 0]
+      ],
+      "unit": "[share of the charge used, V per cell at rest]",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "resistance_rise": {
+      "value": [
+        [0, 1],
+        [0.8, 1],
+        [0.9, 1.3],
+        [0.96, 1.9],
+        [1, 3.5],
+        [1.04, 8],
+        [1.08, 20]
+      ],
+      "unit": "[share of the charge used, times bus_ohm]",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "computer_w": {
+      "value": [10, 12],
+      "unit": "W, [idle, busy]",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "lidar_w": {
+      "value": 10,
+      "unit": "W",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "other_electronics_w": {
+      "value": 2,
+      "unit": "W",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "electronics_least_v": {
+      "value": [9, 0.5],
+      "unit": "[V, s]: below that for so long and they go out",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "resistance_ohm": {
+      "value": [0.037, 0.036, 0.037],
+      "unit": "ohm, track, chain, belt",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "back_emf": {
+      "value": [0.0933, 0.1152, 0.0935],
+      "unit": "V per rev/s, track, chain, belt",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "track_kt": {
+      "value": 0.0149,
+      "unit": "N m/A",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "track_limit_a": {
+      "value": 120,
+      "unit": "A",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "belt_limit_a": {
+      "value": 120,
+      "unit": "A",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "acceleration": {
+      "value": [
+        45,
+        22
+      ],
+      "unit": "rev/s² per A, track and chain",
+      "source": "estimated",
+      "reference": "KSC MotorBank acceleration coefficients (docs/calibration.md)"
+    },
+    "track_drag": {
+      "value": [
+        9.73,
+        0.0347,
+        0.0955
+      ],
+      "unit": "A, A per rev/s, A per differential rev/s, at the empty robot's weight",
+      "source": "estimated",
+      "reference": "Friction inside the tracks, which grows with the weight on them: KSC 2026 runs 1 and 2; docs/calibration.md, Track current and weight"
+    },
+    "track_efficiency": {
+      "value": 0.75,
+      "unit": "fraction of motor torque that pulls the robot",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "track_lumps": {
+      "value": [
+        0.05,
+        0.8,
+        0.4
+      ],
+      "unit": "per m of belt, share of the usual drag, spread (log)",
+      "source": "estimated",
+      "reference": "How often soil catches in the running gear of a track and how much it drags: LANCE-2 at KSC 2026, runs 1 and 2; docs/calibration.md, Packed tracks"
+    },
+    "track_clearing_m": {
+      "value": 3,
+      "unit": "m of belt",
+      "source": "estimated",
+      "reference": "How far the belt runs until a lump is mostly gone, KSC 2026 runs 1 and 2; docs/calibration.md, Packed tracks"
+    },
+    "track_buildup_per_m": {
+      "value": 0.0015,
+      "unit": "share of the usual drag per m of belt",
+      "source": "estimated",
+      "reference": "Drag that grew over a run in three of four tracks at KSC 2026; docs/calibration.md, Packed tracks"
+    },
+    "track_slack": {
+      "value": [
+        3,
+        0.4
+      ],
+      "unit": "times as often for a track left slack, spread between tightened tracks (log)",
+      "source": "estimated",
+      "reference": "The team saw packing depend on how well a track was tightened; docs/calibration.md, Packed tracks"
+    },
+    "belt_load_a": {
+      "value": [17, 0.64, 1.15],
+      "unit": "[A empty, A per kg aboard, times that to start]",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "actuator_load": {
+      "value": [3.7, 0.047, 1.5],
+      "unit": "A raising, A per kg aboard, A lowering, each of two",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "actuator_speed": {
+      "value": [0.0085, 0.004],
+      "unit": "stroke/s per V, stroke/s lost per A",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "heat_capacity": {
+      "value": [[102, 105], [24, 229], [102, 105]],
+      "unit": "J/K of the winding with its sensor, J/K of the rest of the motor; track, chain, belt",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "heat_exchange": {
+      "value": [0.87, 1.76, 0.87],
+      "unit": "W/K between the two; track, chain, belt",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "current_heat": {
+      "value": [[0.234, 0.0185], [0.187, 0.0109], [0.234, 0.0185]],
+      "unit": "W per A, W per A²; track, chain, belt",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "turning_heat": {
+      "value": [[0.24, 0, 0.37], [0.278, 0.00061, 0.825], [0.24, 0, 0.37]],
+      "unit": "W per rev/s, W less per (rev/s)², share that goes to the rest of the motor; track, chain, belt",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "gear_heat": {
+      "value": [0.35, 0, 0.5],
+      "unit": "W per rev/s, from gearbox, track or belt; track, chain, belt",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "cooling": {
+      "value": [[0.267, 0.01], [0.262, 0.0012], [0.086, 0.01]],
+      "unit": "W/K at rest, W/K more per rev/s; track, chain, belt",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "ambient_c": {
+      "value": 24,
+      "unit": "deg C",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "cutout_c": {
+      "value": [75, 100, 75],
+      "unit": "deg C, track, chain, belt",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "cutout": {
+      "value": [6, 65, 0.001],
+      "unit": "s of rest, A at which a hot motor lasts one second, per A² either side of it",
+      "source": "estimated",
+      "reference": "LANCE-2 value"
+    },
+    "bite_duty": {
+      "value": 0.18,
+      "unit": "fraction of pitch",
+      "source": "estimated",
+      "reference": "High force part of a scoop engagement (docs/calibration.md)"
+    },
+    "bite_impulse": {
+      "value": 0.7,
+      "unit": "fraction of work",
+      "source": "estimated",
+      "reference": "Fraction of cutting work concentrated at entry (docs/calibration.md)"
+    }
+  }
+}

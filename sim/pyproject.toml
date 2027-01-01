@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lunasim"
+dynamic = ["version"]
+description = "GPU simulator of the Lunabotics arena for the LANCE robot"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24", "scipy>=1.10", "Pillow>=9.1"]
+
+[project.optional-dependencies]
+cuda = ["nvidia-cuda-nvrtc"]
+calibration = ["mcap>=1.7"]
+# Formatter versions are pinned: their output changes between releases.
+dev = ["ruff==0.17.7", "clang-format==21.1.8", "lunasim[test]"]
+test = ["pytest>=8.4", "pytest-xdist>=3.6"]
+
+[project.scripts]
+lunasim = "lunasim.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "lunasim.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["lunasim*"]
+
+[tool.setuptools.package-data]
+lunasim = ["parameters.json", "robots/*.json", "arenas/*.json", "arenas/beds/*", "cache/*.npz", "scenarios/*.json", "sensors/data/*.npz", "native/*.cpp",
+           "native/*.h", "gpu/*.cu", "viewer/*.html", "terrain/*.json"]
+
+[tool.pytest.ini_options]
+# gpu_test.py is `make gpu-test`, not part of `make test`.
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = [".venv", "runs"]
+
+[tool.ruff.format]
+quote-style = "single"
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, import order, bugbear, pyupgrade, PEP 8 names.
+select = ["E", "W", "F", "I", "B", "UP", "N"]
+ignore = [
+    "N803", "N806",  # R, K, T and similar matrix names are clearer than spelled-out ones
+    "B905",          # zip() without strict=: most zips here pair arrays built together
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["lunasim", "tests"]
