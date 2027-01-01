@@ -557,7 +557,7 @@ web module.
 | 10 | Native macOS processes: lance-ws in a pixi environment on the mac (launch, build, monitor), setup items for it, the LiDAR driver's firewall exception and power readings; CPU and power per run | done |
 
 Bugs and inconsistencies found along the way in the repos Orca works with
-(lance-2026, launch-utils, csm-vm) are logged in [FINDINGS.md](FINDINGS.md)
+(lance-2026, launch-utils, csm-vm) are logged in the issues
 for their owners.
 
 ## Coming from the "orchestrator" names
