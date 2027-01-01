@@ -173,7 +173,7 @@ run() {
         keepServing "$HERE/canable_serve.py" --bind "$MAC_ADDRESS" &
     fi
 
-    trap "container stop $NAME >/dev/null 2>&1; kill $! 2>/dev/null" EXIT
+    trap "kill $! 2>/dev/null || true; container stop $NAME >/dev/null 2>&1 || true" EXIT
     trap 'exit 130' INT
     trap 'exit 143' TERM
 
