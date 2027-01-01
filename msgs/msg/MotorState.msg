@@ -8,7 +8,7 @@ float32 stator_current_a
 float32 temperature_c
 uint16 faults                   # FAULT_ bits, now
 uint16 past_faults              # the same, since the last reset
-bool is_connected
+bool is_connected               # false: position is the last known, the rest 0
 
 uint16 FAULT_HARDWARE = 1
 uint16 FAULT_TOO_HOT = 2
