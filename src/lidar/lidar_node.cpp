@@ -119,11 +119,12 @@ protected:
 
     void watchSensor()
     {
+        using Phase = lidar::sick::Driver::Phase;
         const lidar::sick::Driver::State state = this->driver->state();
         this->setStatus(
-            !state.is_streaming     ? Health::Error
-            : state.problem.empty() ? Health::Ok
-                                    : Health::Warning,
+            state.phase == Phase::Failed ? Health::Error
+            : state.problem.empty()      ? Health::Ok
+                                         : Health::Warning,
             state.problem);
 
         const auto& now = state.counts;

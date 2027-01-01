@@ -240,12 +240,17 @@ TEST(SickDriver, DeliversScansAndNoticesWhenTheSensorIsGone)
     };
 
     EXPECT_TRUE(comesTrue(
-        [&]() { return num_scans >= 5 && driver.state().is_streaming; }));
+        [&]()
+        {
+            return num_scans >= 5 &&
+                   driver.state().phase == Driver::Phase::Streaming;
+        }));
     EXPECT_GT(num_imu_samples, 0);
     EXPECT_EQ(driver.state().problem, "");
 
     sensor.setPower(false);
-    EXPECT_TRUE(comesTrue([&]() { return !driver.state().is_streaming; }));
+    EXPECT_TRUE(comesTrue(
+        [&]() { return driver.state().phase == Driver::Phase::Failed; }));
     EXPECT_NE(driver.state().problem, "");
 }
 

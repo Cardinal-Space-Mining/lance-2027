@@ -215,7 +215,7 @@ std::string Driver::receiveUntilItEnds(Session& session)
 
         const std::lock_guard lock{this->mutex};
         this->current = {
-            .is_streaming = !is_first,
+            .phase = is_first ? Phase::Starting : Phase::Streaming,
             .problem = is_first ? "waiting for the first scan" : trouble,
             .counts = this->assembler.counts(),
             .temperature_c = temperature_c};
@@ -265,7 +265,7 @@ std::string_view Driver::handleImu(Bytes telegram, uint64_t received_ns)
 void Driver::reportProblem(const std::string& problem)
 {
     const std::lock_guard lock{this->mutex};
-    this->current.is_streaming = false;
+    this->current.phase = Phase::Failed;
     this->current.problem = problem;
 }
 

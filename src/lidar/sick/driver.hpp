@@ -42,9 +42,16 @@ public:
         uint16_t imu{2116};
     };
 
+    enum class Phase
+    {
+        Starting,
+        Streaming,
+        Failed  // and tries again
+    };
+
     struct State
     {
-        bool is_streaming{false};
+        Phase phase{Phase::Starting};
         std::string problem{"connecting"};  // "" when fine. For people
         TurnAssembler::Counts counts;
         float temperature_c{0.f};
