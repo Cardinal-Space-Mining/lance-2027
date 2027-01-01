@@ -1,0 +1,869 @@
+{
+  "format": "lunasim-parameters",
+  "format_version": 1,
+  "about": "Physical constants of the soil, with their units and where each value comes from. source is measured, calibrated (fitted to KSC telemetry) or estimated (a modelling choice, not yet checked). The robot's own values are in its profile, lunasim/robots/<name>.json. Loaded by lunasim/parameters.py; LUNASIM_PARAMETERS names a file of overrides for either.",
+  "soil": {
+    "compact_density_kg_per_m3": {
+      "value": 1650,
+      "unit": "kg/m^3",
+      "source": "estimated",
+      "reference": "The bed under its loose cover. NASA's guidebook of 2027 has BP-1 beds at 1500 to 1800; loads and berms of KSC 2026 fit 1650. docs/calibration.md, Densities"
+    },
+    "loose_density_kg_per_m3": {
+      "value": 1100,
+      "unit": "kg/m^3",
+      "source": "estimated",
+      "reference": "Soil as it falls: BP-1 poured in the laboratory has 1270 to 1430 (Suescun-Florez 2014), NASA's guidebook gives about 750 for the raked top. docs/calibration.md, Densities"
+    },
+    "loose_repose_slope": {
+      "value": 0.625,
+      "unit": "rise/run",
+      "source": "estimated",
+      "reference": "Loose soil starts to slide at about 32 degrees (tan 32 = 0.625)"
+    },
+    "compact_repose_slope": {
+      "value": 1.0,
+      "unit": "rise/run",
+      "source": "estimated",
+      "reference": "Friction contribution tan(45 degrees), NASA BP-1 39 to 51 degrees. Cohesion added separately"
+    },
+    "cohesion_pa": {
+      "value": [2, 60, 150],
+      "unit": "[Pa moved, Pa loose, Pa firm]",
+      "source": "calibrated",
+      "reference": "Holds banks up by the wedge of Culmann: 150 Pa hold a vertical face of 9 cm in firm soil, 60 Pa one of 4 cm in loose soil. The least that holds the walls of trenches and ruts seen in the livestream and the LiDAR map of KSC 2026, and what holds its heaps of moved soil; BP-1 has 0 to 2 kPa (NASA). docs/calibration.md, Packing and cohesion"
+    },
+    "impact_radius_m": {
+      "value": 0.2,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Maximum footprint radius of dense soil spilled over the rear lip while cutting. Fitted to whole dumps before they had their own model"
+    },
+    "bed_loose_by_rating_m": {
+      "value": [0.0, 0.006, 0.009, 0.017, 0.18],
+      "unit": "m",
+      "source": "calibrated",
+      "reference": "Loose cover for ground the driver rated 1 (hard) to 5 (fluff). 1 to 4 by the height changes of two KSC 2026 runs, turns still grip as rated; 5 by how deep the tracks sank there, docs/calibration.md, Ground the driver felt, Sinking into fluff"
+    },
+    "bearing_cover": {
+      "value": [0.05, 4500],
+      "unit": "[m, Pa]",
+      "source": "calibrated",
+      "reference": "Loose cover that firm ground below it holds under a belt at this pressure; thicker cover fails where it cannot bear the belt itself. Robot height against the LiDAR surface before it arrived, docs/calibration.md, Sinking into fluff"
+    },
+    "squeezed_share": {
+      "value": [0.3, 0.7],
+      "unit": "fraction, fraction",
+      "source": "calibrated",
+      "reference": "Part of the yielding soil that flows out beside the belt instead of packing: of soil below the soles, set by the height of the ridges LiDAR found beside the tracks (docs/calibration.md, Sinking into fluff), and of a rim in the belt's way, which nothing holds in (estimated)"
+    },
+    "bearing_time_s": {
+      "value": 0.15,
+      "unit": "s",
+      "source": "estimated",
+      "reference": "Time for a belt to settle into loose soil: what soil takes to fall as far as a belt is wide (0.1 m). The driver: the robot sinks before it starts to turn, and rides into fluff at any speed instead of over it"
+    },
+    "bearing_friction_deg": {
+      "value": 19,
+      "unit": "deg",
+      "source": "calibrated",
+      "reference": "Friction angle that loose soil bears a belt with. Depth and fading turn in the soft spot of KSC run 1, docs/calibration.md, Sinking into fluff. Terzaghi's local shear of loose soil at 32 degrees gives 22.6 (two thirds of the tangent)"
+    },
+    "rolling_trim": {
+      "value": [0.8, 0.2],
+      "unit": "deg, m",
+      "source": "calibrated",
+      "reference": "How much higher the leading end of the belts stands, as a pitch, because each roller presses the ground a little deeper than the one before, and the travel over which that builds up. Pitch over the ground LiDAR mapped before each drive, both ways, docs/calibration.md, The end that follows sits deeper"
+    },
+    "slip_sinkage": {
+      "value": 0.8,
+      "unit": "fraction",
+      "source": "calibrated",
+      "reference": "Share of its bearing that loose soil loses under a fully slipping belt; docs/calibration.md, Losing grip in fluff"
+    },
+    "slip_shear_m": {
+      "value": 0.08,
+      "unit": "m",
+      "source": "calibrated",
+      "reference": "How far a belt must slip to shear off most of the soil that no longer bears it; how fast turning fades in the soft spot of KSC run 1, docs/calibration.md, Sinking into fluff"
+    },
+    "belly_drag": {
+      "value": 0.4,
+      "unit": "drag / load",
+      "source": "calibrated",
+      "reference": "Sideways drag of the belly on a turn over the load it carries: friction. 1.0 stopped turns KSC run 2 made; 0.4 turns on later visits to run 1's soft spot as KSC's robot did. docs/calibration.md, Losing grip in fluff"
+    },
+    "belly_slowdown": {
+      "value": [0.2, 0.1],
+      "unit": "fraction per unit of the weight on the hull",
+      "source": "calibrated",
+      "reference": "Straight progress lost when the hull carries weight ahead of the middle and behind it, relative to the way it drives. KSC run 1 drove straight at 0.95 to 1.0 of belt speed with the belts buried, docs/calibration.md, Losing grip in fluff"
+    },
+    "side_pressure_share": {
+      "value": [0.35, 1.4],
+      "unit": "fraction, power",
+      "source": "calibrated",
+      "reference": "Share of the passive pressure (Rankine, loose soil) on the belts' sides that resists a turn, for a belt buried to its full height, and the power of the buried share it falls with for less. Turning fading over 6 s in KSC run 1 at 36 s, docs/calibration.md, Losing grip in fluff"
+    },
+    "side_wedge_m": {
+      "value": 0.14,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Width of soil beside a belt that has to shear for the belt to move sideways, about 1.8 times a burial of 75 mm (square root of the passive pressure coefficient)"
+    },
+    "critical_state": {
+      "value": [0.36, 0.035, 0.03],
+      "unit": "[share, m, m]",
+      "source": "estimated",
+      "reference": "Sheared soil ends at one density, about 1400 kg/m³ for BP-1 under a belt (Suescun-Florez 2014): the share of the pores of loose soil that a sliding belt opens in firm ground, how deep the cleats churn, over what slide. The depth is fitted to how much ground that belts turned on swells. docs/calibration.md, Belts on firm ground"
+    },
+    "worn_slide_m": {
+      "value": 0.3,
+      "unit": "m",
+      "source": "calibrated",
+      "reference": "How far a belt slides over a spot until most of the bonds in its top 2 cm are broken: dense soil falls from its peak to its residual strength. KSC 2026: turns keep less where belts had slid before, alike in both runs. docs/calibration.md, Ground that was worked"
+    },
+    "drag_layer_m": {
+      "value": 0.01,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Mean room under a line of shoes at which all the soil dragged along it falls into its hollows. docs/calibration.md, Belts on firm ground"
+    },
+    "bank_rise_m": {
+      "value": 0.01,
+      "unit": "m",
+      "source": "calibrated",
+      "reference": "How much further than its cleats reach a bank beside a belt can stand above the soil under it, until no more soil leaves. KSC 2026: where belts slid 15 to 50 cm the ground settled by 7 mm, and no further where they slid on. docs/calibration.md, Ground that was worked"
+    },
+    "sinkage": {
+      "value": [5200, 0.003, 0.015, 0.11, 1.15],
+      "unit": "[Pa, m, m, m, power]",
+      "source": "estimated",
+      "reference": "Bekker's curve of pressure over sinkage: at the first value, the sinkage into firm ground, what loose soil adds to it, the depth of loose soil for all of that, and the power. docs/calibration.md, Belts on firm ground"
+    },
+    "sinkage_rebound_m": {
+      "value": 0.001,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "How far soil springs back when a shoe leaves it: unloaded soil is many times stiffer than fresh soil (Bekker 1969, Wong 2008). docs/calibration.md, Belts on firm ground"
+    },
+    "scour_rate": {
+      "value": [0.5, 0.2],
+      "unit": "[m per m, m per m]",
+      "source": "calibrated",
+      "reference": "Depth a belt tears loose per metre that it slides across and along, at its mean pressure. KSC 2026, single passes over the ground. docs/calibration.md, Belts on firm ground"
+    },
+    "firm_lift_m": {
+      "value": 0.005,
+      "unit": "m",
+      "source": "calibrated",
+      "reference": "Overlap with firm ground that a rolling belt leaves standing in each tick of 0.05 s, so that it climbs it: digs of both KSC 2026 runs, docs/calibration.md, Belts on firm ground"
+    },
+    "skid_dig_rate": {
+      "value": 0.1,
+      "unit": "m per m",
+      "source": "calibrated",
+      "reference": "Depth a belt grinds down in loose soil per metre it slides while turning, besides what it tears loose (scour_rate). Between 0 and 0.4 it changes little at KSC, docs/calibration.md, Ridges around turns"
+    },
+    "repose_unevenness": {
+      "value": [0.25, 0.015, 1.2],
+      "unit": "share, m, power",
+      "source": "estimated",
+      "reference": "Spread (standard deviation of the logarithm) of the loose repose slope from place to place, the size of the patches, and the power of it that weights where soil squeezed out by a belt lands. docs/calibration.md, Loose soil pushed by the tracks"
+    },
+    "spoil_clods": {
+      "value": [0.8, 0.2, 0.005, 0.025],
+      "unit": "share, m, m, m",
+      "source": "estimated",
+      "reference": "Share of the soil a belt pushes aside that tumbles as clods, how far from the belt the last ones stop, and their smallest and largest radius. Crumbs of 1 cm to 5 cm lumps in a band 10 to 20 cm wide around the run 1 turn at 388 s, KSC 2026 broadcast"
+    },
+    "bed_loose_m": {
+      "value": [0.009, 0.006],
+      "unit": "m",
+      "source": "calibrated",
+      "reference": "Mean and spread of the compactable cover of an untouched bed nobody rated: as ground rated 3, docs/calibration.md, Bed packing"
+    },
+    "mixing_depth_m": {
+      "value": 0.01,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Half-width of the packing transition, one terrain cell"
+    },
+    "relaxation_sweeps_per_tick": {
+      "value": 6,
+      "unit": "sweeps",
+      "source": "estimated",
+      "reference": "Eight-neighbour relaxation passes per 50 ms tick; docs/physics.md"
+    },
+    "crater_width_m": {
+      "value": [0.40, 0.85],
+      "unit": "m, where the crater is half as deep as in its middle",
+      "source": "measured",
+      "reference": "0.55 and 0.82 m in the steadied scans of the two KSC 2026 beds, which run out over 1.3 and 1.6 m; down to the 40 to 50 cm of the 2027 guidebook. Instead of csm-sim's 0.3 to 0.5 m in every layout; docs/calibration.md, The craters"
+    },
+    "crater_depth_m": {
+      "value": [0.08, 0.16],
+      "unit": "m",
+      "source": "measured",
+      "reference": "12.1 and 13.4 cm on the same beds, and some either side"
+    },
+    "crater_roundness": {
+      "value": [1.9, 2.8],
+      "unit": "power p of depth 0.5^((r / half width)^p)",
+      "source": "measured",
+      "reference": "The profiles of the same two craters fit 1.9 and 2.2; more gives a flatter floor and steeper sides"
+    },
+    "crater_wall_slope": {
+      "value": 0.55,
+      "unit": "rise/run",
+      "source": "estimated",
+      "reference": "Steepest side of a crater, 29 degrees. The scanned ones are 17 and 19 degrees over nine tenths of their sides. Deeper craters than this allows for their width are made shallower"
+    },
+    "crater_rim_fraction": {
+      "value": [0.0, 0.08],
+      "unit": "of crater depth",
+      "source": "measured",
+      "reference": "Height of the spoil around a crater: neither scanned crater has a rim that stands out of the bed's own unevenness, about 1 cm"
+    },
+    "crater_rim_width": {
+      "value": 0.3,
+      "unit": "of crater radius",
+      "source": "estimated",
+      "reference": "Gaussian width of the spoil rim, as csm-sim's craters.rim_width"
+    },
+    "edge_press": {
+      "value": 0.1,
+      "unit": "fraction",
+      "source": "calibrated",
+      "reference": "How hard soil presses against the edges of the scoops, over the force it takes to drag it along. KSC 2026: for each newton on the chain the tracks push 0.8 and 0.7 N harder (runs 1 and 2, 0.15 and 0.25 either way), which leaves little for the edges. docs/calibration.md, Cutting work"
+    },
+    "passive_push_m": {
+      "value": 0.002,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "How far a part has to push into soil to meet its full passive pressure: a few percent of its height in dense sand (Terzaghi). The scoops of LANCE-2 take 4 to 8 mm in a pass. docs/calibration.md, Cutting work"
+    },
+    "column_stiffness_n_per_m": {
+      "value": [
+        23,
+        65
+      ],
+      "unit": "N/m per square centimetre [loose, compact]",
+      "source": "estimated",
+      "reference": "Existing hull support stiffness, shared with the ladder nose"
+    },
+    "vibrating_repose_slope": {
+      "value": 0.32,
+      "unit": "rise/run",
+      "source": "estimated",
+      "reference": "Moving hopper heap at nominal chain speed, estimated from LANCE-2 initial belt footprint and run 2 increments. See docs/calibration.md"
+    },
+    "chain_agitation_m": {
+      "value": [0.13, 0.05],
+      "unit": "m",
+      "source": "calibrated",
+      "reference": "How far from the cutter's axis its running chain keeps loose soil flowing at vibrating_repose_slope, and the width over which that fades. Trenches of KSC 2026: with 0.35 they filled twice as much as the real ones, docs/calibration.md, What the scoops lift"
+    },
+    "clod_retention": {
+      "value": [
+        0.75,
+        0.75,
+        0.35
+      ],
+      "unit": "fraction retained at cut, crest and minimum retained on impact",
+      "source": "estimated",
+      "reference": "Two-density clod and vibration model, sensitivity estimates in docs/calibration.md"
+    },
+    "settled_density_kg_per_m3": {
+      "value": 1400,
+      "unit": "kg/m^3",
+      "source": "estimated",
+      "reference": "Shaken soil in the hopper: the upper end of what BP-1 has when poured. docs/calibration.md, Densities"
+    },
+    "stirred_density_kg_per_m3": {
+      "value": 1550,
+      "unit": "kg/m^3",
+      "source": "calibrated",
+      "reference": "Soil that falls back beside the running chain, which shakes it. KSC 2026: a trench is no shallower for a deeper cut, so what falls back takes hardly more room than before. Between BP-1 poured in the laboratory (1270 to 1430, Suescun-Florez 2014) and the bed. docs/calibration.md, What the scoops lift"
+    },
+    "vibration_time_s": {
+      "value": 9.0,
+      "unit": "s at nominal chain speed",
+      "source": "estimated",
+      "reference": "Two-density clod and vibration model, sensitivity estimates in docs/calibration.md"
+    },
+    "shear_length_m": {
+      "value": 0.006,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Mobilization distance of order one grouser height, Janosi-Hanamoto law (docs/calibration.md)"
+    },
+    "breakup_energy_j_per_m3": {
+      "value": 45000,
+      "unit": "J/m³",
+      "source": "estimated",
+      "reference": "Characteristic fragmentation work estimated at the compact cutting work density, docs/calibration.md"
+    },
+    "shear_yield_fraction": {
+      "value": 0.25,
+      "unit": "fraction of available shear strength",
+      "source": "estimated",
+      "reference": "Estimated onset of plastic scour in intact soil, docs/calibration.md"
+    }
+  },
+  "grains": {
+    "spacing_m": {
+      "value": 0.01,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Numerical: grain size of soil in flight, one per terrain cell"
+    },
+    "youngs_modulus_pa": {
+      "value": 200000,
+      "unit": "Pa",
+      "source": "estimated",
+      "reference": "Numerical: softer than soil, for a longer time step. A 0.15 m pile compresses 1%"
+    },
+    "poisson_ratio": {
+      "value": 0.25,
+      "unit": "ratio",
+      "source": "estimated",
+      "reference": "Typical of loose sand"
+    },
+    "cohesion_pa": {
+      "value": [300, 2000],
+      "unit": "Pa",
+      "source": "estimated",
+      "reference": "[loose, compact], exponential between. 0.8 kPa at the density of a full hopper; Suescun-Florez 2015 gives 0 to 2 kPa for BP-1. With failure_strain it lets a load pour and break into small lumps, docs/calibration.md, Falling soil"
+    },
+    "failure_strain": {
+      "value": 0.8,
+      "unit": "strain",
+      "source": "estimated",
+      "reference": "Plastic strain that breaks a bond fully. With 4.0 a third of a dump stayed in blocks that slid off the pile, which the driver of the KSC runs says does not happen"
+    },
+    "firming": {
+      "value": [1000, 0.1],
+      "unit": "[Pa, s]",
+      "source": "estimated",
+      "reference": "[pressure that restores half of a broken bond, time it takes]. The pressure under 7 cm of loose soil. Soil pressed together sticks again: the driver of the KSC runs saw it flow out of the hopper and clump on the ground"
+    },
+    "friction_deg": {
+      "value": [
+        39,
+        51
+      ],
+      "unit": "deg",
+      "source": "measured",
+      "reference": "[loose, packed] peak friction of BP-1 at 50% and 85% relative density, Suescun-Florez 2015"
+    },
+    "ground_friction": {
+      "value": [0.8, 0.15, 0.7],
+      "unit": "[ratio, ratio, m/s]",
+      "source": "estimated",
+      "reference": "Sliding over the bed: at rest, when fast, and the speed that counts as fast. Fitted by eye to the surge of KSC run 2 dump 2, docs/calibration.md, Falling soil"
+    },
+    "fluid_share": {
+      "value": [0.1, 1.0],
+      "unit": "ratio",
+      "source": "estimated",
+      "reference": "Share of its internal friction that broken soil keeps above the speed in ground_friction, drawn for each dump. KSC run 2: a wide thin apron at 401 s, hardly one at 283 s"
+    },
+    "seams": {
+      "value": [0.08, 1.5],
+      "unit": "[m, log spread]",
+      "source": "estimated",
+      "reference": "Size and strength of the variation in cohesion through a load, which decides the size of the lumps: 3 to 8 cm on the pile of KSC run 2 at 403 s"
+    },
+    "belt_grip": {
+      "value": 0.6,
+      "unit": "friction coefficient",
+      "source": "estimated",
+      "reference": "Of the load on the hopper's belt, whose slats make soil slip on soil (loose BP-1: 0.8), less what rubs on the side walls. How hard a load pushes into a pile at the lip; docs/physics.md, Falling soil"
+    },
+    "clod_face": {
+      "value": [1.2, 0.02],
+      "unit": "[rise/run, m]",
+      "source": "estimated",
+      "reference": "Slope a layer of intact clods holds on a pile, and the depth of soil that decides it. Slab with near-vertical cracks lying on the pile, KSC 2026 broadcast, run 2 at 811 s"
+    },
+    "settle_speed_m_per_s": {
+      "value": 0.15,
+      "unit": "m/s",
+      "source": "calibrated",
+      "reference": "Below this, soil on the ground joins the bed. Crest of KSC 2026's berm of run 2; docs/calibration.md, Falling soil"
+    }
+  },
+  "looseness": {
+    "zone_ratings": {
+      "value": [1.0, 2.4, 1.2, 2.1],
+      "unit": "driver's rating, 1 hard to 5 fluff, in the start zone, the rest of the excavation zone, the construction zone and elsewhere",
+      "source": "measured",
+      "reference": "Means of the ratings of the untouched beds of both KSC 2026 runs, 32, 66, 22 and 39 half-metre cells. For generated beds; docs/calibration.md, Ground the driver felt"
+    },
+    "spread": {
+      "value": 0.75,
+      "unit": "of the logarithm of (rating - 1), per unit of the noise",
+      "source": "calibrated",
+      "reference": "Over 150 seeds the excavation zone averages 2.2 +- 0.24 and spreads by 0.73 within a bed, its softest spot 3.0 to 5.0; the rated beds: 2.7 and 2.1, 1.05 and 0.77, 4.9 and 3.0"
+    },
+    "patch_m": {
+      "value": 1.0,
+      "unit": "m between independent values",
+      "source": "calibrated",
+      "reference": "Ratings less their zone's mean are 0.64 alike 0.5 m apart and 0.03 at 1 m; on the rated beds 0.55 and 0.45, 0.21 and 0.12, and unrelated from 1.5 m"
+    }
+  },
+  "groundwork": {
+    "trampled_share": {
+      "value": [0.4, 1.0],
+      "unit": "fraction of the bed",
+      "source": "estimated",
+      "reference": "2026 KSC broadcast, beds at the start of a match: from partly levelled (Day 2, 3:36 and 4:04) to covered in boot prints (Day 2, 6:15 and 7:16), as both of LANCE-2's were. Drawn evenly per seed; docs/physics.md, The bed before a match"
+    },
+    "raked_share": {
+      "value": [0.15, 0.85],
+      "unit": "fraction of what isn't trampled",
+      "source": "estimated",
+      "reference": "The rest is scraped flat. Both are seen side by side at Day 2, 3:36"
+    },
+    "prints_per_m2": {
+      "value": 14.0,
+      "unit": "1/m^2 of trampled soil",
+      "source": "estimated",
+      "reference": "Prints overlap nearly everywhere at Day 2, 7:16"
+    },
+    "print_depth_m": {
+      "value": [0.008, 0.024],
+      "unit": "m",
+      "source": "estimated",
+      "reference": "With uneven_m set so that a trampled bed has the relief of the mining half in the LiDAR beds of both 2026 runs: 2.1 to 2.7, 4.0 to 4.2 and 7.4 to 8.3 mm rms between Gaussians of 3, 6, 12 and 24 cm"
+    },
+    "uneven_m": {
+      "value": 0.018,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Heaps and hollows 10 to 50 cm wide where the bed was filled by shovel and trodden; see print_depth_m"
+    },
+    "furrow_spacing_m": {
+      "value": [0.035, 0.055],
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Rake marks at Day 2, 3:36, about 10 to 14 to the half metre"
+    },
+    "furrow_height_m": {
+      "value": [0.010, 0.020],
+      "unit": "m, trough to crest",
+      "source": "estimated",
+      "reference": "As furrow_spacing_m"
+    },
+    "seam_height_m": {
+      "value": [0.002, 0.007],
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Ridges along the edge of a scraping board, Day 2, 3:36"
+    }
+  },
+  "rocks": {
+    "contact_model": {
+      "value": "push",
+      "unit": "push, climb or block",
+      "source": "estimated",
+      "reference": "push: rocks are rigid bodies the robot can climb or shove; climb: the same contacts with every rock fixed in place; block: any rock under the plan outline stops the robot, as before rock contacts (kept for comparison, csm-dev docs/plans/LUNASIM_CONTACTS.md)"
+    },
+    "contact_stiffness_n_per_m": {
+      "value": 3000,
+      "unit": "N/m per 1 cm cell",
+      "source": "estimated",
+      "reference": "Rubber belt or chassis on rock: about ten 1 cm cells at 2 cm penetration carry LANCE-2's weight"
+    },
+    "contact_damping_s": {
+      "value": 0.02,
+      "unit": "s",
+      "source": "estimated",
+      "reference": "Contact damping as a time constant on the penetration rate (force = stiffness * (depth - time * rate))"
+    },
+    "exposed_height_m": {
+      "value": [0.08, 0.19],
+      "unit": "m",
+      "source": "measured",
+      "reference": "How far rocks stand out of the soil: lowest and highest of the 18 rock sightings in the LiDAR beds of the two 2026 KSC runs (median 12 cm, plan 34 to 51 cm long), docs/physics.md"
+    },
+    "layout_height_m": {
+      "value": [0.10, 0.22],
+      "unit": "m",
+      "source": "measured",
+      "reference": "Whole height of a generated layout's rocks, instead of csm-sim's 0.15 to 0.35 m: with its burial of 0.10 to 0.25 they stand out by 8 to 20 cm, as exposed_height_m. --set rocks.height=[low,high] overrides it"
+    },
+    "face_depth_m": {
+      "value": 0.03,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Deepest a rock may reach into the robot's lower envelope in one move before it counts as a face that stops it rather than ground it climbs: about one tick of travel up a 55 degree face at full speed"
+    },
+    "track_pull_coefficient": {
+      "value": 0.6,
+      "unit": "pull / belt load",
+      "source": "estimated",
+      "reference": "Largest drawbar pull the belts can exert against a rock, as a fraction of the weight they carry; typical of tracked vehicles on firm sand (0.5-0.7)"
+    },
+    "sliding_friction": {
+      "value": 0.5,
+      "unit": "coefficient",
+      "source": "estimated",
+      "reference": "Friction of the chassis, guard and cutter teeth sliding on rock (steel and aluminium on stone, 0.4-0.6); the belts roll and add none"
+    },
+    "scoop_grip": {
+      "value": 0.8,
+      "unit": "coefficient",
+      "source": "estimated",
+      "reference": "Pull of the running chain on a rock or a wall under its scoops, by the force that presses them together: more than sliding_friction, for their lips catch on edges. Never seen on the real robot"
+    },
+    "density_kg_per_m3": {
+      "value": 2600,
+      "unit": "kg/m^3",
+      "source": "estimated",
+      "reference": "Granite and basalt field stone, 2600-3000 kg/m^3; the arena's boulders have not been weighed. Mass is this times the volume of the rock's closed mesh"
+    },
+    "ground_friction": {
+      "value": 0.6,
+      "unit": "coefficient",
+      "source": "estimated",
+      "reference": "Sliding friction of stone on compacted sand, 0.5-0.7 (Coulomb, base friction of gravity-base structures on dense sand); not measured on BP-1"
+    },
+    "soil_friction_angle_deg": {
+      "value": 40,
+      "unit": "deg",
+      "source": "estimated",
+      "reference": "Internal friction angle of compacted BP-1, about 40-45 degrees (Suescun-Florez et al., BP-1 geotechnical properties); sets the passive earth pressure a buried rock plows against"
+    }
+  },
+  "stones": {
+    "small": {
+      "value": [
+        50,
+        0.03,
+        0.1
+      ],
+      "unit": "[per m^3, shortest and longest m]",
+      "source": "estimated",
+      "reference": "Longest side. Number: about ten of 3 to 8 cm lay on the bed after the 41 m that both runs dug; some more were buried again, docs/calibration.md, Stones in the bed"
+    },
+    "large": {
+      "value": [
+        35,
+        0.1,
+        0.22
+      ],
+      "unit": "[per m^3, shortest and longest m]",
+      "source": "estimated",
+      "reference": "Longest side. The one that ended run 2 is 20 cm (8 inches) long. Number: two or three of 10 cm and more in the 8 m that both runs cut deeper than 10 cm, docs/calibration.md, Stones in the bed"
+    },
+    "least_depth_m": {
+      "value": [
+        [
+          0.05,
+          0.0
+        ],
+        [
+          0.1,
+          0.08
+        ],
+        [
+          0.22,
+          0.1
+        ]
+      ],
+      "unit": "[longest side m, least depth of the top m]",
+      "source": "estimated",
+      "reference": "Bigger stones lie deeper. The driver (December 2026): none of 10 cm (4 inches) at the surface, and big ones only well below it. The cutter met the 20 cm one of run 2 10 to 11 cm down, and run 1, whose lanes were mostly dug once, left none over 8.4 cm on the bed"
+    },
+    "size_exponent": {
+      "value": 1.5,
+      "unit": "power of the length",
+      "source": "estimated",
+      "reference": "Number longer than a length falls with this power of it, between the shortest and the longest. Broken rock has 1.5 to 3; many small ones would have shown on the bed"
+    },
+    "depth_m": {
+      "value": 0.35,
+      "unit": "m",
+      "source": "estimated",
+      "reference": "Deepest top of a stone below the bed. Neither run cut deeper than 17 cm"
+    },
+    "shape": {
+      "value": [
+        0.45,
+        0.9,
+        0.55,
+        0.95
+      ],
+      "unit": "[least and most width / length, thickness / width]",
+      "source": "estimated",
+      "reference": "Angular pieces like the big one from run 2, about 20 x 9.5 cm in the photograph"
+    },
+    "grip_pa": {
+      "value": [15000, 45000],
+      "unit": "[loose Pa, compact Pa]",
+      "source": "calibrated",
+      "reference": "Pressure on the wedge of soil that a stone pushes ahead as it breaks out. With it and scraped, the scoops pull at a stone like that of KSC 2026 run 2 for as long and as hard, docs/calibration.md, Stones in the bed"
+    },
+    "wedge": {
+      "value": 2.0,
+      "unit": "ratio",
+      "source": "estimated",
+      "reference": "Soil that a stone pushes ahead of it as it breaks out, over its own section: the wedge ahead of a buried body is about twice as wide as it is (three-dimensional passive pressure). The pressure is stones.grip_pa"
+    },
+    "scraped": {
+      "value": 0.996,
+      "unit": "fraction",
+      "source": "estimated",
+      "reference": "Of its hold in the soil a stone keeps each time a scoop scrapes past it. The scoops of KSC 2026 run 2 pulled at one for 2.5 s, some 40 of them on its side of the belt, before the driver stopped the chain, docs/calibration.md, Stones in the bed"
+    }
+  },
+  "walls": {
+    "sliding_friction": {
+      "value": 0.4,
+      "unit": "coefficient",
+      "source": "estimated",
+      "reference": "Friction of the robot's frame and belts sliding along the arena's walls and pipes (aluminium and rubber on painted steel and wood, 0.3-0.5). Driving at an angle into a wall, the robot slides along it, losing this times its speed into the wall from its speed along it"
+    }
+  },
+  "lidar_errors": {
+    "blend_gap_m": {
+      "value": [0.1, 0.9],
+      "unit": "[m, m]",
+      "source": "measured",
+      "reference": "How far behind an edge the background may be to blend with it. KSC 2026 runs 1 and 2, raw sweeps once a second, with the ghost points labelled by hand; docs/calibration.md, False points"
+    },
+    "blending": {
+      "value": [1.6, 0.6],
+      "unit": "[share of beams at an edge that blend, falling to none at the farthest gap; share of sweeps in which they do]",
+      "source": "calibrated",
+      "reference": "Fits how often a beam between two that differ by 0.3 to 1.2 m reads in between. KSC 2026 runs 1 and 2, raw sweeps once a second, with the ghost points labelled by hand; docs/calibration.md, False points"
+    },
+    "blend_share": {
+      "value": [0.05, 0.9],
+      "unit": "of the way from the edge to the background",
+      "source": "calibrated",
+      "reference": "KSC 2026 runs 1 and 2, raw sweeps once a second, with the ghost points labelled by hand; docs/calibration.md, False points"
+    },
+    "blend_signal": {
+      "value": [0.6, 1.0],
+      "unit": "share of full scale",
+      "source": "measured",
+      "reference": "Two echoes together are strong. KSC 2026 runs 1 and 2, raw sweeps once a second, with the ghost points labelled by hand; docs/calibration.md, False points"
+    },
+    "hump_chance": {
+      "value": [0.6, 0.9],
+      "unit": "[of lowering the running chain into the soil, of lifting it out]",
+      "source": "measured",
+      "reference": "8 of 18 clearly and 6 faintly or not surely; 8 of 8. KSC 2026 runs 1 and 2, every raw sweep around 40 moves of the ladder with the robot standing; docs/calibration.md, False points"
+    },
+    "hump_delay_s": {
+      "value": [[0.0, 1.5], [1.0, 2.2]],
+      "unit": "[s, s] after the teeth meet the ground on the way down; after a lift begins",
+      "source": "measured",
+      "reference": "KSC 2026 runs 1 and 2, every raw sweep around 40 moves of the ladder with the robot standing; docs/calibration.md, False points"
+    },
+    "hump_lasts_s": {
+      "value": [[4.2, 0.6], [4.5, 7.5]],
+      "unit": "[s, spread of its logarithm] while lowering; [s, s] after a lift ends or its chain stops",
+      "source": "measured",
+      "reference": "1 to 9 s; 4.9 to 7.6 s after the chain stopped, 6 to 12 s in all. KSC 2026 runs 1 and 2, every raw sweep around 40 moves of the ladder with the robot standing; docs/calibration.md, False points"
+    },
+    "hump_ahead_m": {
+      "value": [0.3, 0.08],
+      "unit": "[m, spread] of its middle ahead of the teeth's front",
+      "source": "measured",
+      "reference": "At 0.8 to 1.1 m, the teeth reach to 0.58 m. KSC 2026 runs 1 and 2, every raw sweep around 40 moves of the ladder with the robot standing; docs/calibration.md, False points"
+    },
+    "hump_aside_m": {
+      "value": 0.15,
+      "unit": "m, spread of its middle to either side",
+      "source": "measured",
+      "reference": "KSC 2026 runs 1 and 2, every raw sweep around 40 moves of the ladder with the robot standing; docs/calibration.md, False points"
+    },
+    "hump_half_length_m": {
+      "value": [0.09, 0.16],
+      "unit": "[m, m] along the robot",
+      "source": "measured",
+      "reference": "A hump covers 200 to 1,300 cm2 at more than 3.5 cm. KSC 2026 runs 1 and 2, every raw sweep around 40 moves of the ladder with the robot standing; docs/calibration.md, False points"
+    },
+    "hump_half_width_m": {
+      "value": [0.09, 0.22],
+      "unit": "[m, m] across the robot",
+      "source": "measured",
+      "reference": "A hump covers 200 to 1,300 cm2 at more than 3.5 cm. KSC 2026 runs 1 and 2, every raw sweep around 40 moves of the ladder with the robot standing; docs/calibration.md, False points"
+    },
+    "hump_height_m": {
+      "value": [0.08, 0.17],
+      "unit": "[m, m] over the ground at its top",
+      "source": "measured",
+      "reference": "Beams on it stand 0.05, 0.09 and 0.13 m over the ground (10th, 50th and 90th percentile). KSC 2026 runs 1 and 2, every raw sweep around 40 moves of the ladder with the robot standing; docs/calibration.md, False points"
+    },
+    "hump_bubbling": {
+      "value": [0.2, 0.35],
+      "unit": "[spread, as a share of its height; times a second that the largest bubbles rise]",
+      "source": "calibrated",
+      "reference": "Beams on it change by 12, 15, 19, 25 and 28 mm over 1, 2, 4, 10 and 20 sweeps, where the ground does by 5. KSC 2026 runs 1 and 2, every raw sweep around 40 moves of the ladder with the robot standing; docs/calibration.md, False points"
+    },
+    "hump_bubble_m": {
+      "value": [0.15, 0.8],
+      "unit": "[m, m] from bubble to bubble",
+      "source": "calibrated",
+      "reference": "Beams 1, 2, 4 and 8 degrees apart on it differ by 11, 13, 18 and 25 mm. KSC 2026 runs 1 and 2, every raw sweep around 40 moves of the ladder with the robot standing; docs/calibration.md, False points"
+    },
+    "hump_roughness_m": {
+      "value": 0.006,
+      "unit": "m, spread from beam to beam",
+      "source": "measured",
+      "reference": "Beams side by side on it differ by 11 mm, the bubbling and the range noise included. KSC 2026 runs 1 and 2, every raw sweep around 40 moves of the ladder with the robot standing; docs/calibration.md, False points"
+    },
+    "hump_signal": {
+      "value": [0.8, 1.0],
+      "unit": "share of full scale",
+      "source": "measured",
+      "reference": "Soil gives 0.7. KSC 2026 runs 1 and 2, every raw sweep around 40 moves of the ladder with the robot standing; docs/calibration.md, False points"
+    },
+    "hump_strength": {
+      "value": [0.83, 0.11, 1.5],
+      "unit": "[m/s of the chain, m of depth, largest strength]: a hump's volume goes with speed times depth over these",
+      "source": "estimated",
+      "reference": "The chain ran at one speed in every move at KSC, 175 motor turns a second, so nothing there shows what speed does. Larger humps came where it drew more current while lowering (rank correlation 0.5 over 18 moves). That they grow with speed and depth is the team's expectation; docs/calibration.md, False points"
+    },
+    "heavy": {
+      "value": [2.0, 3.0, 1.5, 8.0],
+      "unit": "times ksc: beams that blend, how many humps, their height; and humps a minute while the robot trenches",
+      "source": "estimated",
+      "reference": "A worse day than either KSC run, to test against; not measured"
+    }
+  },
+  "dust": {
+    "raised": {
+      "value": [0.27, 0.5, 0.1],
+      "unit": "[m2/s of optical depth times area, by the chain at its usual speed in the soil; m2 for each metre that a belt runs, and as much for each metre that it slides on the soil; m2 for each kg offloaded]",
+      "source": "calibrated",
+      "reference": "The first two are fitted together, so that the LiDAR sees as much dust as at KSC in digs, after them and by way of driving, and the haze is as thick as in the video. 0.3 to 0.6 for a metre of belt fit about alike. That a metre of sliding counts as much as one of belt is a guess: the tracks hardly slid. The last is estimated, as no LiDAR saw that dust: 10 s after a load of 38 kg fell the cloud is as thick as after a dig of 25 s, as in the video of run 1. KSC 2026 runs 1 and 2, every raw sweep; docs/calibration.md, Dust"
+    },
+    "varies": {
+      "value": [0.5, 1.5],
+      "unit": "[times, times] the usual, from dig to dig and from drive to drive",
+      "source": "estimated",
+      "reference": "Whole digs average 4 to 65% of bright returns, whatever their length. That drives differ as much is a guess. KSC 2026 runs 1 and 2, every raw sweep; docs/calibration.md, Dust"
+    },
+    "ahead_m": {
+      "value": 0.45,
+      "unit": "m ahead of the teeth's front that the ladder's dust comes up",
+      "source": "calibrated",
+      "reference": "Where the teeth throw soil, as hump_ahead_m says. At the teeth themselves the cloud fits the video and the LiDAR far worse. KSC 2026 runs 1 and 2; docs/calibration.md, Dust"
+    },
+    "behind_m": {
+      "value": 0.2,
+      "unit": "m beyond the end of a belt's contact that its dust comes up",
+      "source": "estimated",
+      "reference": "0 to 0.4 m fit alike: the LiDAR first sees that dust farther off. KSC 2026 runs 1 and 2, every raw sweep; docs/calibration.md, Dust"
+    },
+    "start_spread_m": {
+      "value": 0.25,
+      "unit": "m, standard deviation of the dust as it comes up",
+      "source": "estimated",
+      "reference": "The haze is first seen within 1.5 m of the digger. KSC 2026 runs 1 and 2, the livestream's fixed cameras; docs/calibration.md, Dust"
+    },
+    "spreading_m2_per_s": {
+      "value": 0.035,
+      "unit": "m2/s",
+      "source": "calibrated",
+      "reference": "Fitted with the amounts and the settling; 0.035 to 0.05 fit alike. KSC 2026 runs 1 and 2, the LiDAR and the livestream's fixed cameras; docs/calibration.md, Dust"
+    },
+    "drift_mps": {
+      "value": [-0.042, -0.027],
+      "unit": "[m/s, m/s] along the arena's x and y",
+      "source": "measured",
+      "reference": "4 to 13 cm/s towards the corner at (0, 0), in both runs and by both cameras: the hall's air. Elsewhere it may go another way. KSC 2026 runs 1 and 2, the livestream's fixed cameras; docs/calibration.md, Dust"
+    },
+    "settles_s": {
+      "value": [35.0, 5.0],
+      "unit": "[s, s] until 1/e of it is left, where it neither spreads nor drifts: the ladder's and the hopper's dust, and the tracks'",
+      "source": "calibrated",
+      "reference": "With the ladder's at 60 s the fit is hardly better (misfit 30 for 31), and the team saw dust linger less. The tracks' dust fits with 4 to 10 s: after backing up the air soon clears, and with one time for both too much is left when the robot drives forward. KSC 2026 runs 1 and 2, every raw sweep; docs/calibration.md, Dust"
+    },
+    "seen_depth": {
+      "value": 0.66,
+      "unit": "optical depth at which the LiDAR shows 1 - 1/e of what it can",
+      "source": "calibrated",
+      "reference": "Never seen directly: fitted through the cloud's model to the share of bright returns 1.0 to 1.3 m away. KSC 2026 runs 1 and 2, every raw sweep; docs/calibration.md, Dust"
+    },
+    "heavy": {
+      "value": 2.0,
+      "unit": "times the beams that end in dust",
+      "source": "estimated",
+      "reference": "A worse day than either KSC run, to test against; not measured"
+    },
+    "beam_length_m": {
+      "value": [0.65, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.8, 2.0, 2.4],
+      "unit": "m that a beam would read without dust",
+      "source": "measured",
+      "reference": "The rows of beam_share and short_m"
+    },
+    "beam_share": {
+      "value": [0, 0.02, 0.05, 0.17, 0.45, 0.72, 0.95, 1.05, 0.62, 0.17, 0.06, 0.04, 0.03, 0.0],
+      "unit": "chance that a beam of such a length ends in dust, over the level where it comes down",
+      "source": "calibrated",
+      "reference": "Measured against the ground seen 4 to 25 s before and after, then lowered below 1.1 m, where the cloud is thicker, until the shares by length fit. That it is only about 1.0 to 1.4 m is probably the sensor's doing. KSC 2026 runs 1 and 2, every raw sweep; docs/calibration.md, Dust"
+    },
+    "short_quantiles": {
+      "value": [0.02, 0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 0.98],
+      "unit": "share of the beams in dust",
+      "source": "measured",
+      "reference": "The columns of short_m"
+    },
+    "short_m": {
+      "value": [
+        [-0.04, -0.03, -0.02, -0.01, 0, 0.01, 0.03, 0.05],
+        [-0.04, -0.03, -0.02, -0.01, 0, 0.01, 0.03, 0.05],
+        [-0.04, -0.03, -0.02, -0.01, 0, 0.01, 0.03, 0.05],
+        [-0.04, -0.03, -0.02, -0.01, 0, 0.01, 0.02, 0.06],
+        [-0.04, -0.03, -0.015, -0.005, 0.01, 0.025, 0.04, 0.075],
+        [-0.04, -0.03, 0, 0.015, 0.035, 0.045, 0.07, 0.11],
+        [-0.04, -0.02, 0.01, 0.03, 0.045, 0.07, 0.105, 0.175],
+        [-0.04, -0.005, 0.03, 0.05, 0.07, 0.09, 0.11, 0.145],
+        [-0.04, 0.005, 0.07, 0.105, 0.13, 0.15, 0.175, 0.215],
+        [-0.04, -0.015, 0.03, 0.06, 0.1, 0.2, 0.235, 0.285],
+        [-0.04, -0.03, -0.005, 0.045, 0.08, 0.105, 0.14, 0.3],
+        [-0.04, -0.03, -0.02, -0.01, 0.02, 0.075, 0.185, 0.37],
+        [-0.04, -0.03, -0.02, -0.01, 0, 0.015, 0.075, 0.32],
+        [-0.04, -0.03, -0.02, -0.01, 0, 0.015, 0.075, 0.2]
+      ],
+      "unit": "m that a beam in dust reads short: a row for each length, a column for each quantile",
+      "source": "calibrated",
+      "reference": "Measured, and the rows of 1.4 and 1.5 m sharpened by 1 to 2 cm so that the returns pile up below 1.3 m as they do there: a beam meant for 1.4 m mostly reads 1.2 to 1.3. Readings long by more than 4 cm are left out, as errors of the ground compared with. KSC 2026 runs 1 and 2, every raw sweep; docs/calibration.md, Dust"
+    },
+    "signal": {
+      "value": [
+        [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.55, 1],
+        [0.8, 0.832, 0.869, 0.906, 0.947, 0.988, 1, 1]
+      ],
+      "unit": "[share of the returns in dust, theirs at most as a share of full scale]",
+      "source": "measured",
+      "reference": "Dry soil gives 0.64 to 0.67. KSC 2026 runs 1 and 2, every raw sweep; docs/calibration.md, Dust"
+    },
+    "patch_m": {
+      "value": [0.6, 4.5],
+      "unit": "[m, m] from one patch of beams that end in dust to the next",
+      "source": "calibrated",
+      "reference": "Beams 5, 12 and 30 degrees apart agree by 0.65, 0.45 and 0.13. KSC 2026 runs 1 and 2, every raw sweep; docs/calibration.md, Dust"
+    },
+    "patch_lasts_s": {
+      "value": [6.0, 80.0],
+      "unit": "[s, s] that the smallest and the largest last",
+      "source": "calibrated",
+      "reference": "A beam agrees with itself by 0.8 after 0.2 s, 0.6 after 1 s and 0.35 after 4 s. KSC 2026 runs 1 and 2, every raw sweep; docs/calibration.md, Dust"
+    },
+    "patch_grain": {
+      "value": 0.18,
+      "unit": "of the spread that differs from beam to beam and sweep to sweep",
+      "source": "calibrated",
+      "reference": "As patch_m and patch_lasts_s"
+    }
+  }
+}

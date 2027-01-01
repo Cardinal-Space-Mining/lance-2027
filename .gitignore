@@ -1,0 +1,10 @@
+trace.so
+trace.dylib
+__pycache__/
+runs/
+.venv/
+.cad-cache*.npz
+.arena-cache*.npz
+*.egg-info/
+build/
+.pytest_cache/

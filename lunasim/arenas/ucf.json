@@ -1,0 +1,135 @@
+{
+  "format": "lunasim-arena",
+  "format_version": 1,
+  "name": "ucf",
+  "about": "The venue's fixed environment from csm-sim's Gazebo world: the meshes LunaSIM caches for the UCF arena. `lunasim fetch-arena` builds the cache from csm-sim next to LunaSIM, or downloads the pinned files. The terrain and the loose rocks are left out: LunaSIM simulates the soil and places its own rocks. Its world frame is csm-sim's UCF frame; the ucf_left and ucf_right halves and their map frames come with LS-40.",
+  "model_setting": "WORLDS",
+  "model_default": "csm-sim/assets/gz/worlds",
+  "world": "ucf_arena.world",
+  "visuals": [
+    "arena_visual"
+  ],
+  "collisions": [
+    "arena_collision"
+  ],
+  "drop_m": [
+    [
+      -4.32,
+      6.042,
+      -4.22,
+      6.142
+    ],
+    [
+      -4.32,
+      7.538,
+      -4.22,
+      7.638
+    ],
+    [
+      -3.422,
+      6.042,
+      -3.322,
+      6.142
+    ],
+    [
+      -3.422,
+      7.538,
+      -3.322,
+      7.638
+    ],
+    [
+      3.322,
+      6.042,
+      3.422,
+      6.142
+    ],
+    [
+      3.322,
+      7.538,
+      3.422,
+      7.638
+    ],
+    [
+      4.218,
+      6.042,
+      4.318,
+      6.142
+    ],
+    [
+      4.218,
+      7.538,
+      4.318,
+      7.638
+    ]
+  ],
+  "cutaway_visuals": [],
+  "cutaway_above_m": 2.8,
+  "live_top_m": 0.78,
+  "live_plan_m": null,
+  "live_whole_m": [],
+  "live_whole_visuals": [],
+  "fiducial_side_m": 0.7112,
+  "fiducial_thickness_m": 0.004,
+  "fiducial_placing": [2.0, 0.8, 1.8, 0.024],
+  "soil_m": [-4.8, -0.24, 4.8, 8.38],
+  "cluster_m": 0.02,
+  "split_m": 2.0,
+  "obstacle_min_z_m": -0.3,
+  "obstacle_max_z_m": 1.5,
+  "wall_margin_m": 0.03,
+  "light": {
+    "about": "As at KSC (ksc.json); UCF's light has not been measured",
+    "sky": 1.0,
+    "lamp": 0.27
+  },
+  "lights_m": [
+    [
+      0.0,
+      4.0,
+      5.0
+    ],
+    [
+      2.3,
+      4.0,
+      2.6
+    ],
+    [
+      -2.3,
+      4.0,
+      2.6
+    ]
+  ],
+  "cache": ".arena-cache-ucf.npz",
+  "download": {
+    "version": "csm-sim fae79daa20d9",
+    "url": "https://gitlab.com/csm2.0/csm-sim/-/raw/fae79daa20d9835b08c9ccd1ab6c549d5fa77303/assets/gz/worlds/",
+    "files": {
+      "ucf_arena.world": [
+        "b587e59de592d4644de0874e4d6de3d8909cc0b15ea796773eafa388df1a018d",
+        11246
+      ],
+      "meshes/ucf/ucf-arena.dae": [
+        "b27337067754a79a9a2e729b803fdb276b4f85328360e05e19355c9f47e03566",
+        1053014
+      ]
+    },
+    "reference": "csm-sim (public, gitlab.com/csm2.0/csm-sim) branch lance-2 at fae79daa20d9835b08c9ccd1ab6c549d5fa77303"
+  },
+  "about_fields": {
+    "cluster_m": "vertices closer than this are merged when the meshes are cached",
+    "obstacle_heights": "grid cells under a collision surface between obstacle_min_z_m and obstacle_max_z_m are rigid obstacles: above the bed floor (-0.45 m) and below the roof grid (3.2 m at KSC)",
+    "soil_m": "plan rectangle [x min, y min, x max, y max] m in the world frame that the venue's soil covers, up to the walls. Outside the bed it is still, and only the LiDAR and the cameras meet it: at KSC the strip under the pipes, 16 to 18 cm wide, at UCF also the other half of the arena",
+    "wall_margin_m": "obstacles this close to the grid edge are left to the walls, which are the grid edges; the KSC wall lip reaches up to 2.5 cm into the 6.88 x 5 m bed",
+    "cutaway_visuals": "visuals left out of views from outside the arena (the live window's orbit camera): the building shell; cutaway_above_m also drops the roof grid and truss tops above that height from them",
+    "split_m": "visual triangles longer than this are split when loaded: large faces slow the ray tracer (a KSC camera frame takes 0.4 s on the CPU instead of 1.2 s)",
+    "live_top_m": "the live window cuts the walls at this height: at UCF just above the centre barrier (0.76 m), which stays whole, and the 2.9 m sheet over the centre line goes. They hide the robot and only the sensors need them",
+    "live_whole_m": "plan rectangles [x min, y min, x max, y max] m whose faces the live window keeps whole (none at UCF)",
+    "live_whole_visuals": "visuals the live window keeps whole (none at UCF)",
+    "live_plan_m": "plan rectangle [x min, y min, x max, y max] m the live window keeps (at KSC the walls' outer faces), or null for all of it",
+    "fiducial_side_m": "side of each of the two square LiDAR fiducial boards in the start corner (28 in), standing on the floor against the x = 0 and y = 0 walls; from csm-sim's assets/gz/worlds/models/lfd_boards.sdf at the pinned commit",
+    "fiducial_thickness_m": "thickness of each fiducial board, from the same lfd_boards.sdf",
+    "fiducial_placing": "spreads of how people place the pair with --boards ksc, joined by a seam at their backs in the corner: the seam's lean towards x and towards y (deg, the same for both), the pair's heading (deg), how far its opening is from 90 degrees (deg), and the seam's distance from each of the two walls (m; the boards need more when they lean or turn towards one). From the boards fitted to all scans of both KSC 2026 runs: the seam leaned 1.2 and 0.7 deg towards x, 2.8 and 2.8 towards the y = 0 wall, the pair was turned by 0.6 and 1.0 deg and open by 92.5 and 89.6, and the seam stood 0.7 to 3.2 cm off the walls. Two placings, so each spread is only good to about a factor of two (docs/calibration.md, The reflective boards)",
+    "lights_m": "light positions in the world frame: ucf_arena.world's directional sun at (0, 4, 5) taken as a point source, and two estimated fill lights over the halves (the world has no others)",
+    "drop_m": "plan rectangles [x min, y min, x max, y max] m in the world frame whose faces are left out of the visuals and collisions: ucf_arena.world's eight 1 m flag poles at the berm corners of both halves (5 mm thick), which the practice match's own survey rods replace"
+  }
+}

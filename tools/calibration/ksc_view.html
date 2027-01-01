@@ -1,0 +1,144 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LANCE · KSC replay</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10161b;color:#eef4f6;font:15px/1.45 system-ui,sans-serif}
+main{max-width:1240px;margin:auto;padding:3vw}h1{margin:0;font-size:clamp(24px,3vw,40px);letter-spacing:-.04em}
+header,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+small,p{color:#adbec9}small{letter-spacing:.13em;font-weight:bold}p{margin:8px 0 18px}
+button,select{font:inherit;border:1px solid #4a5a68;background:#24323c;color:white;padding:8px 12px;border-radius:6px;cursor:pointer}
+button{background:#a9ecdb;color:#11272c;font-weight:700;min-width:82px}
+.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:20px}
+article{padding:18px;background:#19232c;border:1px solid #303e48;border-radius:12px}
+canvas{width:100%;display:block;margin:12px 0}input{flex:1;accent-color:#a9ecdb;min-width:100px}
+.meters{display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:20px;gap:12px}
+.meters div{border-left:2px solid #556573;padding-left:12px;color:#adc1ce}
+b{display:block;color:white;font-size:clamp(17px,2vw,27px);font-variant-numeric:tabular-nums}
+#meta,time{font-variant-numeric:tabular-nums}#meta{margin-top:12px;line-height:1.8}
+.strip{display:inline-block;background:linear-gradient(90deg,#3482db,#e9e9dd,#ca5121);height:12px;width:39%}
+@media(max-width:800px){.grid,.meters{grid-template-columns:1fr 1fr}.grid{display:block}article{margin-bottom:12px}}
+</style>
+<main>
+<header><div><small>LANCE &nbsp; / &nbsp; KSC 2026</small><h1>Track replay</h1></div>
+<div class="row"><select id="run" aria-label="Competition run"></select><select id="mode" aria-label="Replay mode"></select></div></header>
+<p id="note"></p><div class="meters" id="meters"></div>
+<div class="grid">
+<article>
+<div class="row"><strong>Odometry · 1 m grid</strong><span style="color:#79e6ce">● Bag</span><span style="color:#ffc075">▲ Simulation</span></div>
+<canvas id="track" width="1032" height="750"></canvas>
+<div class="row"><button id="play">Play</button><input aria-label="Time" id="at" type="range" min="0" step="1"><time id="time"></time>
+<select id="speed" aria-label="Playback speed"><option value="1">1×</option><option value="5" selected>5×</option><option value="20">20×</option></select></div>
+<div id="meta"></div>
+<p>Traces show the preceding 60 seconds. Gaps in the simulated line mark resets. Motor speeds are in revolutions per second.</p>
+<section id="profile"><div class="row"><strong>Excavation cross section</strong>
+<select id="pass" aria-label="Jump to mining pass"></select></div>
+<canvas id="cut" width="960" height="276"></canvas>
+<p>Median height change relative to the shoulders, in mm. Shaded bands indicate the tracks. Selecting a pass moves playback to its start.</p></section>
+</article>
+<article><strong>Elevation change · full run</strong>
+<p>Each 10 cm cell compares its earliest and latest observations at least 60 s apart. Dark cells lack coverage.</p>
+<div class="row">−80 mm <span class="strip"></span> +80 mm</div>
+<canvas id="maps" width="816" height="1296"></canvas>
+<div id="baseline"></div></article>
+</div>
+<p>Only the initial terrain uses pre-run scans. LiDAR elevations use recorded localization and can include pose drift. The deep loose patch in Run 1 is inferred from the stuck episode. All other ground starts with 20 mm of loose cover.</p>
+</main>
+<script>
+const data=/*DATA*/;
+const el=id=>document.getElementById(id),run=el('run'),mode=el('mode'),at=el('at'),play=el('play');
+const labels={free:'Commands · continuous',thermal:'Commands + faults · continuous',local:'Commands · 5 s resets',assisted:'Commands + faults · 5 s resets',actual:'Measured motors · 5 s resets'};
+let d,timer;
+function stop(){clearInterval(timer);play.textContent='Play';timer=null}
+function changeRun(){
+  const prev=mode.value;
+  mode.replaceChildren();
+  for(const k of Object.keys(data[run.value]))mode.add(new Option(labels[k],k));
+  if(data[run.value][prev])mode.value=prev;
+  at.value=0; selectMode();
+}
+function selectMode(){
+  stop();d=data[run.value][mode.value];const s=d.stats;
+  at.max=d.samples.length-1;
+  const menu=el('pass'),previous=menu.value;
+  menu.replaceChildren();
+  for(const k of Object.keys(d.profiles))menu.add(new Option('Pass at '+k+' s',k));
+  if(d.profiles[previous])menu.value=previous;
+  el('profile').hidden=!Object.keys(d.profiles).length;
+  plotCut();
+  el('note').textContent=(s.anchor_s?'Pose resets to bag odometry every five seconds. Soil and hopper persist. ':'Only the starting pose comes from odometry. ')+
+    (mode.value==='actual'?'Measured speeds and tool position drive this diagnostic.':s.source.includes('faults')?'Recorded temperature faults disable each affected belt.':'Motor setpoints drive the simulation without fault flags.');
+  el('meters').innerHTML=[['Mean XY error',(100*s.xy_m.mae).toFixed(1)+' cm'],['Mean heading error',s.yaw_deg.mae.toFixed(1)+'°'],
+    [s.anchor_s?'5 s endpoint mean':'XY RMS',((s.end_xy_m?.mae||s.xy_m.rmse)*100).toFixed(1)+' cm'],
+    ['Map mean error',s.map?s.map.mae_mm.toFixed(1)+' mm':'—']].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('');
+  el('baseline').textContent=s.map?s.map.cells+' matched cells. Predicting no change gives '+s.map.unchanged_mm.toFixed(1)+' mm mean absolute error.':'No matched cells.';
+  const ctx=el('maps').getContext('2d');ctx.clearRect(0,0,816,1296);
+  d.maps.forEach((grid,i)=>{
+    ctx.fillStyle='#eef4f6';ctx.font='bold 28px system-ui';ctx.fillText(i?'Simulation':'Bag LiDAR',0,32+i*650);
+    grid.forEach((row,y)=>row.forEach((v,x)=>{
+      if(v===-9999)return;
+      const f=Math.min(1,Math.abs(v)/80),c=v<0?[52,130,219]:[202,81,33];
+      ctx.fillStyle='rgb('+[233,233,221].map((n,j)=>Math.round(n+(c[j]-n)*f)).join(',')+')';
+      ctx.fillRect(x*12,46+i*650+(49-y)*12,12,12);
+    }));
+  });draw();
+}
+function plotCut(){
+  const pair=d.profiles[el('pass').value];
+  if(!pair)return;
+  const c=el('cut').getContext('2d'),scale=Math.max(40,Math.ceil(Math.max(...pair.flat().map(Math.abs))/10)*10);
+  c.fillStyle='#0c141b';c.fillRect(0,0,960,276);
+  c.fillStyle='#24323c';
+  for(const x of [250,705])c.fillRect(x,0,70,238);
+  c.font='22px system-ui';c.fillStyle='#adbec9';c.strokeStyle='#475766';c.lineWidth=1;
+  for(const sign of [-1,0,1]){
+    const y=119-sign*100;c.fillText(sign*scale,10,y+7);
+    c.beginPath();c.moveTo(77,y);c.lineTo(950,y);c.stroke();
+    c.fillText(['−60 cm','Center','+60 cm'][sign+1],475+sign*390,266);
+  }
+  pair.forEach((line,k)=>{
+    c.strokeStyle=k?'#ffc075':'#79e6ce';c.lineWidth=5;c.beginPath();
+    line.forEach((v,j)=>{
+      if(v===null)return;
+      const x=92+35*j,y=119-v*100/scale;
+      if(j===0||line[j-1]===null)c.moveTo(x,y);else c.lineTo(x,y);
+    });c.stroke();
+  });
+}
+el('pass').onchange=()=>{
+  stop();at.value=Math.round(+el('pass').value*5)-1;draw();plotCut();
+};
+function draw(){
+  const i=+at.value,a=d.samples[i],c=el('track').getContext('2d');
+  c.fillStyle='#0c141b';c.fillRect(0,0,1032,750);
+  c.save();c.translate(0,750);c.scale(150,-150);c.lineWidth=.009;c.strokeStyle='#2e3e49';
+  for(let j=1;j<7;j++){c.beginPath();c.moveTo(j,0);c.lineTo(j,5);c.moveTo(0,j);c.lineTo(6.88,j);c.stroke()}
+  for(const n of [1,4]){
+    const color=n===1?'#79e6ce':'#ffc075';
+    c.lineWidth=.028;c.strokeStyle=color;c.beginPath();
+    for(let j=Math.max(0,i-300);j<=i;j++){
+      const b=d.samples[j],r=d.stats.anchor_s;
+      if(n===4&&r&&j&&d.samples[j-1][0]%r===0)c.moveTo(b[n],b[n+1]);
+      else c.lineTo(b[n],b[n+1]);
+    }c.stroke();
+    c.save();c.translate(a[n],a[n+1]);c.rotate(a[n+2]);c.lineWidth=.018;
+    c.strokeRect(-.56,-.36,1.12,.72);c.fillStyle=color;c.beginPath();
+    if(n===1)c.arc(0,0,.09,0,Math.PI*2);
+    else{c.moveTo(.18,0);c.lineTo(-.08,.11);c.lineTo(-.08,-.11)}
+    c.fill();c.restore();
+  }
+  c.restore();
+  el('time').textContent=a[0].toFixed(1)+' s';
+  const belt=n=>a[n].toFixed(0)+' / '+a[n+1].toFixed(0);
+  el('meta').innerHTML='XY error <strong>'+ (100*Math.hypot(a[1]-a[4],a[2]-a[5])).toFixed(1)+' cm</strong> &nbsp; · &nbsp; Hopper '+a[7].toFixed(1)+' kg &nbsp; · &nbsp; Weak support '+Math.round(a[9]*100)+'%<br>Left / right &nbsp; · &nbsp; Requested '+belt(13)+' &nbsp; · &nbsp; Measured '+belt(15)+
+    '<br>Bag temperature fault &nbsp; '+(a[11]?'Left ':'')+(a[12]?'Right':'')+(!a[11]&&!a[12]?'None':'')+(a[10]?' &nbsp; · &nbsp; Sim collision':'');
+}
+play.onclick=()=>{
+  if(timer)return stop();
+  if(+at.value===+at.max)at.value=0;
+  play.textContent='Pause';const start=performance.now(),base=+at.value;
+  timer=setInterval(()=>{at.value=base+Math.floor((performance.now()-start)*el('speed').value/200);draw();if(+at.value>=+at.max)stop()},32);
+};
+run.onchange=changeRun;mode.onchange=selectMode;at.oninput=()=>{stop();draw()};el('speed').onchange=()=>{if(timer){stop();play.click()}};
+for(const k of Object.keys(data))run.add(new Option('Run '+k.slice(1),k));
+changeRun();
+</script></html>
