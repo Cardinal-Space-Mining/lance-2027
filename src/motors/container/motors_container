@@ -8,8 +8,9 @@
 #                               Does what is missing, so it can be repeated
 #   motors_container status     what of it is there
 #   motors_container build      builds motor_node (20 s, after changes)
-#   motors_container run [--fake] [ARGUMENTS FOR motor_node]
-#                               --fake: no CANable, one that only counts
+#   motors_container run [ARGUMENTS FOR motor_node]
+#                               With FAKE_CANABLE=1: no adapter, but one that
+#                               only counts what it is sent
 #   motors_container wait       until the container's network is there
 #
 # `pixi run launch source:=live` does `run` by itself on a Mac.
@@ -159,8 +160,7 @@ run() {
 
     startServices
     local bridges
-    if [[ "${1:-}" == "--fake" ]]; then
-        shift
+    if [[ -n "${FAKE_CANABLE:-}" ]]; then
         bridges="canable_C=$MAC_ADDRESS:$FAKE_PORT"
         keepServing "$HERE/fake_canable.py" "$MAC_ADDRESS" "$FAKE_PORT" 0 listen &
     else
