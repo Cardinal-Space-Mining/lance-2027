@@ -7,20 +7,14 @@
 #include <cstring>
 
 #include <rclcpp/serialization.hpp>
-#include <sensor_msgs/msg/imu.hpp>
 
-#include <lance_msgs/msg/lidar_scan.hpp>
-#include <lance_msgs/msg/terrain_grid.hpp>
-
-#include "lidar/scan.hpp"
+#include "common/log.hpp"
+#include "common/ros/convert.hpp"
+#include "link/scan_codec.hpp"
 
 
 namespace lance::link
 {
-
-using LidarScanMsg = lance_msgs::msg::LidarScan;
-using TerrainGridMsg = lance_msgs::msg::TerrainGrid;
-using ImuMsg = sensor_msgs::msg::Imu;
 
 namespace
 {
@@ -60,64 +54,38 @@ rclcpp::SerializedMessage fromBytes(const uint8_t* data, size_t size)
 
 
 // --- LiDAR scan --------------------------------------------------------------
-// PLACEHOLDER. TO PORT: ms136_codec from lance-2026's net-adapter, which needs
-// 3.3 to 3.5 kB a scan and is right to 1 mm. This one needs about 3.6 kB on
-// KSC's recordings and is right to 2 mm only.
-// Here: 4 mm steps, each distance as the difference to its neighbour's, low
-// and high bytes apart so that zstd finds something to do.
 
-constexpr int SCAN_STEP_MM = 4;
-
-Bytes encodeScan(const LidarScanMsg& scan)
+Bytes encodeScanMsg(const LidarScanMsg& msg)
 {
-    Bytes bytes(sizeof(Stamp) + 3 * lidar::NUM_BEAMS);
-    std::memcpy(bytes.data(), &scan.header.stamp, sizeof(Stamp));
-    uint8_t* low = bytes.data() + sizeof(Stamp);
-    uint8_t* high = low + lidar::NUM_BEAMS;
-    uint8_t* flags = high + lidar::NUM_BEAMS;
-    int last = 0;
-
-    for (size_t beam = 0; beam < lidar::NUM_BEAMS; beam++)
-    {
-        const int step =
-            (scan.range_mm[beam] + SCAN_STEP_MM / 2) / SCAN_STEP_MM;
-        const int difference = step - last;
-        const auto folded = static_cast<uint16_t>(
-            difference >= 0 ? 2 * difference : -2 * difference - 1);
-        low[beam] = static_cast<uint8_t>(folded & 0xff);
-        high[beam] = static_cast<uint8_t>(folded >> 8);
-        flags[beam] = scan.flags[beam];
-        last = step;
-    }
-
+    Bytes bytes(sizeof(Stamp));
+    std::memcpy(bytes.data(), &msg.header.stamp, sizeof(Stamp));
+    const Bytes scan = encodeScan(fromMsg(msg));
+    bytes.insert(bytes.end(), scan.begin(), scan.end());
     return bytes;
 }
 
-LidarScanMsg decodeScan(const Bytes& bytes)
+LidarScanMsg decodeScanMsg(const Bytes& bytes)
 {
-    LidarScanMsg scan;
+    lidar::Scan scan;
 
-    if (bytes.size() != sizeof(Stamp) + 3 * lidar::NUM_BEAMS)
+    if (bytes.size() < sizeof(Stamp) || !decodeScan(
+                                            bytes.data() + sizeof(Stamp),
+                                            bytes.size() - sizeof(Stamp),
+                                            scan))
     {
-        return scan;
+        LOG_WARN_EVERY(
+            5.,
+            "link",
+            "a scan that can't be read: do both sides run the same version?");
+        scan = {};
     }
 
-    std::memcpy(&scan.header.stamp, bytes.data(), sizeof(Stamp));
-    scan.header.frame_id = "lidar_link";
-    const uint8_t* low = bytes.data() + sizeof(Stamp);
-    const uint8_t* high = low + lidar::NUM_BEAMS;
-    const uint8_t* flags = high + lidar::NUM_BEAMS;
-    int step = 0;
-
-    for (size_t beam = 0; beam < lidar::NUM_BEAMS; beam++)
-    {
-        const int folded = low[beam] | (high[beam] << 8);
-        step += (folded & 1) ? -(folded + 1) / 2 : folded / 2;
-        scan.range_mm[beam] = static_cast<uint16_t>(step * SCAN_STEP_MM);
-        scan.flags[beam] = flags[beam];
-    }
-
-    return scan;
+    LidarScanMsg msg = toMsg(scan);
+    std::memcpy(
+        &msg.header.stamp,
+        bytes.data(),
+        std::min(bytes.size(), sizeof(Stamp)));
+    return msg;
 }
 
 
@@ -208,7 +176,7 @@ Bytes encode(Encoding encoding, const rclcpp::SerializedMessage& message)
     switch (encoding)
     {
         case Encoding::Scan:
-            return encodeScan(read<LidarScanMsg>(message));
+            return encodeScanMsg(read<LidarScanMsg>(message));
         case Encoding::Imu:
             return encodeImu(read<ImuMsg>(message));
         case Encoding::Terrain:
@@ -223,7 +191,7 @@ rclcpp::SerializedMessage decode(Encoding encoding, const Bytes& bytes)
     switch (encoding)
     {
         case Encoding::Scan:
-            return write(decodeScan(bytes));
+            return write(decodeScanMsg(bytes));
         case Encoding::Imu:
             return write(decodeImu(bytes));
         default:

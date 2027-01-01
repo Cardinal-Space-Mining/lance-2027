@@ -10,6 +10,7 @@
 #include "common/ros/convert.hpp"
 #include "lidar/bench_scan.hpp"
 #include "link/encoders.hpp"
+#include "link/scan_codec.hpp"
 
 
 namespace lance::link
@@ -43,17 +44,40 @@ TEST(Link, AScanArrivesWithinItsPrecision)
 {
     LidarScanMsg scan =
         toMsg(lidar::makeBenchScan(LANCE2, ALL_ARENAS[0], {1.5, 2.5, 0.3}, 42));
+    scan.range_mm[100] = 2501;
     scan.flags[100] = lidar::FLAG_REFLECTOR;
     scan.range_mm[101] = 0;
+    scan.flags[102] = lidar::FLAG_GHOST;  // stays behind
 
     const LidarScanMsg got = sendOver(Encoding::Scan, scan);
     EXPECT_EQ(got.header.stamp, scan.header.stamp);
-    EXPECT_EQ(got.flags, scan.flags);
-    EXPECT_EQ(got.range_mm[101], 0);
+    EXPECT_EQ(got.flags[100], lidar::FLAG_REFLECTOR);
+    EXPECT_EQ(got.range_mm[102], 0);
+    scan.range_mm[102] = 0;
 
     for (size_t beam = 0; beam < lidar::NUM_BEAMS; beam++)
     {
-        EXPECT_NEAR(got.range_mm[beam], scan.range_mm[beam], 2);
+        EXPECT_NEAR(got.range_mm[beam], scan.range_mm[beam], 1);
+    }
+}
+
+// Real scans come from a network: nothing in them may crash mission control, and a
+// robot with other tables must not draw nonsense.
+TEST(Link, ADamagedScanIsRefusedOrStillAScan)
+{
+    const lidar::Scan scan =
+        lidar::makeBenchScan(LANCE2, ALL_ARENAS[0], {1.5, 2.5, 0.3}, 42);
+    const std::vector<uint8_t> good = encodeScan(scan);
+    lidar::Scan got;
+    ASSERT_TRUE(decodeScan(good.data(), good.size(), got));
+
+    for (size_t i = 0; i < good.size(); i++)
+    {
+        std::vector<uint8_t> bad = good;
+        bad[i] ^= 0x41;
+        const bool is_taken = decodeScan(bad.data(), bad.size(), got);
+        EXPECT_FALSE(is_taken && i < 6) << "byte " << i;
+        EXPECT_FALSE(decodeScan(good.data(), i, got)) << "length " << i;
     }
 }
 

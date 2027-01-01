@@ -6,6 +6,8 @@
 
 #include <zstd.h>
 
+#include <algorithm>
+
 
 namespace lance::link
 {
@@ -38,6 +40,37 @@ bool take(const Bytes& bytes, size_t& at, T& value)
 
 }  // namespace
 
+
+constexpr size_t ENTRY_HEADER_BYTES = sizeof(uint8_t) + sizeof(uint32_t);
+
+std::vector<double> sharesOf(const Frame& frame)
+{
+    std::vector<double> shares;
+    double total = 0.;
+
+    for (const Entry& entry : frame.entries)
+    {
+        const Bytes& payload = entry.payload;
+        Bytes alone(ZSTD_compressBound(payload.size()));
+        const size_t size = ZSTD_compress(
+            alone.data(),
+            alone.size(),
+            payload.data(),
+            payload.size(),
+            COMPRESSION_LEVEL);
+        // Small ones don't get smaller, and each has its channel and length
+        shares.push_back(
+            static_cast<double>(
+                std::min(size, payload.size()) + ENTRY_HEADER_BYTES));
+        total += shares.back();
+    }
+    for (double& share : shares)
+    {
+        share /= total;
+    }
+
+    return shares;
+}
 
 Bytes pack(const Frame& frame)
 {
