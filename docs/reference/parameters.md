@@ -29,6 +29,7 @@ Defaults live next to the code that uses them. Another value goes into `config/t
 | autonomy | `drive.follower.line_gain_per_m2` | 8 | 0 to 50 | How hard it steers back to the path |
 | autonomy | `drive.follower.heading_gain_per_m` | 5 | 0 to 30 | How hard it steers back to the path's heading |
 | autonomy | `drive.follower.turn_gain_per_s` | 1.5 | 0.1 to 10 | Turning on the spot: turn rate for what is left to turn |
+| autonomy | `drive.follower.turn_push_radpss` | 0.3 | 0 to 2 | How fast a turn on the spot gets harder while the robot doesn't turn |
 | autonomy | `drive.follower.slowing_per_s` | 0.6 | 0.1 to 5 | Towards a stop: speed for what is left of the way |
 | autonomy | `drive.follower.max_off_line_m` | 0.2 | 0.05 to 1 | Farther beside the path than this, a new one is planned |
 | autonomy | `drive.follower.max_off_heading_rad` | 0.6 | 0.1 to 1.5 | The same for the heading |

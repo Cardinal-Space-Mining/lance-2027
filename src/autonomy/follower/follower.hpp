@@ -26,6 +26,7 @@ struct FollowerParams
     double line_gain_per_m2{8.};
     double heading_gain_per_m{5.};
     double turn_gain_per_s{1.5};
+    double turn_push_radpss{0.3};
     double slowing_per_s{0.6};
 
     double max_off_line_m{0.2};
@@ -55,7 +56,7 @@ public:
     bool hasPath() const { return !this->points.empty(); }
 
     /* Sets driving and turning in the command, nothing else. */
-    Following step(const Pose2& robot_at, RobotCommand& command);
+    Following step(const Pose2& robot_at, double time_s, RobotCommand& command);
 
     std::span<const PathPoint> pointsAhead() const;
     /* How far the robot is beside the path, to the left of its heading. */
@@ -65,6 +66,9 @@ protected:
     /* Points that are reached in the same gear as the next one. */
     size_t endOfLeg() const;
     double wayTo(size_t point) const { return this->way_m[point]; }
+
+    /* How much harder it has to turn, as the heading stays as it was. */
+    double turnPush(const Pose2& robot_at);
 
     /* Nothing if this leg is done. */
     std::optional<Following>
@@ -87,6 +91,12 @@ protected:
     std::vector<double> way_m;  // from the start to each point
     size_t at{0};               // the last one that the robot has passed
     double off_line_m{0.};
+
+    double now_s{0.};
+    double last_turn_s{-1e9};  // of a step that turned on the spot
+    // When the robot last turned a little, and its heading then
+    double turned_s{0.};
+    double turned_heading_rad{0.};
 };
 
 }  // namespace lance::autonomy

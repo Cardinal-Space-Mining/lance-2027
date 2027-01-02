@@ -115,8 +115,42 @@ TEST(Follower, TurnsThePlannedWayRound)
 
     follower.follow(path);
     RobotCommand command;
-    EXPECT_EQ(follower.step({}, command), Following::OnTheWay);
+    EXPECT_EQ(follower.step({}, 0., command), Following::OnTheWay);
     EXPECT_GT(command.turn_rate_radps, 0.);
+}
+
+// In the simulator the last 6 degrees never came: asked to turn slowly, the tracks
+// slipped and the robot stood.
+TEST(Follower, TurnsHarderWhereASlowTurnDoesNothing)
+{
+    constexpr double STEP_S = 0.05;
+    constexpr double SLIPS_BELOW_RADPS = 0.3;
+
+    const Pace pace;
+    const FollowerParams params;
+    Follower follower{LANCE2, pace, params};
+    Path path;
+    path.points.resize(2);
+    path.points.back().pose.heading_rad = 0.1;
+    follower.follow(path);
+
+    Pose2 robot_at;
+    Following state = Following::OnTheWay;
+
+    for (double time_s = 0.; time_s < 10. && state != Following::Arrived;
+         time_s += STEP_S)
+    {
+        RobotCommand command;
+        state = follower.step(robot_at, time_s, command);
+
+        if (command.turn_rate_radps > SLIPS_BELOW_RADPS)
+        {
+            robot_at.heading_rad += 0.6 * command.turn_rate_radps * STEP_S;
+        }
+    }
+
+    EXPECT_EQ(state, Following::Arrived);
+    EXPECT_NEAR(robot_at.heading_rad, 0.1, 0.05);
 }
 
 // lance-2026 #88: it drove on with an old pose.
