@@ -302,7 +302,11 @@ std::optional<Isometry3d> Odometry::findPose(
     }
 
     const bool has_lost_heading = this->orientation && !now;
-    if (has_lost_heading || since_s > HEADING_HOLDS_S)
+    const bool is_heading_known =
+        since_s < HEADING_HOLDS_S ||
+        this->orientations.isUnbrokenSince(this->stamp_ns);
+
+    if (has_lost_heading || !is_heading_known)
     {
         return std::nullopt;
     }

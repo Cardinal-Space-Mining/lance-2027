@@ -9,8 +9,12 @@ From scans, IMU and motors to two answers: where the robot is ([`PoseEstimate`](
 
 - **Odometry** ([odometry/](odometry/odometry.hpp)): every scan is matched with the ones kept along the way, from a first guess by speed and IMU. Over both whole KSC matches it is 16 and 13 mm off a
   reference made from the whole recordings (cardinal-perception: 15 and 13), in 4 ms a scan on one thread.
-  **After a gap** in the LiDAR's data it looks around for its place, as far as the robot can have driven, and found it after all of 66 gaps of 1 to 6 s that we cut into the recordings. After more than 15 s, or
-  if it finds nothing for 3 s, it starts over where it was last: `resets` goes up, the map is cleared.
+  **After a gap** in the LiDAR's data it looks around for its place, as far as the robot can have driven, and found it after all of 66 gaps of 1 to 6 s that we cut into the recordings. After more than 15 s without
+  LiDAR and IMU, or if it finds nothing for 3 s, it starts over where it was last: `resets` goes up, the map is cleared.
+  **Covered, or too close to a wall,** the LiDAR sees surfaces that don't hold the robot in place: a scan of the floor fits anywhere on the floor. Such scans are refused, it says so, and it looks around once it sees
+  again, however long that took. In both matches it was back within 2 cm after each of 30 such stretches of 6 s.
+  **Moved fast,** it holds on to 3 m/s and 300° a second in somebody's hands. Of the same recording with only every 3rd scan it lost none of 3 runs, with every 4th 1 of 4, and with fewer most
+  (cardinal-perception: none of 3, 2 of 4, all).
 - **Alignment** ([alignment/](alignment/alignment.hpp)): the two reflective boards in the start corner tell where the arena is, `map_from_odom`. It gets nothing but the returns that the sensor marks as
   reflectors. On both KSC matches the corner ends up within 3 mm and 0.05° of cardinal-perception's on the same input, and on 72 starts in LunaSIM the errors are the same. Until it is there: half a second of
   seeing both boards, with the LiDAR 0.7 to 1.4 m from the corner. At most 0.15 ms a scan, and nothing once the robot has left.
