@@ -1,9 +1,5 @@
 // Cardinal Space Mining Club, LANCE 2027. MIT license.
 
-// The terrain grid is a PLACEHOLDER, the lowest point of the map in each cell, so
-// that every interface around it can be tried. It isn't good enough to drive by.
-// What replaces it, and from where: README.md in this folder.
-
 #include "perception/pipeline.hpp"
 
 #include <algorithm>
@@ -22,24 +18,7 @@ void PerceptionParams::describe(ParamSet& set)
     set.addGroup("odometry", this->odometry);
     set.addGroup("alignment", this->alignment);
     set.addGroup("map", this->map);
-    set.add(
-        "grid_resolution_m",
-        this->grid_resolution_m,
-        0.02,
-        0.2,
-        "Side of a cell of the terrain grid");
-    set.add(
-        "grid_size_m",
-        this->grid_size_m,
-        5.,
-        40.,
-        "Side of the terrain grid, with the start in its middle");
-    set.add(
-        "rock_step_m",
-        this->rock_step_m,
-        0.02,
-        0.2,
-        "Higher than its surroundings by this much is a rock");
+    set.addGroup("terrain", this->terrain);
     set.add(
         "use_rock_layer",
         this->use_rock_layer,
@@ -50,9 +29,9 @@ Pipeline::Pipeline(const RobotModel& robot, const PerceptionParams& params) :
     params{params},
     odometry{robot, params.odometry},
     alignment{params.alignment},
-    sparse_map{robot, params.map}
+    sparse_map{robot, params.map},
+    ground{robot, params.terrain}
 {
-    this->clearGrid();
 }
 
 void Pipeline::addImu(const lidar::ImuSample& sample)
@@ -152,88 +131,27 @@ void Pipeline::updateMap()
 
 void Pipeline::updateTerrain()
 {
-    PROFILE_SCOPE("perception/terrain");
+    constexpr uint32_t SCANS_PER_GRID = 5;  // 4 Hz
 
-    this->clearGrid();
-    this->updateHeights();
-    this->updateCosts();
-}
+    this->ground.addPose(this->estimate.odom_from_base);
 
-void Pipeline::clearGrid()
-{
-    const auto side = static_cast<size_t>(
-        this->params.grid_size_m / this->params.grid_resolution_m);
-    this->grid.resolution_m = this->params.grid_resolution_m;
-    this->grid.origin_x_m = -this->params.grid_size_m / 2.;
-    this->grid.origin_y_m = -this->params.grid_size_m / 2.;
-    this->grid.resize(side, side);
-}
-
-void Pipeline::updateHeights()
-{
-    this->sparse_map.forEach(
-        [this](const Voxel& voxel)
-        {
-            const int64_t cell =
-                this->grid.cellAt(voxel.point.x(), voxel.point.y());
-            if (cell < 0)
-            {
-                return;
-            }
-
-            int16_t& height_mm = this->grid.height_mm[cell];
-            const auto seen_mm = static_cast<int16_t>(voxel.point.z() * 1000.f);
-            height_mm = height_mm == HEIGHT_UNKNOWN
-                            ? seen_mm
-                            : std::min(height_mm, seen_mm);
-        });
-}
-
-void Pipeline::updateCosts()
-{
-    const auto step_mm = static_cast<int>(this->params.rock_step_m * 1000.);
-    const size_t width = this->grid.width;
-
-    for (size_t row = 1; row + 1 < this->grid.height; row++)
+    if (this->num_scans++ % SCANS_PER_GRID == 0)
     {
-        for (size_t column = 1; column + 1 < width; column++)
-        {
-            const size_t cell = row * width + column;
-            const int middle = this->grid.height_mm[cell];
-            if (middle == HEIGHT_UNKNOWN)
-            {
-                continue;
-            }
-
-            int lowest = middle;
-
-            for (const size_t beside :
-                 {cell - 1, cell + 1, cell - width, cell + width})
-            {
-                const int height_mm = this->grid.height_mm[beside];
-                if (height_mm != HEIGHT_UNKNOWN)
-                {
-                    lowest = std::min(lowest, height_mm);
-                }
-            }
-
-            const int step = middle - lowest;
-            this->grid.kind[cell] = step > step_mm ? KIND_ROCK : 0;
-            this->grid.cost[cell] = static_cast<uint8_t>(
-                std::min<int>(COST_BLOCKED, step * COST_BLOCKED / step_mm));
-        }
+        PROFILE_SCOPE("perception/terrain");
+        this->ground.update(this->sparse_map, this->estimate.stamp_ns);
     }
 }
 
 void Pipeline::resetMap()
 {
     this->sparse_map.clear();
-    this->clearGrid();
+    this->ground.clear();
 }
 
 void Pipeline::resetOdometry()
 {
     this->odometry.startAgain();
+    this->ground.startAgain();
     this->estimate.num_resets++;
     this->resetAlignment();
 }

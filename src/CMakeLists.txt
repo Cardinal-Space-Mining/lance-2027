@@ -121,6 +121,8 @@ lance_library(perception
         perception/pipeline.cpp perception/odometry/registration.cpp
         perception/odometry/search.cpp perception/odometry/surfaces.cpp
         perception/alignment/alignment.cpp perception/alignment/boards.cpp
+        perception/terrain/cells.cpp perception/terrain/ground_level.cpp
+        perception/terrain/hollows.cpp perception/terrain/terrain.cpp
     USES lance_lidar nanoflann::nanoflann)
 lance_library(autonomy
     SOURCES autonomy/mission.cpp autonomy/tasks.cpp
