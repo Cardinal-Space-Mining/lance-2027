@@ -1,7 +1,7 @@
 // Cardinal Space Mining Club, LANCE 2027. MIT license.
 
-// Kraken X44 and X60 on their Talon FX, and the hopper's actuator on a Talon
-// FXS, over CAN. Only compiled where Phoenix 6 is installed.
+// Motors on a Talon FX, and actuators with a potentiometer on a Talon FXS, over
+// CAN. Only compiled where Phoenix 6 is installed.
 //
 // A motor runs only after its controller was read back and has our limits, and
 // if it was gone in between, only after everything was commanded off once: a
@@ -61,31 +61,20 @@ constexpr Seconds REPLY_TIMEOUT{0.25};
 constexpr Seconds LONGEST_SILENCE{0.25};
 constexpr int NUM_ATTEMPTS = 3;
 
-// The robots' speed control, the same for all motors since 2026
-constexpr double P_V_PER_RPS = 0.4;
-constexpr double I_V_PER_TURN = 0.05;
-constexpr double D_V_PER_RPSS = 0.0001;
-constexpr double DEADBAND_SHARE = 0.05;
-
-// Without a number Phoenix stops at 16 V, and a track at 80:1 needs 18.4
-constexpr double MOST_V = 25.;
-constexpr double ACTUATOR_MOST_V = 16.;
-constexpr double ACTUATOR_SENSOR_V = 3.;  // at the upper end
-
 
 /* What a controller has to have before its motor may turn. */
 template<typename Config>
 Config wantedConfig(const MotorSetup& setup)
 {
     using namespace phoenix::signals;
-    const double most_v = setup.is_brushed ? ACTUATOR_MOST_V : MOST_V;
+    const MotorType& type = setup.type;
 
     Config config;
-    config.Slot0.kP = P_V_PER_RPS;
-    config.Slot0.kI = I_V_PER_TURN;
-    config.Slot0.kD = D_V_PER_RPSS;
-    config.Slot0.kV = setup.feedforward_v_per_rps;
-    config.MotorOutput.DutyCycleNeutralDeadband = DEADBAND_SHARE;
+    config.Slot0.kP = type.p_v_per_rps;
+    config.Slot0.kI = type.i_v_per_turn;
+    config.Slot0.kD = type.d_v_per_rpss;
+    config.Slot0.kV = type.feedforward_v_per_rps;
+    config.MotorOutput.DutyCycleNeutralDeadband = type.deadband_share;
     config.MotorOutput.NeutralMode = NeutralModeValue::Coast;
     config.MotorOutput.Inverted =
         setup.is_inverted ? InvertedValue::Clockwise_Positive
@@ -94,8 +83,9 @@ Config wantedConfig(const MotorSetup& setup)
         units::current::ampere_t{setup.stator_limit_a};
     config.CurrentLimits.StatorCurrentLimitEnable = true;
     config.CurrentLimits.SupplyCurrentLimitEnable = false;
-    config.Voltage.PeakForwardVoltage = units::voltage::volt_t{most_v};
-    config.Voltage.PeakReverseVoltage = units::voltage::volt_t{-most_v};
+    // Without a number Phoenix stops at 16 V, and a track at 80:1 needs 18.4
+    config.Voltage.PeakForwardVoltage = units::voltage::volt_t{type.max_v};
+    config.Voltage.PeakReverseVoltage = units::voltage::volt_t{-type.max_v};
 
     if constexpr (std::is_same_v<Config, configs::TalonFXSConfiguration>)
     {
@@ -190,7 +180,7 @@ public:
         name{name},
         setup{setup}
     {
-        if (setup.is_brushed)
+        if (setup.type.controller == Controller::TalonFxs)
         {
             this->actuator = std::make_unique<TalonFXS>(setup.can_id, bus);
             this->place_v = &this->actuator->GetAnalogVoltage(false);
@@ -302,7 +292,7 @@ public:
             const double volts =
                 command.mode == MotorMode::Voltage
                     ? command.value
-                    : command.value * this->setup.feedforward_v_per_rps;
+                    : command.value * this->setup.type.feedforward_v_per_rps;
             this->talon().SetControl(
                 controls::VoltageOut{units::voltage::volt_t{volts}}
                     .WithEnableFOC(false)
@@ -333,10 +323,10 @@ public:
 
         MotorState state;
         state.is_connected = this->is_heard;
-        state.position_turns =
-            this->place_v
-                ? this->place_v->GetValueAsDouble() / ACTUATOR_SENSOR_V
-                : this->turns->GetValueAsDouble();
+        state.position_turns = this->place_v
+                                   ? this->place_v->GetValueAsDouble() /
+                                         this->setup.type.max_sensor_v
+                                   : this->turns->GetValueAsDouble();
 
         if (this->is_heard)
         {
