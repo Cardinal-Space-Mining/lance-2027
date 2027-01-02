@@ -96,7 +96,6 @@ class Bench:
             start=self.case.start,
             scene_options=robot,
             lidar=options.lidar,
-            talons=True,
             camera_hz=CAMERA_HZ if options.camera else 0,
         )
         self.session.talons.enabled = True
@@ -146,8 +145,8 @@ class Bench:
     def record(self, tick):
         arena = self.session.arena
         self.hash.update(np.r_[arena.pose, arena.base, arena.hopper, tick.bus_voltage_v].tobytes())
-        if tick.lidar_points is not None:
-            self.hash.update(tick.lidar_points.tobytes())
+        if tick.scan:
+            self.hash.update(tick.scan.range_mm.tobytes() + tick.scan.intensity.tobytes())
         if tick.picture is not None:
             self.hash.update(tick.picture['rgb'].tobytes() + tick.picture['depth'].tobytes())
 

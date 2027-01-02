@@ -34,6 +34,11 @@ INTENSITY, INTENSITY_NEAR, INTENSITY_FADE = value('sensors', 'lidar_intensity')
 INTENSITY_SPREAD, INTENSITY_SPREAD_PER_M = value('sensors', 'lidar_intensity_spread')
 RANGE_NOISE, RANGE_NOISE_PER_M = value('sensors', 'lidar_range_noise')
 LIDAR_TABLE = Path(__file__).parent / 'data' / value('sensors', 'lidar_table')
+TURN_S = 0.05
+# The driver of May 2026, from which the table's times are, began a turn a third of it before
+# column 0 (120 columns, less the 0.05 by which the layers' first beams scatter). Ours begins
+# with column 0 (src/lidar/sick/turns).
+BEFORE_COLUMN_0 = 119.95 / 360  # of a turn
 
 
 def transform(R, t):
@@ -103,7 +108,7 @@ def measured():
     with np.load(LIDAR_TABLE) as data:
         az, el = data['angles'].T
         b = np.c_[
-            data['time'] * 20,
+            (data['time'] / TURN_S - BEFORE_COLUMN_0) % 1,
             data['layer'],
             np.cos(az) * np.cos(el),
             np.sin(az) * np.cos(el),

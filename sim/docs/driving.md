@@ -26,6 +26,8 @@ The other cards are the same for all three:
 
 The command line sets the same things: `--layout`, `--cases` and `--set` for a random arena, `--layout ksc26_run1` for a bed of 2026, `--scene`, `--plan` and `--autoplay` for a test scene; and `--seed`, `--start`, `--heading`, `--tracks`, `--stones`, `--boards`, `--lidar-errors`, `--untimed`, `--no-thermal-cutoff`, `--view`, `--resolution`, `--fidelity`, `--volume` and `--cpu`. Any of the scene's options starts a fresh scene without the menu, and options of two modes together are refused. `--last` starts the last session's.
 
+`pixi run launch source:=sim with:=menu` opens the same menu for a run that [the robot's program drives](ros-bridge.md#choosing-the-run-in-the-launch-menu).
+
 The panel on the right changes the clock, the cutoff, the resolution and the sound mid-run. When the clock runs out a card sums up the match; turning the clock off lets you drive on.
 
 ## Looking around

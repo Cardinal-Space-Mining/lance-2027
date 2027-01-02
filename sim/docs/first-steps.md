@@ -50,6 +50,6 @@ camera and terrain. `runs/` is ignored by Git; use a new folder each time.
 
 - Write your own plan or scene: [Plans and scenes](scenarios.md).
 - What the files in `runs/first` mean: [Data contract](data-contract.md).
-- Run the LANCE stack against the simulator: [ROS 2 bridge](ros-bridge.md).
+- Let the robot's own program drive: [the bridge](ros-bridge.md).
 - Change the simulator: [CONTRIBUTING.md](../CONTRIBUTING.md) and
   [AGENTS.md](../AGENTS.md).

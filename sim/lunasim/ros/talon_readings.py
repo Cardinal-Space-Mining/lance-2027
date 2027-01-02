@@ -1,4 +1,4 @@
-"""What the motor controllers' reports lose on the way from the motors to lance.
+"""What the motor controllers' reports lose on the way from the motors to the program.
 
 As logged at KSC 2026 (docs/calibration.md, What the Talons report):
 
@@ -6,7 +6,7 @@ As logged at KSC 2026 (docs/calibration.md, What the Talons report):
   A speed read too high also has the controller put out less.
 - Currents, supply voltage, temperatures and the lift's potentiometer were only sent four
   times a second, each controller at its own moments, and the reports in between repeated
-  them. That was a default which phoenix-driver leaves as it is, not a limit, so here they
+  them. That was a default which 2026's driver left as it was. Ours asks for them, so here they
   are new in each report too, unless slow_refresh_s says otherwise.
 - Every value comes in steps.
 
@@ -52,7 +52,7 @@ STEPS = value('talon', 'resolution')
 
 
 class TalonReadings:
-    """Turns true Statuses into what lance gets, 20 times a second."""
+    """Turns true Statuses into what the program gets, 20 times a second."""
 
     def __init__(self, rng):
         self.rng = rng

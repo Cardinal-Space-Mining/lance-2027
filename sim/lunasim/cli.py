@@ -18,7 +18,7 @@ COMMANDS = {
     'export': ('lunasim.output.export_rocklabel', "convert runs with Rocklabel's generator"),
     'bridge': (
         'lunasim.ros.bridge',
-        'ROS 2 bridge with the csm-sim topic contract (source ROS first)',
+        "stand in for the robot's LiDAR and motors: pixi run launch source:=sim",
     ),
     'bench': ('lunasim.bench', 'time one headless match cycle on this machine'),
     'doctor': ('lunasim.doctor', "check this machine's setup and how to fix it"),

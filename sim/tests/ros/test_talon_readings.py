@@ -18,7 +18,7 @@ SLOW = 'output_current', 'supply_current', 'bus_voltage', 'processor_temp'
 def drive(seconds, seed=7, clean=False, **speeds):
     """A session's reports by motor, and what the motors really did."""
     session = SimSession(
-        seed=seed, talons=True, lidar=False, clean=clean, start=(1.0, 2.0, 0.0),
+        seed=seed, lidar=False, clean=clean, start=(1.0, 2.0, 0.0),
     )  # fmt: skip
     session.talons.enabled = True
     for name, speed in speeds.items():
