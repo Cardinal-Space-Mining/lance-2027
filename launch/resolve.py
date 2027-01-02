@@ -26,7 +26,7 @@ WORDS = {
         'Tuning by name: with:=careful,night adds config/tuning/careful.yaml, '
         'then night.yaml',
     'set':
-        'Single values: set:=perception.rock_step_m=0.03,control.stall.'
+        'Single values: set:=perception.terrain.rock_step_m=0.03,control.stall.'
         'patience_s=1',
     'without':
         'Leave programs out: without:=recorder,bridge',

@@ -17,7 +17,7 @@
 #include "perception/alignment/alignment.hpp"
 #include "perception/map/sparse_map.hpp"
 #include "perception/odometry/odometry.hpp"
-#include "perception/terrain.hpp"
+#include "perception/terrain/terrain.hpp"
 #include "robot/robot_model.hpp"
 
 
@@ -29,9 +29,7 @@ struct PerceptionParams
     OdometryParams odometry;
     AlignmentParams alignment;
     SparseMapParams map;
-    double grid_resolution_m{0.05};
-    double grid_size_m{12.};
-    double rock_step_m{0.055};
+    TerrainParams terrain;
     bool use_rock_layer{false};
 
     void describe(ParamSet& set);
@@ -60,7 +58,8 @@ public:
 
     const PoseEstimate& pose() const { return this->estimate; }
     const SparseMap& map() const { return this->sparse_map; }
-    const TerrainGrid& terrain() const { return this->grid; }
+    /* New with every fifth scan. */
+    const TerrainGrid& terrain() const { return this->ground.grid(); }
 
     void resetMap();
     /* Also the alignment: how far the robot went in the meantime nobody knows. */
@@ -73,9 +72,6 @@ protected:
     void align(const lidar::Scan& scan);
     void updateMap();
     void updateTerrain();
-    void clearGrid();
-    void updateHeights();
-    void updateCosts();
 
 protected:
     const PerceptionParams params;
@@ -85,7 +81,8 @@ protected:
     Alignment alignment;
     PoseEstimate estimate;
     SparseMap sparse_map;
-    TerrainGrid grid;
+    Terrain ground;
+    uint32_t num_scans{0};  // in the map
 };
 
 }  // namespace lance::perception

@@ -37,9 +37,9 @@ This is the real competition run, computed again by today's code.
 
 ## 4. Change something (20 minutes)
 
-1. In `src/perception/pipeline.hpp`, `rock_step_m` says how much higher than its surroundings a rock is. Write `0.03` and run `pixi run replay` before and after: what
+1. In `src/perception/terrain/terrain.hpp`, `rock_step_m` says how much higher than its surroundings a rock is. Write `0.03` and run `pixi run replay` before and after: what
    changed, and is it better?
-2. Without touching code: put `perception: {rock_step_m: 0.03}` in `config/tuning/all.yaml` and launch again. Then write `3.0` and read what it says.
+2. Without touching code: put `perception: {terrain: {rock_step_m: 0.03}}` in `config/tuning/all.yaml` and launch again. Then write `3.0` and read what it says.
 3. Undo both: `git checkout src config`.
 
 ## 5. Where next

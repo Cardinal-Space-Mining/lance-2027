@@ -37,7 +37,7 @@ asks: `describe robots` prints them as JSON for the dashboard and the simulator'
 
 2026 had a preset for every combination of robot, arena and simulator, each naming presets for ten components. Now a launch is `role`, `robot`, `arena`, `source` and `mode`
 ([launch.yaml](../../config/launch.yaml)), and every combination is tested. More words help when working, like
-`without:=recorder` or `set:=perception.rock_step_m=0.03` ([launch.md](../guides/launch.md)).
+`without:=recorder` or `set:=perception.terrain.rock_step_m=0.03` ([launch.md](../guides/launch.md)).
 
 ## Frames
 

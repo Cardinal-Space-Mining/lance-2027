@@ -153,16 +153,25 @@ ImuMsg decodeImu(const Bytes& bytes)
 
 // --- Terrain -----------------------------------------------------------------
 
+/* Blocked, unknown, rough or easy, and why. Mission control has heights of its
+ * own. Finer costs are mostly noise, and take half of the bytes. */
 TerrainGridMsg forTheJudges(TerrainGridMsg grid)
 {
-    std::fill(
-        grid.height_mm.begin(),
-        grid.height_mm.end(),
-        TerrainGridMsg::HEIGHT_UNKNOWN);
+    constexpr uint8_t ROUGH = 0x80;
+    constexpr uint8_t STEPS =
+        TerrainGridMsg::KIND_STEP_UP | TerrainGridMsg::KIND_STEP_DOWN;
+
+    std::ranges::fill(grid.height_mm, TerrainGridMsg::HEIGHT_UNKNOWN);
+    std::ranges::fill(grid.num_hits, 0);
 
     for (uint8_t& cost : grid.cost)
     {
-        cost = cost >= 254 ? cost : static_cast<uint8_t>(cost & 0xe0);
+        cost = cost >= 254 ? cost : static_cast<uint8_t>(cost & ROUGH);
+    }
+
+    for (uint8_t& kind : grid.kind)
+    {
+        kind &= static_cast<uint8_t>(~STEPS);
     }
 
     return grid;
