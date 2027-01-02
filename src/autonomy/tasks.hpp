@@ -1,17 +1,22 @@
 // Cardinal Space Mining Club, LANCE 2027. MIT license.
 
 // Makes the real tasks. What each has to do, and what it is ported from, is in
-// README.md; for now each one says that it isn't there yet and fails, which
-// shows the mission's recoveries at work.
+// README.md. Those that aren't there yet say so and fail, which shows the
+// mission's recoveries at work.
 
 #pragma once
 
+#include "autonomy/follower/navigator.hpp"
 #include "autonomy/task.hpp"
 
 
 namespace lance::autonomy
 {
 
-std::unique_ptr<Task> makeTask(TaskKind kind, double time_limit_s);
+std::unique_ptr<Task> makeTask(
+    TaskKind kind,
+    double time_limit_s,
+    const RobotModel& robot,
+    const DriveParams& drive_params);
 
 }  // namespace lance::autonomy

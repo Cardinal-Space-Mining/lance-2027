@@ -122,6 +122,7 @@ lance_library(perception
     USES lance_lidar nanoflann::nanoflann)
 lance_library(autonomy
     SOURCES
+        autonomy/follower/follower.cpp autonomy/follower/navigator.cpp
         autonomy/mission.cpp autonomy/tasks.cpp autonomy/planner/footprint.cpp
         autonomy/planner/ground.cpp autonomy/planner/moves.cpp
         autonomy/planner/planner.cpp autonomy/planner/search.cpp
@@ -177,6 +178,7 @@ lance_test(lidar/sick/test_sick.cpp USES lance_sick)
 lance_test(perception/test_pipeline.cpp USES lance_perception)
 lance_test(autonomy/test_mission.cpp USES lance_autonomy)
 lance_test(autonomy/planner/test_planner.cpp USES lance_autonomy)
+lance_test(autonomy/follower/test_navigator.cpp USES lance_autonomy)
 lance_test(control/test_control.cpp USES lance_control)
 lance_test(station/test_station.cpp USES lance_station)
 lance_test(link/test_link.cpp USES lance_link)
