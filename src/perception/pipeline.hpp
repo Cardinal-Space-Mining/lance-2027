@@ -15,8 +15,9 @@
 #include "lidar/imu_sample.hpp"
 #include "lidar/scan.hpp"
 #include "perception/alignment/alignment.hpp"
+#include "perception/map/sparse_map.hpp"
 #include "perception/odometry/odometry.hpp"
-#include "perception/terrain.hpp"
+#include "perception/terrain/terrain.hpp"
 #include "robot/robot_model.hpp"
 
 
@@ -27,10 +28,8 @@ struct PerceptionParams
 {
     OdometryParams odometry;
     AlignmentParams alignment;
-    double map_range_m{4.};
-    double grid_resolution_m{0.05};
-    double grid_size_m{12.};
-    double rock_step_m{0.055};
+    SparseMapParams map;
+    TerrainParams terrain;
     bool use_rock_layer{false};
 
     void describe(ParamSet& set);
@@ -58,7 +57,9 @@ public:
     void addScan(const lidar::Scan& scan);
 
     const PoseEstimate& pose() const { return this->estimate; }
-    const TerrainGrid& terrain() const { return this->grid; }
+    const SparseMap& map() const { return this->sparse_map; }
+    /* New with every fifth scan. */
+    const TerrainGrid& terrain() const { return this->ground.grid(); }
 
     void resetMap();
     /* Also the alignment: how far the robot went in the meantime nobody knows. */
@@ -69,8 +70,8 @@ public:
 protected:
     void startOverIfLost(int64_t stamp_ns);
     void align(const lidar::Scan& scan);
-    void insertIntoMap();
-    void updateCosts();
+    void updateMap();
+    void updateTerrain();
 
 protected:
     const PerceptionParams params;
@@ -79,7 +80,9 @@ protected:
     std::optional<int64_t> lost_since_ns;
     Alignment alignment;
     PoseEstimate estimate;
-    TerrainGrid grid;
+    SparseMap sparse_map;
+    Terrain ground;
+    uint32_t num_scans{0};  // in the map
 };
 
 }  // namespace lance::perception

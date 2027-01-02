@@ -115,10 +115,14 @@ lance_library(sick
     USES lance_lidar)
 lance_library(perception
     SOURCES
+        perception/map/beam_index.cpp perception/map/sparse_map.cpp
+        perception/map/voxel_grid.cpp
         perception/odometry/odometry.cpp perception/odometry/orientation_track.cpp
         perception/pipeline.cpp perception/odometry/registration.cpp
         perception/odometry/search.cpp perception/odometry/surfaces.cpp
         perception/alignment/alignment.cpp perception/alignment/boards.cpp
+        perception/terrain/cells.cpp perception/terrain/ground_level.cpp
+        perception/terrain/hollows.cpp perception/terrain/terrain.cpp
     USES lance_lidar nanoflann::nanoflann)
 lance_library(autonomy
     SOURCES
@@ -166,6 +170,9 @@ lance_program(describe
     USES lance_link lance_autonomy lance_control lance_station)
 lance_program(offline_replay
     SOURCES apps/offline_replay.cpp USES lance_link rosbag2_cpp::rosbag2_cpp)
+lance_program(complete_2026_recording
+    SOURCES apps/complete_2026_recording.cpp
+    USES lance_ros_glue lance_sick rosbag2_cpp::rosbag2_cpp)
 
 lance_program(train_scan_codec
     SOURCES link/scan_codec/train_scan_codec.cpp USES lance_link rosbag2_cpp::rosbag2_cpp)

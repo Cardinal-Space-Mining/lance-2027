@@ -63,11 +63,9 @@ protected:
         this->last_scan_s = this->now().seconds();
         this->pose_pub->publish(toMsg(this->pipeline->pose()));
 
-        if (++this->num_scans % SCANS_PER_GRID == 0)
+        if (this->pipeline->terrain().stamp_ns == scan.stamp_ns)
         {
-            TerrainGridMsg msg = toMsg(this->pipeline->terrain());
-            msg.header.stamp = toStamp(scan.stamp_ns);
-            this->terrain_pub->publish(msg);
+            this->terrain_pub->publish(toMsg(this->pipeline->terrain()));
         }
     }
 
@@ -104,19 +102,14 @@ protected:
         }
         else
         {
-            this->setStatus(
-                Health::Warning,
-                "placeholder map (src/perception/README.md)");
+            this->setStatus(Health::Ok);
         }
     }
 
 protected:
-    static constexpr int SCANS_PER_GRID = 5;  // 4 Hz
-
     perception::PerceptionParams params;
     std::unique_ptr<perception::Pipeline> pipeline;
     double last_scan_s{0.};
-    int num_scans{0};
 
     rclcpp::Publisher<PoseEstimateMsg>::SharedPtr pose_pub;
     rclcpp::Publisher<TerrainGridMsg>::SharedPtr terrain_pub;

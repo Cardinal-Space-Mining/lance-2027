@@ -1,9 +1,5 @@
 // Cardinal Space Mining Club, LANCE 2027. MIT license.
 
-// The map is a PLACEHOLDER, a running mean per cell, so that every interface
-// around it can be tried. It isn't good enough to drive by. What replaces it, and
-// from where: README.md in this folder.
-
 #include "perception/pipeline.hpp"
 
 #include <algorithm>
@@ -21,30 +17,8 @@ void PerceptionParams::describe(ParamSet& set)
 {
     set.addGroup("odometry", this->odometry);
     set.addGroup("alignment", this->alignment);
-    set.add(
-        "map_range_m",
-        this->map_range_m,
-        1.,
-        15.,
-        "Returns further away than this aren't mapped");
-    set.add(
-        "grid_resolution_m",
-        this->grid_resolution_m,
-        0.02,
-        0.2,
-        "Side of a cell of the terrain grid");
-    set.add(
-        "grid_size_m",
-        this->grid_size_m,
-        5.,
-        40.,
-        "Side of the terrain grid, with the start in its middle");
-    set.add(
-        "rock_step_m",
-        this->rock_step_m,
-        0.02,
-        0.2,
-        "Higher than its surroundings by this much is a rock");
+    set.addGroup("map", this->map);
+    set.addGroup("terrain", this->terrain);
     set.add(
         "use_rock_layer",
         this->use_rock_layer,
@@ -54,9 +28,10 @@ void PerceptionParams::describe(ParamSet& set)
 Pipeline::Pipeline(const RobotModel& robot, const PerceptionParams& params) :
     params{params},
     odometry{robot, params.odometry},
-    alignment{params.alignment}
+    alignment{params.alignment},
+    sparse_map{robot, params.map},
+    ground{robot, params.terrain}
 {
-    this->resetMap();
 }
 
 void Pipeline::addImu(const lidar::ImuSample& sample)
@@ -80,8 +55,8 @@ void Pipeline::addScan(const lidar::Scan& scan)
     this->lost_since_ns.reset();
     this->estimate.odom_from_base = this->odometry.odomFromBase();
     this->align(scan);
-    this->insertIntoMap();
-    this->updateCosts();
+    this->updateMap();
+    this->updateTerrain();
 }
 
 /* After a gap it finds its place with the first scan or not at all: then the
@@ -140,86 +115,38 @@ void Pipeline::align(const lidar::Scan& scan)
     this->estimate.is_aligned = true;
 }
 
-void Pipeline::insertIntoMap()
+void Pipeline::updateMap()
 {
     PROFILE_SCOPE("perception/map");
 
-    const Eigen::Isometry3f odom_from_base =
-        this->estimate.odom_from_base.cast<float>();
-    const auto range_limit_m = static_cast<float>(this->params.map_range_m);
-
-    for (const Eigen::Vector3f& at_base : this->odometry.scanPoints())
-    {
-        const Eigen::Vector3f point = odom_from_base * at_base;
-        const int64_t cell = this->grid.cellAt(point.x(), point.y());
-        if (cell < 0 || at_base.norm() > range_limit_m ||
-            std::abs(point.z()) > 1.f)
-        {
-            continue;
-        }
-
-        // New returns count a little at a time, so single bad ones fade
-        int16_t& height_mm = this->grid.height_mm[cell];
-        const float seen_mm = point.z() * 1000.f;
-
-        height_mm = static_cast<int16_t>(
-            height_mm == HEIGHT_UNKNOWN
-                ? seen_mm
-                : static_cast<float>(height_mm) * 0.9f + seen_mm * 0.1f);
-    }
+    this->sparse_map.addScan(
+        this->estimate.odom_from_base,
+        this->odometry.scanPoints());
 }
 
-void Pipeline::updateCosts()
+void Pipeline::updateTerrain()
 {
-    PROFILE_SCOPE("perception/terrain");
+    constexpr uint32_t SCANS_PER_GRID = 5;  // 4 Hz
 
-    const auto step_mm = static_cast<int>(this->params.rock_step_m * 1000.);
-    const size_t width = this->grid.width;
+    this->ground.addPose(toPose2(this->estimate.odom_from_base));
 
-    for (size_t row = 1; row + 1 < this->grid.height; row++)
+    if (this->num_scans++ % SCANS_PER_GRID == 0)
     {
-        for (size_t column = 1; column + 1 < width; column++)
-        {
-            const size_t cell = row * width + column;
-            const int middle = this->grid.height_mm[cell];
-            if (middle == HEIGHT_UNKNOWN)
-            {
-                continue;
-            }
-
-            int lowest = middle;
-
-            for (const size_t beside :
-                 {cell - 1, cell + 1, cell - width, cell + width})
-            {
-                const int height_mm = this->grid.height_mm[beside];
-                if (height_mm != HEIGHT_UNKNOWN)
-                {
-                    lowest = std::min(lowest, height_mm);
-                }
-            }
-
-            const int step = middle - lowest;
-            this->grid.kind[cell] = step > step_mm ? KIND_ROCK : 0;
-            this->grid.cost[cell] = static_cast<uint8_t>(
-                std::min<int>(COST_BLOCKED, step * COST_BLOCKED / step_mm));
-        }
+        PROFILE_SCOPE("perception/terrain");
+        this->ground.update(this->sparse_map, this->estimate.stamp_ns);
     }
 }
 
 void Pipeline::resetMap()
 {
-    const auto side = static_cast<size_t>(
-        this->params.grid_size_m / this->params.grid_resolution_m);
-    this->grid.resolution_m = this->params.grid_resolution_m;
-    this->grid.origin_x_m = -this->params.grid_size_m / 2.;
-    this->grid.origin_y_m = -this->params.grid_size_m / 2.;
-    this->grid.resize(side, side);
+    this->sparse_map.clear();
+    this->ground.clear();
 }
 
 void Pipeline::resetOdometry()
 {
     this->odometry.startAgain();
+    this->ground.startAgain();
     this->estimate.num_resets++;
     this->resetAlignment();
 }

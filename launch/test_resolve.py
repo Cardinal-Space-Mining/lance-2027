@@ -51,7 +51,7 @@ def test_the_link_runs_between_two_computers_only():
         'replace:=autonomy=nowhere.py',
         'with:=nothing',
         'set:=perception=3',
-        'set:=perceptoin.rock_step_m=1'
+        'set:=perceptoin.terrain.rock_step_m=1'
     ],
 )
 def test_mistakes_are_refused(wrong):

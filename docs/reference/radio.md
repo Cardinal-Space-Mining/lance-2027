@@ -10,7 +10,7 @@ The only list there is: `src/link/channels.hpp`. Every Mbps costs 30 points.
 | down | `/perception/pose` | 5 Hz | 8 |
 | down | `/control/state` | 5 Hz | 5 |
 | down | `/autonomy/state` | 2 Hz | 15 |
-| down | `/perception/terrain` | 1 Hz | 30 |
+| down | `/perception/terrain` | 0.5 Hz | 30 |
 | down | `/status` | every message | 5 |
 | up | `/operator/input` | 20 Hz | 25 |
 | | **Together** | | **743**, worth 22.3 points |

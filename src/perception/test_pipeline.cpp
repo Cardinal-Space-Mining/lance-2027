@@ -15,8 +15,16 @@ TEST(Pipeline, MarksAStoneWhereItLies)
     const Pose2 map_from_odom{1.5, 2.1, 0.};
     PerceptionParams params;
     Pipeline pipeline{LANCE2, params};
-    pipeline.addScan(
-        lidar::makeBenchScan(LANCE2, ALL_ARENAS[0], map_from_odom, 1));
+
+    for (int i = 0; i < 6; i++)
+    {
+        pipeline.addScan(
+            lidar::makeBenchScan(
+                LANCE2,
+                ALL_ARENAS[0],
+                map_from_odom,
+                1 + i * 50'000'000));
+    }
 
     // The bench has a stone at x 2.9, y 2.1: 1.4 m ahead
     int num_marked = 0;
@@ -30,7 +38,7 @@ TEST(Pipeline, MarksAStoneWhereItLies)
 
     EXPECT_GT(num_marked, 0);
 
-    // Flat ground beside it. One scan leaves gaps, so look at a few cells
+    // Flat ground beside it. A few scans leave gaps, so look at some cells
     int num_known = 0;
 
     for (double y_m = 0.4; y_m < 0.6; y_m += 0.05)
@@ -44,6 +52,133 @@ TEST(Pipeline, MarksAStoneWhereItLies)
     }
 
     EXPECT_GT(num_known, 0);
+}
+
+struct Lump
+{
+    float x_m;
+    float y_m;
+    float height_m;  // less than 0: a hollow
+};
+
+/* Flat ground in front of the robot with round lumps, 0.5 m across. */
+SparseMap makeMap(const std::vector<Lump>& lumps)
+{
+    Points points;
+
+    for (float x_m = 0.8f; x_m < 3.f; x_m += 0.02f)
+    {
+        for (float y_m = -1.f; y_m < 1.f; y_m += 0.02f)
+        {
+            float z_m = 0.f;
+
+            for (const Lump& lump : lumps)
+            {
+                const float away = std::hypot(x_m - lump.x_m, y_m - lump.y_m);
+                z_m += lump.height_m * std::max(0.f, 1.f - away / 0.25f);
+            }
+
+            points.emplace_back(x_m, y_m, z_m);
+        }
+    }
+
+    SparseMap map{LANCE2, {}};
+    map.addScan(Eigen::Isometry3d::Identity(), points);
+    map.addScan(Eigen::Isometry3d::Identity(), points);
+    return map;
+}
+
+// Its own heaps and trenches must not shut the robot in, and driving past a rock
+// must not wipe it out.
+TEST(Terrain, TellsWhatWasThereFromWhatTheRobotDid)
+{
+    const Lump rock{1.3f, 0.5f, 0.09f};
+    const Lump crater{1.3f, -0.5f, -0.12f};
+    const Lump heap{2.3f, 0.5f, 0.09f};
+    const Lump trench{2.3f, -0.5f, -0.12f};
+
+    Terrain terrain{LANCE2, {}};
+    terrain.update(makeMap({rock, crater}), 1);
+
+    for (double y_m = -0.5; y_m <= 0.5; y_m += 0.5)
+    {
+        terrain.addPose({1.3, y_m, 0.});
+        terrain.addPose({2.3, y_m, 0.});
+    }
+
+    terrain.update(makeMap({rock, crater, heap, trench}), 2);
+
+    const TerrainGrid& grid = terrain.grid();
+    const auto at = [&](const Lump& lump)
+    { return grid.cellAt(lump.x_m, lump.y_m); };
+    EXPECT_TRUE(grid.kind[at(rock)] & KIND_ROCK);
+    EXPECT_TRUE(grid.kind[at(crater)] & KIND_CRATER);
+    EXPECT_EQ(grid.cost[at(rock)], COST_BLOCKED);
+    EXPECT_EQ(grid.cost[at(crater)], COST_BLOCKED);
+
+    EXPECT_EQ(grid.kind[at(heap)], KIND_OWN | KIND_STEP_UP);
+    EXPECT_EQ(grid.kind[at(trench)], KIND_OWN | KIND_STEP_DOWN);
+    EXPECT_LT(grid.cost[at(heap)], COST_BLOCKED);
+    EXPECT_LT(grid.cost[at(trench)], COST_BLOCKED);
+
+    EXPECT_EQ(grid.cost[grid.cellAt(4., 0.)], COST_UNKNOWN);
+}
+
+int numPointsNear(const SparseMap& map, double x_m, double y_m)
+{
+    int num_points = 0;
+    map.forEach(
+        [&](const Voxel& voxel)
+        {
+            const Eigen::Vector2d off{
+                voxel.point.x() - x_m,
+                voxel.point.y() - y_m};
+            num_points += off.norm() < 0.15 && voxel.point.z() > 0.1;
+        });
+    return num_points;
+}
+
+// Who walks by leaves the map again, and the ground behind them stays in it.
+TEST(SparseMap, ForgetsWhoLeft)
+{
+    SparseMap map{LANCE2, {}};
+    Odometry odometry{LANCE2, {}};
+    ASSERT_TRUE(odometry.addScan(
+        lidar::makeBenchScan(LANCE2, ALL_ARENAS[0], {1.5, 2.1, 0.}, 1)));
+    const Points& empty_arena = odometry.scanPoints();
+    const Eigen::Vector3f lidar =
+        LANCE2.lidar_mount().translation().cast<float>();
+
+    // All beams 10 degrees to the left and right of 45 end 1.2 m away
+    Points with_person = empty_arena;
+    for (Eigen::Vector3f& point : with_person)
+    {
+        const Eigen::Vector3f way = point - lidar;
+        const float aside_rad = std::atan2(way.y(), way.x()) - 0.785f;
+        const float distance_m = way.head<2>().norm();
+        if (std::abs(aside_rad) < 0.17f && distance_m > 1.2f)
+        {
+            point = lidar + way * (1.2f / distance_m);
+        }
+    }
+
+    const double person_x_m = lidar.x() + 1.2 * std::cos(0.785);
+    const double person_y_m = lidar.y() + 1.2 * std::sin(0.785);
+    const auto look = [&](const Points& points)
+    {
+        for (int i = 0; i < 20; i++)
+        {
+            map.addScan(Eigen::Isometry3d::Identity(), points);
+        }
+    };
+
+    look(empty_arena);
+    const size_t num_before = map.numPoints();
+    look(with_person);
+    EXPECT_GT(numPointsNear(map, person_x_m, person_y_m), 20);
+    look(empty_arena);
+    EXPECT_EQ(numPointsNear(map, person_x_m, person_y_m), 0);
+    EXPECT_GE(map.numPoints(), num_before * 99 / 100);
 }
 
 // The robot stands still while the bench looks around, so the IMU does too.
