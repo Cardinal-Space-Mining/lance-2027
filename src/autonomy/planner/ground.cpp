@@ -18,7 +18,8 @@ Ground::Ground(
     const RobotModel& robot,
     const Pose2& robot_at,
     double room_m,
-    double clearance_m) :
+    double clearance_m,
+    bool may_cross_craters) :
     resolution_m{grid.resolution_m},
     origin_x_m{grid.origin_m.x()},
     origin_y_m{grid.origin_m.y()},
@@ -37,7 +38,19 @@ Ground::Ground(
         [](uint8_t cost) { return cost == COST_BLOCKED; });
     this->clear(marked, at, under_robot);
 
-    Mask blocked = this->withRoom(marked, room_m);
+    Mask obstacles = marked;
+    for (size_t cell = 0; may_cross_craters && cell < obstacles.size(); cell++)
+    {
+        constexpr uint8_t OTHERS = perception::KIND_ROCK |
+                                   perception::KIND_STEEP |
+                                   perception::KIND_LEARNED;
+        const uint8_t kind = grid.kind[cell];
+        const bool is_just_crater =
+            (kind & perception::KIND_CRATER) && !(kind & OTHERS);
+        obstacles[cell] = obstacles[cell] && !is_just_crater;
+    }
+
+    Mask blocked = this->withRoom(obstacles, room_m);
     this->clear(blocked, at, under_robot);
 
     this->addUp(grid, blocked, this->withRoom(marked, clearance_m));

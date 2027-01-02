@@ -19,7 +19,7 @@ What the robot does by itself, in full autonomy and in the driver's assists. Des
 3. [`moves`](planner/moves.hpp): at each of 32 headings 12 moves: turn, straight, bends of about 1 to 3 m radius, forwards and backwards.
 4. [`search`](planner/search.hpp): A* over cells and headings for the shortest time. Near obstacles, rough and unknown ground cost time; unknown behind it costs more, as the LiDAR faces forwards.
 
-It asks for 5 cm of room first, and if there is no such way, for one without.
+It asks for 5 cm of room first, and if there is no such way, for one without. If there is still none, it may cross craters: slowly, and it says so.
 
 ### What was measured
 

@@ -188,7 +188,8 @@ std::string Navigator::reasonToPlan(const Situation& now, const Pose2& goal)
         if (!this->planner.isFree(
                 *this->terrain,
                 toPose2(now.pose.odom_from_base),
-                this->follower.pointsAhead()))
+                this->follower.pointsAhead(),
+                this->is_crossing_crater))
         {
             return "something is in the way";
         }
@@ -218,7 +219,11 @@ bool Navigator::plan(const Situation& now, const Pose2& goal, Step& step)
         return false;
     }
 
-    this->decision = std::format("found a way of {:.0f} s", path.time_s);
+    this->is_crossing_crater = path.crosses_crater;
+    this->decision = std::format(
+        "found a way of {:.0f} s{}",
+        path.time_s,
+        path.crosses_crater ? ", only through a crater" : "");
     LOG_INFO("autonomy", "{}", this->decision);
 
     this->planned_goal = goal;

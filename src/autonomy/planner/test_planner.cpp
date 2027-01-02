@@ -98,4 +98,47 @@ TEST(Planner, GoesOnlyWhereTheWholeOutlineFits)
     EXPECT_TRUE(planner.plan(wallWithGap(0.7), from, to).points.empty());
 }
 
+// Sam, 2 January 2027: a crater costs points, but so does standing still.
+TEST(Planner, CrossesACraterOnlyIfThereIsNoOtherWay)
+{
+    const Pace pace;
+    const PlannerParams params;
+    const Planner planner{LANCE2, pace, params};
+    const Pose2 from{-1.8, 0., 0.};
+    const Pose2 to{1.8, 0., 0.};
+
+    const auto fillGap = [](TerrainGrid grid, double from_y_m, uint8_t kind)
+    {
+        for (double y_m = from_y_m; y_m < 0.9; y_m += grid.resolution_m)
+        {
+            const int64_t cell = grid.cellAt({0.01, y_m});
+            grid.cost[static_cast<size_t>(cell)] = COST_BLOCKED;
+            grid.kind[static_cast<size_t>(cell)] = kind;
+        }
+
+        return grid;
+    };
+    const auto isCrossed = [&](const TerrainGrid& grid)
+    {
+        const Path path = planner.plan(grid, from, to);
+        EXPECT_TRUE(
+            path.points.empty() ||
+            planner.isFree(grid, from, path.points, path.crosses_crater));
+        return path.crosses_crater;
+    };
+
+    const TerrainGrid all_crater =
+        fillGap(wallWithGap(1.8), -0.9, perception::KIND_CRATER);
+    EXPECT_TRUE(isCrossed(all_crater));
+
+    const TerrainGrid way_beside =
+        fillGap(wallWithGap(1.8), 0.2, perception::KIND_CRATER);
+    EXPECT_FALSE(isCrossed(way_beside));
+    EXPECT_FALSE(planner.plan(way_beside, from, to).points.empty());
+
+    const TerrainGrid rocks =
+        fillGap(wallWithGap(1.8), -0.9, perception::KIND_ROCK);
+    EXPECT_TRUE(planner.plan(rocks, from, to).points.empty());
+}
+
 }  // namespace lance::autonomy

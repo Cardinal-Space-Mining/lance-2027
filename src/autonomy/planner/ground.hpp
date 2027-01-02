@@ -38,13 +38,15 @@ class Ground
 public:
     /* Blocked is what the grid says, and what is less than `room_m` away from
      * it. Near is what is less than `clearance_m` away. Nothing is blocked where
-     * the robot stands: it does stand there. */
+     * the robot stands: it does stand there. Craters that may be crossed are near
+     * something and not blocked, so they cost much and are driven slowly. */
     Ground(
         const perception::TerrainGrid& grid,
         const RobotModel& robot,
         const Pose2& robot_at,
         double room_m,
-        double clearance_m);
+        double clearance_m,
+        bool may_cross_craters);
 
 public:
     Under look(const Cell& at, const Footprint& footprint) const;

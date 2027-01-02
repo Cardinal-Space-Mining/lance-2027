@@ -68,6 +68,7 @@ protected:
     // What the path was planned with
     Pose2 planned_goal;
     uint32_t planned_resets{0};
+    bool is_crossing_crater{false};
 
     std::shared_ptr<const perception::TerrainGrid> terrain;
     double terrain_heard_s{0.};

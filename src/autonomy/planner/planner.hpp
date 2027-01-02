@@ -56,7 +56,8 @@ struct Path
 {
     std::vector<PathPoint> points;  // empty: there is no way
     double time_s{0.};
-    std::string problem;  // why there is none, in words
+    bool crosses_crater{false};  // as there is no other way
+    std::string problem;         // why there is none, in words
 };
 
 class Planner
@@ -82,7 +83,8 @@ public:
     bool isFree(
         const perception::TerrainGrid& grid,
         const Pose2& robot_at,
-        std::span<const PathPoint> points) const;
+        std::span<const PathPoint> points,
+        bool may_cross_craters) const;
 
 protected:
     const RobotModel& robot;

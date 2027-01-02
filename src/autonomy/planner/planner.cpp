@@ -85,16 +85,17 @@ Path Planner::plan(
 {
     PROFILE_SCOPE("autonomy/plan");
 
-    const auto groundWith = [&](double room_m)
+    const auto groundWith = [&](double room_m, bool may_cross_craters)
     {
         return Ground{
             grid,
             this->robot,
             robot_at,
             room_m,
-            this->params.clearance_m};
+            this->params.clearance_m,
+            may_cross_craters};
     };
-    const Ground roomy = groundWith(this->params.room_m);
+    const Ground roomy = groundWith(this->params.room_m, false);
     const MoveTable moves{
         this->robot,
         roomy.withinCell(robot_at),
@@ -113,17 +114,29 @@ Path Planner::plan(
         return search.run();
     };
 
-    // Something may be closer already than the robot would like
-    const Path path = searchOn(roomy);
-    return path.points.empty() ? searchOn(groundWith(0.)) : path;
+    Path path = searchOn(roomy);
+    if (path.points.empty())
+    {
+        // Something may be closer already than the robot would like
+        path = searchOn(groundWith(0., false));
+    }
+    if (path.points.empty())
+    {
+        // A crater costs points, but so does standing still
+        path = searchOn(groundWith(0., true));
+        path.crosses_crater = !path.points.empty();
+    }
+
+    return path;
 }
 
 bool Planner::isFree(
     const TerrainGrid& grid,
     const Pose2& robot_at,
-    std::span<const PathPoint> points) const
+    std::span<const PathPoint> points,
+    bool may_cross_craters) const
 {
-    const Ground ground{grid, this->robot, robot_at, 0., 0.};
+    const Ground ground{grid, this->robot, robot_at, 0., 0., may_cross_craters};
 
     return std::all_of(
         points.begin(),
