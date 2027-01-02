@@ -123,12 +123,13 @@ bool Odometry::addScan(const lidar::Scan& scan)
         return false;
     }
 
-    Points points = this->pointsAtStamp(scan);
-    if (points.size() < LEAST_POINTS)
+    std::vector<uint16_t> beams = this->usableBeams(scan);
+    if (beams.size() < LEAST_POINTS)
     {
         return false;
     }
 
+    Points points = this->pointsAtStamp(scan, beams);
     const Target seen{
         thinOut(points, static_cast<float>(this->params.scan_cell_m))};
 
@@ -155,6 +156,7 @@ bool Odometry::addScan(const lidar::Scan& scan)
     this->stamp_ns = scan.stamp_ns;
     this->orientation = this->orientations.at(scan.stamp_ns);
     this->points = std::move(points);
+    this->beams = std::move(beams);
     return true;
 }
 
@@ -166,9 +168,31 @@ void Odometry::startAgain()
     this->matched_keyframes.clear();
 }
 
+/* Those that came back from something, and not from the robot itself. */
+std::vector<uint16_t> Odometry::usableBeams(const lidar::Scan& scan) const
+{
+    const Eigen::Isometry3f base_from_lidar =
+        this->base_from_lidar.cast<float>();
+    std::vector<uint16_t> beams;
+
+    for (size_t beam = 0; beam < lidar::NUM_BEAMS; beam++)
+    {
+        if (scan.isSolid(beam) &&
+            !this->own_body.contains(
+                base_from_lidar * lidar::pointOf(scan, beam)))
+        {
+            beams.push_back(static_cast<uint16_t>(beam));
+        }
+    }
+
+    return beams;
+}
+
 /* A turn of the sensor takes 50 ms, in which the robot turns by up to 4 degrees
  * and drives 2 cm. This puts every point where it was seen from at the start. */
-Points Odometry::pointsAtStamp(const lidar::Scan& scan) const
+Points Odometry::pointsAtStamp(
+    const lidar::Scan& scan,
+    const std::vector<uint16_t>& beams) const
 {
     const auto at_stamp = this->orientations.at(scan.stamp_ns);
     std::array<Eigen::Isometry3f, lidar::NUM_COLUMNS> start_from_column;
@@ -192,15 +216,11 @@ Points Odometry::pointsAtStamp(const lidar::Scan& scan) const
         this->base_from_lidar.cast<float>();
     Points points;
 
-    for (size_t beam = 0; beam < lidar::NUM_BEAMS; beam++)
+    for (const uint16_t beam : beams)
     {
-        const Eigen::Vector3f point =
-            base_from_lidar * lidar::pointOf(scan, beam);
-        if (scan.isSolid(beam) && !this->own_body.contains(point))
-        {
-            points.push_back(
-                start_from_column[beam % lidar::NUM_COLUMNS] * point);
-        }
+        points.push_back(
+            start_from_column[beam % lidar::NUM_COLUMNS] *
+            (base_from_lidar * lidar::pointOf(scan, beam)));
     }
 
     return points;
