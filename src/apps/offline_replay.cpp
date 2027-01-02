@@ -5,7 +5,8 @@
 // line of JSON that eval/replay.py turns into a scorecard.
 //
 //   offline_replay RECORDING [--robot lance2] [--params resolved.yaml]
-//                  [--trace trace.json] [--grid grid.csv] [--poses poses.csv]
+//                  [--trace trace.json] [--poses poses.csv]
+//                  [--grid grid.csv [--grid-every SECONDS]]
 
 #include <chrono>
 #include <cstdio>
@@ -43,11 +44,19 @@ Message read(const rcutils_uint8_array_t& data)
     return message;
 }
 
-/* What the recording would have cost on the radio, if all had been sent as in
- * CHANNELS. Only what was recorded can be counted. */
+/* What a run costs on the radio, if all is sent as in CHANNELS: what was recorded,
+ * and what perception makes of it here. */
 class LinkMeter
 {
 public:
+    template<typename Message>
+    void take(const std::string& topic, const Message& message, int64_t time_ns)
+    {
+        rclcpp::SerializedMessage data;
+        rclcpp::Serialization<Message>{}.serialize_message(&message, &data);
+        this->take(topic, data.get_rcl_serialized_message(), time_ns);
+    }
+
     void take(
         const std::string& topic,
         const rcutils_uint8_array_t& data,
@@ -91,28 +100,68 @@ protected:
     size_t num_bytes{0};
 };
 
-void writeGrid(const perception::TerrainGrid& grid, const std::string& file)
+/* The cells that were seen, every few seconds and at the end, for
+ * eval/terrain.py. */
+class GridFile
 {
-    std::ofstream out{file};
-    out << "x_m,y_m,height_mm,cost,kind\n";
-    for (size_t cell = 0; cell < grid.cost.size(); cell++)
+public:
+    GridFile(const std::string& file, double every_s) :
+        every_ns{static_cast<int64_t>(every_s * 1e9)}
     {
-        if (grid.height_mm[cell] == perception::HEIGHT_UNKNOWN)
+        if (!file.empty())
         {
-            continue;
+            this->out.open(file);
+            this->out << "stamp_ns,x_m,y_m,height_mm,cost,kind\n";
         }
-
-        out << std::format(
-            "{:.3f},{:.3f},{},{},{}\n",
-            grid.origin_x_m + (static_cast<double>(cell % grid.width) + 0.5) *
-                                  grid.resolution_m,
-            grid.origin_y_m + (static_cast<double>(cell / grid.width) + 0.5) *
-                                  grid.resolution_m,
-            grid.height_mm[cell],
-            grid.cost[cell],
-            grid.kind[cell]);
     }
-}
+
+    void add(const perception::TerrainGrid& grid)
+    {
+        this->last_ns = this->last_ns ? this->last_ns : grid.stamp_ns;
+
+        if (grid.stamp_ns - this->last_ns >= this->every_ns)
+        {
+            this->write(grid);
+        }
+    }
+
+    void addLast(const perception::TerrainGrid& grid)
+    {
+        if (grid.stamp_ns != this->last_ns)
+        {
+            this->write(grid);
+        }
+    }
+
+protected:
+    void write(const perception::TerrainGrid& grid)
+    {
+        this->last_ns = grid.stamp_ns;
+
+        for (size_t cell = 0; cell < grid.cost.size(); cell++)
+        {
+            if (grid.height_mm[cell] == perception::HEIGHT_UNKNOWN)
+            {
+                continue;
+            }
+
+            const Eigen::Vector2d middle = grid.middleOf(cell);
+            this->out << std::format(
+                "{},{:.3f},{:.3f},{},{},{}\n",
+                grid.stamp_ns,
+                middle.x(),
+                middle.y(),
+                grid.height_mm[cell],
+                grid.cost[cell],
+                grid.kind[cell]);
+        }
+    }
+
+protected:
+    const int64_t every_ns;
+    int64_t last_ns{0};
+    std::ofstream out;
+};
 
 /* Where the robot was at each scan, in the odometry's frame, and where that
  * frame's origin was in the arena (nan before the boards were found). */
@@ -168,6 +217,7 @@ struct Options
     std::string params_file;
     std::string trace_file;
     std::string grid_file;
+    double grid_every_s{1e9};
     std::string poses_file;
 };
 
@@ -218,6 +268,10 @@ Options parseOptions(int argc, char** argv)
         {
             options.grid_file = value;
         }
+        else if (name == "--grid-every")
+        {
+            options.grid_every_s = std::stod(value);
+        }
         else if (name == "--poses")
         {
             options.poses_file = value;
@@ -259,6 +313,7 @@ perception::PerceptionParams loadPerceptionParams(const std::string& file)
 Result replay(const Options& options, perception::Pipeline& pipeline)
 {
     PoseFile poses{options.poses_file};
+    GridFile grids{options.grid_file, options.grid_every_s};
     Result result;
     LinkMeter meter;
     int64_t first_ns = 0;
@@ -284,10 +339,22 @@ Result replay(const Options& options, perception::Pipeline& pipeline)
         {
             const lidar::Scan scan = fromMsg(read<LidarScanMsg>(data));
             pipeline.addScan(scan);
+            meter.take(
+                topics::PERCEPTION_POSE,
+                toMsg(pipeline.pose()),
+                message->recv_timestamp);
 
+            if (pipeline.terrain().stamp_ns == scan.stamp_ns)
+            {
+                meter.take(
+                    topics::PERCEPTION_TERRAIN,
+                    toMsg(pipeline.terrain()),
+                    message->recv_timestamp);
+            }
             if (pipeline.pose().is_tracking)
             {
                 poses.add(pipeline.pose());
+                grids.add(pipeline.terrain());
             }
 
             const Eigen::Vector3d place =
@@ -302,6 +369,8 @@ Result replay(const Options& options, perception::Pipeline& pipeline)
             first_ns = first_ns ? first_ns : scan.stamp_ns;
         }
     }
+
+    grids.addLast(pipeline.terrain());
 
     result.length_s = static_cast<double>(last_ns - first_ns) * 1e-9;
     if (result.length_s > 0.)
@@ -361,11 +430,6 @@ void run(const Options& options)
     const std::chrono::duration<double> took =
         std::chrono::steady_clock::now() - began;
     profile::stopTrace();
-
-    if (!options.grid_file.empty())
-    {
-        writeGrid(pipeline.terrain(), options.grid_file);
-    }
 
     print(result, took.count());
 }
