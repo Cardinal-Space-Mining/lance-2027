@@ -18,12 +18,12 @@
 
 #include "lidar/imu_sample.hpp"
 #include "lidar/scan.hpp"
-#include "lidar/sick/clock_estimator.hpp"
-#include "lidar/sick/cola_client.hpp"
-#include "lidar/sick/imu_correction.hpp"
-#include "lidar/sick/session.hpp"
-#include "lidar/sick/turn_assembler.hpp"
-#include "lidar/sick/udp_receiver.hpp"
+#include "lidar/sick/turns/clock_estimator.hpp"
+#include "lidar/sick/connection/cola_client.hpp"
+#include "lidar/sick/imu/imu_correction.hpp"
+#include "lidar/sick/connection/session.hpp"
+#include "lidar/sick/turns/turn_assembler.hpp"
+#include "lidar/sick/connection/udp_receiver.hpp"
 
 
 namespace lance::lidar::sick

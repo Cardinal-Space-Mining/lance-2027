@@ -23,7 +23,7 @@
 #include <thread>
 #include <vector>
 
-#include "lidar/sick/cola_client.hpp"
+#include "lidar/sick/connection/cola_client.hpp"
 
 
 namespace lance::lidar::sick

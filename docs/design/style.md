@@ -69,6 +69,8 @@ Say which thread owns what is shared.
 
 **Macros** for small repeated things that need a name as text or an early `return`. `#undef`ined after use if local.
 
+**Folders** have at most a dozen files; `pixi run check` counts. More get subfolders by what they are for (`lidar/sick/imu/`), and the README of the folder above says what is where.
+
 **Headers** sit beside their `.cpp` and say at the top what the file is for. Heavy libraries are included in the `.cpp`.
 
 ## Python
