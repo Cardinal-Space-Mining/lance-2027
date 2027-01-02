@@ -19,7 +19,7 @@ doing?**
 | Place | What | State |
 | --- | --- | --- |
 | Top | Mode, reason for standing still, time left, energy, bandwidth, battery, delay | Works |
-| Middle | The ground, the robot, its route, in 3D. Cameras: behind, above, free | Stand-in; the real one is to be ported |
+| Middle | The ground, the robot, its route and what it thinks of the way, in 3D. Cameras: behind, above, whole arena, free | Works ([more](../../dashboard/README.md#the-3d-view)) |
 | Right | Programs and their state, autonomy's task and reasons, points, radio | Works |
 | Bottom | Pages of plots and the raw range image. Y turns the page | Works |
 

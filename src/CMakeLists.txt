@@ -121,7 +121,7 @@ lance_library(sick
 lance_library(perception
     SOURCES
         perception/map/beam_index.cpp perception/map/sparse_map.cpp
-        perception/map/voxel_grid.cpp
+        perception/map/surface.cpp perception/map/voxel_grid.cpp
         perception/odometry/odometry.cpp perception/odometry/orientation_track.cpp
         perception/pipeline.cpp perception/odometry/registration.cpp
         perception/odometry/search.cpp perception/odometry/surfaces.cpp

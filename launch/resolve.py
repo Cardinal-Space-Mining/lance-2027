@@ -70,8 +70,8 @@ CONTAINER = 'src/motors/container/motors_container'
 GHOST_FILTER = 'ghost-filter-1'  # of data/catalog.yaml
 
 # A replay has a clock of its own, /lidar/scan is /sim/scan with marks, and what
-# is drawn for Foxglove is drawn again
-NOT_RECORDED = '^/(.*clock|sim/scan|foxglove/.*|tf)$'
+# is only for a screen is made again
+NOT_RECORDED = '^/(.*clock|sim/scan|.*perception/surface|foxglove/.*|tf)$'
 # What today's programs make again in a replay
 NOT_REPLAYED = '^/((station/)?perception|autonomy|profile|status|rosout).*$'
 
@@ -220,7 +220,8 @@ def own_command(name, about, launch):
         return simulator_command(command, about['waits_for'], launch)
 
     if name == 'dashboard':
-        command += ['--robot', chosen['robot'], '--source', chosen['source']]
+        command += ['--robot', chosen['robot'], '--arena', chosen['arena']]
+        command += ['--source', chosen['source']]
         command += ['--port', str(ports['dashboard'])]
         command += ['--bridge-port', str(ports['bridge'])]
 

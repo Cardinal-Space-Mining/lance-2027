@@ -40,6 +40,7 @@ programs:
     topics:
       /perception/pose: /station/perception/pose
       /perception/terrain: /station/perception/terrain
+      /perception/surface: /station/perception/surface
       /perception/reset: /station/perception/reset
   controller: {roles: [all, station], program: joy/game_controller_node, without: [replay]}
   operator: {roles: [all, station], program: operator_node, without: [replay]}

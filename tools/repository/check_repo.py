@@ -21,7 +21,8 @@ from tools.repository import make_reference  # noqa: E402
 MAX_MB = 1
 MAX_FILES = 12  # in a folder, not counting its subfolders
 CROWDED_ON_PURPOSE = {'msgs/msg'}  # ROS looks nowhere else
-LARGE_ON_PURPOSE = {'pixi.lock', 'cad-lance1.npz', 'cad-lance2.npz'}
+LARGE_ON_PURPOSE = {
+    'pixi.lock', 'cad-lance1.npz', 'cad-lance2.npz', 'three.core.js'}
 LINK = re.compile(r'\]\(([^)#\s]+)(?:#[^)]*)?\)')
 CARD_KEYS = [
     'about',
@@ -35,6 +36,7 @@ CARD_KEYS = [
     'results',
     'limits'
 ]
+NOT_OURS = ['sim', 'orca', 'dashboard/vendor']  # they have rules of their own
 CODE = {'.cpp', '.hpp', '.py', '.js', '.mjs', '.msg', '.yaml'}
 LEFT_FOR_LATER = re.compile(r'(//|#|\*)\s*(STOPGAP|TODO|FIXME|HACK|XXX)\b')
 ISSUE = re.compile(r'#\d+')
@@ -87,8 +89,8 @@ def check_links(files):
 def check_stopgaps(files):
     """Something left for later needs an issue, or nobody comes back to it."""
     for file in files:
-        if file.suffix not in CODE or file.is_relative_to(ROOT / 'orca') \
-                or file.is_relative_to(ROOT / 'sim'):
+        is_ours = not any(file.is_relative_to(ROOT / f) for f in NOT_OURS)
+        if file.suffix not in CODE or not is_ours:
             continue
 
         for number, line in enumerate(file.read_text().split('\n'), 1):
