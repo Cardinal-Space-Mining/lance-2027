@@ -69,6 +69,15 @@ class LaunchError(Exception):
 CONTAINER = 'src/motors/container/motors_container'
 GHOST_FILTER = 'ghost-filter-1'  # of data/catalog.yaml
 
+# A replay has a clock of its own, /lidar/scan is /sim/scan with marks, and what
+# is only for a screen is made again
+NOT_RECORDED = '^/(.*clock|sim/scan|.*perception/surface|foxglove/.*|tf)$'
+# What today's programs make again in a replay
+NOT_REPLAYED = '^/((station/)?perception|autonomy|profile|status|rosout).*$'
+
+# The simulator tells them the time in turn (sim/lunasim/ros/bridge.py)
+HAVE_OWN_CLOCK = ('control', 'autonomy')
+
 
 def load(name):
     return yaml.safe_load((ROOT / 'config' / name).read_text()) or {}
@@ -132,12 +141,11 @@ def find_recording(name):
     if Path(name).exists():
         return name
 
-    catalog = yaml.safe_load((ROOT / 'data/catalog.yaml').read_text())
-    entry = catalog['files'].get(name)
+    entry = data.load()['files'].get(name)
     if not entry:
         raise LaunchError(f'recording:={name}: no such file or id')
 
-    file = ROOT / 'data/store' / name / entry['file']
+    file = data.path_of(name, entry)
     if not file.exists():
         raise LaunchError(
             f"recording:={name} isn't on this computer: "
@@ -153,14 +161,16 @@ def find_robot_address():
     raise LaunchError('config/machines.yaml has no machine that runs the robot')
 
 
-def recorder_command(command, mode):
+def recorder_command(command, launch):
     command += ['--storage', 'mcap', '--storage-preset-profile', 'zstd_fast']
     command += ['--output', 'recordings/{time}']
 
-    if mode['record'] == 'all':
-        return command + ['--all']
+    if launch['chosen']['source'] == 'sim':
+        command.append('--use-sim-time')
+    if launch['mode']['record'] == 'all':
+        return command + ['--all', '--exclude-regex', NOT_RECORDED]
 
-    return command + ['--topics', *mode['record']]
+    return command + ['--topics', *launch['mode']['record']]
 
 def player_command(command, given):
     if 'recording' not in given:
@@ -169,6 +179,7 @@ def player_command(command, given):
             '`pixi run data list` shows what there is')
 
     command.append(find_recording(given['recording']))
+    command += ['--exclude-regex', NOT_REPLAYED]
 
     if 'start' in given:
         command += ['--start-offset', given['start']]
@@ -179,21 +190,38 @@ def player_command(command, given):
 
     return command
 
-def own_command(name, command, launch):
+def simulator_command(command, waits_for, launch):
+    chosen = launch['chosen']
+    command += ['--layout', chosen['arena'], '--robot', chosen['robot']]
+    command += ['--wait-for'] + [
+        program for program in waits_for
+        if program not in launch['skip'] and program not in launch['swaps']]
+
+    for option, value in launch['tuning'].get('simulator', {}).items():
+        command.append('--' + option.replace('_', '-'))
+
+        if value is not True:
+            command += str(value).split()
+
+    return command
+
+def own_command(name, about, launch):
     """Programs that aren't ours, with the arguments they need."""
-    command = list(command)
+    command = list(about['command'])
     chosen = launch['chosen']
     ports = launch['ports']
 
     if name == 'recorder':
-        return recorder_command(command, launch['mode'])
+        return recorder_command(command, launch)
     if name == 'player':
         return player_command(command, launch['given'])
 
     if name == 'simulator':
-        command += ['--layout', chosen['arena']]
-    elif name == 'dashboard':
-        command += ['--robot', chosen['robot'], '--source', chosen['source']]
+        return simulator_command(command, about['waits_for'], launch)
+
+    if name == 'dashboard':
+        command += ['--robot', chosen['robot'], '--arena', chosen['arena']]
+        command += ['--source', chosen['source']]
         command += ['--port', str(ports['dashboard'])]
         command += ['--bridge-port', str(ports['bridge'])]
 
@@ -279,6 +307,7 @@ def values_for(name, is_ours, config, launch):
             launch['given'].get('robot_address') or find_robot_address())
     if name == 'lidar' and source == 'live':
         values['address'] = load('machines.yaml')['sensors']['lidar']
+    if name == 'lidar' and source in ('live', 'sim'):
         weights = data.load()['files'][GHOST_FILTER]
         values['ghost_weights'] = str(data.path_of(GHOST_FILTER, weights))
 
@@ -294,16 +323,28 @@ def needs_container(chosen):
 def as_yaml(value):
     return yaml.safe_dump(value, default_flow_style=True).split('\n')[0]
 
+def topics_for(name, about, launch):
+    """{topic in the code: what it is called in this launch}"""
+    topics = dict(about.get('topics', {}))
+
+    if launch['chosen']['source'] == 'sim' and name in HAVE_OWN_CLOCK:
+        topics['/clock'] = f'/{name}/clock'
+
+    return topics
+
 def describe_program(name, about, config, launch):
     """One program of the plan: what to start, and with which values."""
-    entry = {'name': name, 'topics': about.get('topics', {}), 'values': {}}
+    entry = {
+        'name': name,
+        'topics': topics_for(name, about, launch),
+        'values': {}}
 
     if name in launch['swaps']:
         entry['command'] = ['python3', launch['swaps'][name]]
         return entry
 
     if 'command' in about:
-        entry['command'] = own_command(name, about['command'], launch)
+        entry['command'] = own_command(name, about, launch)
         return entry
 
     package, _, program = about['program'].rpartition('/')

@@ -79,12 +79,11 @@ Starting takes 4 s on the M2, 6 s on the desktop and 7 s on the laptop, and
 | Laptop, 6 threads | 194 ms | 44 ms |
 | Laptop, Quadro T1000 | 47 ms | |
 
-So without a GPU use `lunasim bridge --camera 5 --camera-size 320 180`, which
-leaves the laptop time to spare. Ten full pictures a second don't fit: the bench
-ran at 0.4 there and at 0.7 on the M2.
+Ten full pictures a second don't fit without a GPU: the bench ran at 0.4 on the
+laptop and at 0.7 on the M2. The bridge has no camera, as the robot has none.
 
-**If a machine can't keep up,** let the simulator set the pace instead of
-dropping scans: `--mode lockstep` ([pacing](ros-bridge.md#pacing)).
+**If a machine can't keep up** with the robot's program in the loop, simulated
+time goes slower and no scan is dropped ([time](ros-bridge.md#time)).
 
 ## Changing the code without changing the result
 
