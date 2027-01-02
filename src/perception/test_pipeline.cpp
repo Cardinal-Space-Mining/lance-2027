@@ -31,7 +31,7 @@ TEST(Pipeline, MarksAStoneWhereItLies)
 
     for (double x_m = 1.2; x_m < 1.45; x_m += 0.05)
     {
-        const int64_t cell = pipeline.terrain().cellAt(x_m, 0.01);
+        const int64_t cell = pipeline.terrain().cellAt({x_m, 0.01});
         ASSERT_GE(cell, 0);
         num_marked += (pipeline.terrain().kind[cell] & KIND_ROCK);
     }
@@ -43,7 +43,7 @@ TEST(Pipeline, MarksAStoneWhereItLies)
 
     for (double y_m = 0.4; y_m < 0.6; y_m += 0.05)
     {
-        const int64_t beside = pipeline.terrain().cellAt(1.3, y_m);
+        const int64_t beside = pipeline.terrain().cellAt({1.3, y_m});
         if (pipeline.terrain().cost[beside] != COST_UNKNOWN)
         {
             num_known++;
@@ -61,8 +61,15 @@ struct Lump
     float height_m;  // less than 0: a hollow
 };
 
-/* Flat ground in front of the robot with round lumps, 0.5 m across. */
-SparseMap makeMap(const std::vector<Lump>& lumps)
+Eigen::Isometry3d standingAt(double x_m, double y_m, double z_m = 0.)
+{
+    return Eigen::Isometry3d{
+        Eigen::Translation3d{x_m, y_m, z_m}
+    };
+}
+
+/* Ground in front of the robot with round lumps, 0.5 m across. */
+Points groundWith(const std::vector<Lump>& lumps, float slope = 0.f)
 {
     Points points;
 
@@ -70,7 +77,7 @@ SparseMap makeMap(const std::vector<Lump>& lumps)
     {
         for (float y_m = -1.f; y_m < 1.f; y_m += 0.02f)
         {
-            float z_m = 0.f;
+            float z_m = slope * x_m;
 
             for (const Lump& lump : lumps)
             {
@@ -82,9 +89,14 @@ SparseMap makeMap(const std::vector<Lump>& lumps)
         }
     }
 
+    return points;
+}
+
+SparseMap makeMap(const std::vector<Lump>& lumps)
+{
     SparseMap map{LANCE2, {}};
-    map.addScan(Eigen::Isometry3d::Identity(), points);
-    map.addScan(Eigen::Isometry3d::Identity(), points);
+    map.addScan(Eigen::Isometry3d::Identity(), groundWith(lumps));
+    map.addScan(Eigen::Isometry3d::Identity(), groundWith(lumps));
     return map;
 }
 
@@ -102,15 +114,15 @@ TEST(Terrain, TellsWhatWasThereFromWhatTheRobotDid)
 
     for (double y_m = -0.5; y_m <= 0.5; y_m += 0.5)
     {
-        terrain.addPose({1.3, y_m, 0.});
-        terrain.addPose({2.3, y_m, 0.});
+        terrain.addPose(standingAt(1.3, y_m));
+        terrain.addPose(standingAt(2.3, y_m));
     }
 
     terrain.update(makeMap({rock, crater, heap, trench}), 2);
 
     const TerrainGrid& grid = terrain.grid();
     const auto at = [&](const Lump& lump)
-    { return grid.cellAt(lump.x_m, lump.y_m); };
+    { return grid.cellAt({lump.x_m, lump.y_m}); };
     EXPECT_TRUE(grid.kind[at(rock)] & KIND_ROCK);
     EXPECT_TRUE(grid.kind[at(crater)] & KIND_CRATER);
     EXPECT_EQ(grid.cost[at(rock)], COST_BLOCKED);
@@ -121,7 +133,49 @@ TEST(Terrain, TellsWhatWasThereFromWhatTheRobotDid)
     EXPECT_LT(grid.cost[at(heap)], COST_BLOCKED);
     EXPECT_LT(grid.cost[at(trench)], COST_BLOCKED);
 
-    EXPECT_EQ(grid.cost[grid.cellAt(4., 0.)], COST_UNKNOWN);
+    EXPECT_EQ(grid.cost[grid.cellAt({4., 0.})], COST_UNKNOWN);
+}
+
+// Not only in the arena: it may have driven far, up a hill and into a garage.
+TEST(Terrain, WorksFarFromTheStartOnAHillUnderACeiling)
+{
+    constexpr float SLOPE = 0.4f;  // 22 degrees: 1.2 m up at the end
+    const Lump rock{1.3f, 0.5f, 0.14f};
+    const Eigen::Isometry3d before = standingAt(12., 0., 5.2);
+    const Eigen::Isometry3d now = standingAt(14., 0., 6.);
+
+    Points garage = groundWith({rock}, SLOPE);
+
+    for (float x_m = 0.8f; x_m < 3.9f; x_m += 0.02f)
+    {
+        for (float y_m = -1.f; y_m < 1.f; y_m += 0.02f)
+        {
+            garage.emplace_back(x_m, y_m, SLOPE * x_m + 2.2f);
+        }
+    }
+
+    SparseMap map{LANCE2, {.kept_height_m = 5.}};
+
+    for (int i = 0; i < 3; i++)
+    {
+        map.addScan(now, garage);
+    }
+
+    Terrain terrain{LANCE2, {}};
+    terrain.addPose(before);
+    terrain.update(map, 1);
+    terrain.addPose(now);
+    terrain.update(map, 2);
+
+    const TerrainGrid& grid = terrain.grid();
+    const auto at = [&](double x_m, double y_m)
+    { return grid.cellAt({14. + x_m, y_m}); };
+    EXPECT_TRUE(grid.kind[at(rock.x_m, rock.y_m)] & KIND_ROCK);
+    EXPECT_LT(grid.cost[at(1.3, -0.5)], COST_BLOCKED);
+    EXPECT_LT(grid.cost[at(2.5, -0.5)], COST_BLOCKED);
+    EXPECT_NEAR(grid.height_mm[at(2.5, -0.5)], 7000, 20);
+    EXPECT_EQ(grid.cost[at(3.6, 0.)], COST_UNKNOWN);  // only its ceiling
+    EXPECT_TRUE(grid.kind[at(-2., 0.)] & KIND_OWN);
 }
 
 int numPointsNear(const SparseMap& map, double x_m, double y_m)

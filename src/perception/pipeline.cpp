@@ -128,7 +128,7 @@ void Pipeline::updateTerrain()
 {
     constexpr uint32_t SCANS_PER_GRID = 5;  // 4 Hz
 
-    this->ground.addPose(toPose2(this->estimate.odom_from_base));
+    this->ground.addPose(this->estimate.odom_from_base);
 
     if (this->num_scans++ % SCANS_PER_GRID == 0)
     {

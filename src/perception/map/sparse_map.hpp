@@ -66,13 +66,14 @@ public:
     template<typename See>
     void forEach(See&& see) const
     {
-        for (const VoxelGrid::Block* block : this->voxels.allBlocks())
-        {
-            for (const Voxel& voxel : block->voxels)
-            {
-                see(voxel);
-            }
-        }
+        forEachOf(this->voxels.allBlocks(), see);
+    }
+
+    /* For those in a box, and for a few around it. */
+    template<typename See>
+    void forEachIn(const VoxelGrid::Box& box, See&& see) const
+    {
+        forEachOf(this->voxels.blocksIn(box), see);
     }
 
 protected:
@@ -95,6 +96,18 @@ protected:
     };
 
 protected:
+    template<typename See>
+    static void forEachOf(const VoxelGrid::Blocks& blocks, See&& see)
+    {
+        for (const VoxelGrid::Block* block : blocks)
+        {
+            for (const Voxel& voxel : block->voxels)
+            {
+                see(voxel);
+            }
+        }
+    }
+
     void forgetOutside(const VoxelGrid::Box& kept);
     void removeWhatIsGone(const Eigen::Vector3f& lidar);
 
