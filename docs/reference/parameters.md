@@ -30,7 +30,14 @@ Defaults live next to the code that uses them. Another value goes into `config/t
 | perception | `alignment.max_spread_m` | 0.015 | 0.001 to 0.2 | They agree if their corners are this close |
 | perception | `alignment.max_spread_rad` | 0.015 | 0.001 to 0.2 | And turned by less than this |
 | perception | `alignment.leaving_distance_m` | 1 | 0.1 to 10 | Having driven so far from where it found the boards, it keeps what it found |
-| perception | `map_range_m` | 4 | 1 to 15 | Returns further away than this aren't mapped |
+| perception | `map.cell_m` | 0.02 | 0.01 to 0.1 | The map has at most one point for every cell of this size |
+| perception | `map.range_m` | 4 | 1 to 15 | Returns further away than this aren't mapped |
+| perception | `map.beam_radius_rad` | 0.015 | 0.002 to 0.05 | So far beside a beam it still touches a point |
+| perception | `map.beam_radius_m` | 0.008 | 0.002 to 0.05 | But never further than this |
+| perception | `map.surface_thickness_m` | 0.02 | 0 to 0.1 | A beam that ends within half of this from a surface is on it |
+| perception | `map.replaced_depth_m` | 0.05 | 0 to 0.5 | A new surface removes what is up to this far behind it |
+| perception | `map.kept_range_m` | 9 | 2 to 50 | What is further ahead, behind or beside the robot is forgotten |
+| perception | `map.kept_height_m` | 1 | 0.3 to 20 | The same above and below it |
 | perception | `grid_resolution_m` | 0.05 | 0.02 to 0.2 | Side of a cell of the terrain grid |
 | perception | `grid_size_m` | 12 | 5 to 40 | Side of the terrain grid, with the start in its middle |
 | perception | `rock_step_m` | 0.055 | 0.02 to 0.2 | Higher than its surroundings by this much is a rock |

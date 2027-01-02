@@ -19,13 +19,19 @@ From scans, IMU and motors to two answers: where the robot is ([`PoseEstimate`](
   - **It is found once.** While the robot stands at the boards the last 5 s count, since people may still be moving them. Once it has driven 1 m it keeps what it found.
   - **When the odometry starts over,** `is_aligned` goes off until the boards are seen again: how far the robot went, or which way a restarted LiDAR calls zero, nobody knows. Calling `/perception/reset` for the
     odometry or the alignment does the same.
-- **The map is a placeholder,** a running mean of heights, not good enough to drive by. It is there so that every interface around it works, also on real recordings.
+- **The map** ([map/](map/sparse_map.hpp)): one point for every 2 cm of what the LiDAR saw within 4 m. Every scan adds what it hit and removes what its beams went through, so
+  the ground changes as it is dug, and who walked by is forgotten. It is cardinal-perception's, without PCL, its octree and its threads.
+  - [`SparseMap`](map/sparse_map.hpp) weighs the beams against every point, [`BeamIndex`](map/beam_index.hpp) finds those near a direction, [`VoxelGrid`](map/voxel_grid.hpp)
+    stores the points and fits the surfaces that they are on.
+  - Whoever needs it goes through it with `forEach()`: nobody gets a copy.
+  - Beams that came back with nothing aren't used. In 2026 that was an option, and switched off.
+- **The terrain grid is a placeholder,** the lowest point of the map in each cell, not good enough to drive by. It is there so that every interface around it works, also on real
+  recordings.
 
 ## To port
 
 | Folder | What | From cardinal-perception | How |
 | --- | --- | --- | --- |
-| `map/` | The KFC map | `kfc_map`, `map_octree`, `voxel_map`, `column_index`, `beam_index` | With the speed-up of December. One template parameter at most |
 | `terrain/` | Height, steps, slope, rocks, craters, own traces | `traversibility_gen`, and Brandon's map rules (`autonomy/perception.py`) | Written new, on the grid |
 | `rock_layer/` | Adds rocks that the rules miss | Brandon's network | After its [card](../../models/rock_layer/model.yaml) is complete |
 
