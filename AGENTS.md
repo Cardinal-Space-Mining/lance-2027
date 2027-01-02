@@ -18,7 +18,7 @@ This page only has what is special for you. How people should hand you work: [wo
 ## Porting from lance-2026
 
 - **Record what the old code does first,** on a recording, and compare: same input, same numbers. Mistakes included.
-- **Never slower than the old one.** Measure both as CONTRIBUTING.md says. Slower? Time each stage of both until you know why: the old code is there to read. "Cause not found" isn't a result.
+- **Never slower than the old one.** Measure both as CONTRIBUTING.md says. Slower? Time each stage of both until you know why: the old code is there to read. "Cause not found" isn't a result. Measure beyond KSC too: what grows with the map, and what fails when it moves faster, doesn't show there.
 - Found a bug in it? Port it as it is, then fix it in a second commit, with its own numbers.
 - **The whole thing in one go:** the new one in, every caller moved, the placeholder deleted. No old and new side by side, no adapters that stay.
 - Name the commit that it came from, in yours.

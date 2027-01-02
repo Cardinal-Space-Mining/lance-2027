@@ -8,6 +8,8 @@
 #include <numbers>
 #include <vector>
 
+#include <zlib-ng.h>
+
 
 namespace lance::lidar::sick
 {
@@ -49,37 +51,6 @@ T load(const uint8_t* bytes)
     return value;
 }
 
-/* The usual CRC-32, as in zip. */
-uint32_t crcOf(Bytes bytes)
-{
-    static const auto TABLE = []()
-    {
-        std::array<uint32_t, 256> table{};
-        for (uint32_t i = 0; i < table.size(); i++)
-        {
-            uint32_t value = i;
-
-            for (int bit = 0; bit < 8; bit++)
-            {
-                value = (value >> 1) ^ ((value & 1) ? 0xEDB88320u : 0u);
-            }
-
-            table[i] = value;
-        }
-
-        return table;
-    }();
-
-    uint32_t crc = 0xFFFFFFFFu;
-
-    for (const uint8_t byte : bytes)
-    {
-        crc = (crc >> 8) ^ TABLE[(crc ^ byte) & 0xFF];
-    }
-
-    return ~crc;
-}
-
 uint32_t typeOf(Bytes telegram)
 {
     constexpr uint32_t START = 0x02020202;
@@ -101,7 +72,8 @@ std::string_view checkFrame(Bytes telegram, uint32_t type, size_t min_bytes)
 
     const size_t num_bytes = telegram.size() - CRC_BYTES;
     const uint32_t crc = load<uint32_t>(telegram.data() + num_bytes);
-    return crc == crcOf(telegram.first(num_bytes)) ? "" : "damaged (CRC)";
+    return crc == zng_crc32_z(0, telegram.data(), num_bytes) ? ""
+                                                             : "damaged (CRC)";
 }
 
 /* Layers that share their timing. A line is one layer's part of it. */

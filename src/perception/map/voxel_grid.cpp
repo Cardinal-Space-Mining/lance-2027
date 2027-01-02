@@ -23,6 +23,7 @@ constexpr int SURFACE_REACH = 2;
 constexpr int MOST_NEIGHBOUR_DISTANCE = 6;
 
 
+/* The block of a cell, or the region of a block. */
 Vector3i blockAt(const Vector3i& cell)
 {
     return {cell.x() >> 3, cell.y() >> 3, cell.z() >> 3};
@@ -36,6 +37,20 @@ int rowInBlock(const Vector3i& cell)
 int indexInBlock(const Vector3i& cell)
 {
     return rowInBlock(cell) << 3 | (cell.z() & 7);
+}
+
+/* A block's place in its region on the Morton curve: the bits of x, y and z in
+ * turn. */
+int alongCurve(const Vector3i& place)
+{
+    const auto spread = [](int value)
+    { return (value & 4) << 4 | (value & 2) << 2 | (value & 1); };
+    return spread(place.x()) << 2 | spread(place.y()) << 1 | spread(place.z());
+}
+
+int alongCurveOf(const VoxelGrid::Block* block)
+{
+    return alongCurve(block->place);
 }
 
 void merge(Voxel& voxel, const Vector3f& point)
@@ -68,7 +83,8 @@ VoxelGrid::VoxelGrid(float cell_m) :
 void VoxelGrid::clear()
 {
     this->num_voxels = 0;
-    this->sorted_blocks.clear();
+    this->regions.clear();
+    this->region_at.clear();
     this->blocks.clear();
 }
 
@@ -106,41 +122,17 @@ size_t VoxelGrid::PlaceHash::operator()(const Vector3i& place) const
     return static_cast<size_t>(hash ^ (hash >> 29));
 }
 
-/* A place on the Morton curve: the bits of x, y and z in turn. */
-static uint64_t alongCurve(const Vector3i& place)
-{
-    const auto spread = [](int value)
-    {
-        uint64_t bits = static_cast<uint64_t>(value + (1 << 20)) & 0x1fffff;
-        bits = (bits | bits << 32) & 0x001f00000000ffff;
-        bits = (bits | bits << 16) & 0x001f0000ff0000ff;
-        bits = (bits | bits << 8) & 0x100f00f00f00f00f;
-        bits = (bits | bits << 4) & 0x10c30c30c30c30c3;
-        return (bits | bits << 2) & 0x1249249249249249;
-    };
-    return spread(place.x()) << 2 | spread(place.y()) << 1 | spread(place.z());
-}
-
-template<typename IsWanted>
-VoxelGrid::Blocks VoxelGrid::blocksWhere(IsWanted&& is_wanted) const
+VoxelGrid::Blocks VoxelGrid::allBlocks() const
 {
     Blocks found;
-    found.reserve(this->sorted_blocks.size());
+    found.reserve(this->blocks.size());
 
-    for (const ListedBlock& listed : this->sorted_blocks)
+    for (const Region& region : this->regions)
     {
-        if (is_wanted(listed.place))
-        {
-            found.push_back(listed.block);
-        }
+        found.insert(found.end(), region.blocks.begin(), region.blocks.end());
     }
 
     return found;
-}
-
-VoxelGrid::Blocks VoxelGrid::allBlocks() const
-{
-    return this->blocksWhere([](const Vector3i&) { return true; });
 }
 
 VoxelGrid::Blocks VoxelGrid::blocksIn(const Box& box) const
@@ -151,24 +143,87 @@ VoxelGrid::Blocks VoxelGrid::blocksIn(const Box& box) const
         ((box.min() - margin) / this->block_m).array().floor().cast<int>();
     const Vector3i last =
         ((box.max() + margin) / this->block_m).array().floor().cast<int>();
+    Blocks found;
 
-    return this->blocksWhere(
-        [&](const Vector3i& place)
+    this->forEachRegion(
+        blockAt(first),
+        blockAt(last),
+        [&](const Region& region)
         {
-            return (place.array() >= first.array()).all() &&
-                   (place.array() <= last.array()).all();
+            std::ranges::copy_if(
+                region.blocks,
+                std::back_inserter(found),
+                [&](const Block* block)
+                {
+                    return (block->place.array() >= first.array()).all() &&
+                           (block->place.array() <= last.array()).all();
+                });
         });
+
+    return found;
 }
 
 VoxelGrid::Blocks VoxelGrid::blocksAcross(const Box& box) const
 {
-    return this->blocksWhere(
-        [&](const Vector3i& place)
+    const Eigen::AlignedBox3i inside{
+        (box.min() / this->block_m).array().ceil().cast<int>(),
+        (box.max() / this->block_m).array().floor().cast<int>() - 1};
+    Blocks found;
+
+    for (const Region& region : this->regions)
+    {
+        if (!inside.contains(region.extent))
         {
-            const Vector3f corner = place.cast<float>() * this->block_m;
-            const Vector3f side = Vector3f::Constant(this->block_m);
-            return !box.contains(Box{corner, corner + side});
-        });
+            std::ranges::copy_if(
+                region.blocks,
+                std::back_inserter(found),
+                [&](const Block* block)
+                { return !inside.contains(block->place); });
+        }
+    }
+
+    return found;
+}
+
+template<typename See>
+void VoxelGrid::forEachRegion(
+    const Vector3i& first,
+    const Vector3i& last,
+    See&& see) const
+{
+    const Vector3i sides = last - first + Vector3i::Ones();
+
+    // A box can be so large that looking at all there are takes less
+    if (sides.cast<double>().prod() > static_cast<double>(this->regions.size()))
+    {
+        const Eigen::AlignedBox3i wanted{first, last};
+
+        for (const Region& region : this->regions)
+        {
+            if (wanted.contains(region.place))
+            {
+                see(region);
+            }
+        }
+
+        return;
+    }
+
+    Vector3i place;
+    for (place.x() = first.x(); place.x() <= last.x(); place.x()++)
+    {
+        for (place.y() = first.y(); place.y() <= last.y(); place.y()++)
+        {
+            for (place.z() = first.z(); place.z() <= last.z(); place.z()++)
+            {
+                const auto found = this->region_at.find(place);
+                if (found != this->region_at.end())
+                {
+                    see(this->regions[found->second]);
+                }
+            }
+        }
+    }
 }
 
 VoxelGrid::Block* VoxelGrid::findBlock(const Vector3i& place) const
@@ -183,25 +238,44 @@ VoxelGrid::Block* VoxelGrid::createBlock(const Vector3i& place)
     block = std::make_unique<Block>();
     block->place = place;
 
-    const uint64_t along_curve = alongCurve(place);
-    this->sorted_blocks.insert(
+    const auto [at, is_new] =
+        this->region_at.try_emplace(blockAt(place), this->regions.size());
+    if (is_new)
+    {
+        this->regions.push_back({.place = at->first});
+    }
+
+    Region& region = this->regions[at->second];
+    region.extent.extend(place);
+    region.blocks.insert(
         std::ranges::lower_bound(
-            this->sorted_blocks,
-            along_curve,
+            region.blocks,
+            alongCurve(place),
             {},
-            &ListedBlock::along_curve),
-        {along_curve, place, block.get()});
+            alongCurveOf),
+        block.get());
     return block.get();
 }
 
 void VoxelGrid::removeBlock(const Vector3i& place)
 {
-    this->sorted_blocks.erase(
+    const auto at = this->region_at.find(blockAt(place));
+    Region& region = this->regions[at->second];
+    region.blocks.erase(
         std::ranges::lower_bound(
-            this->sorted_blocks,
+            region.blocks,
             alongCurve(place),
             {},
-            &ListedBlock::along_curve));
+            alongCurveOf));
+
+    if (region.blocks.empty())  // the last one takes its place
+    {
+        this->region_at[this->regions.back().place] = at->second;
+        std::swap(region, this->regions.back());
+        this->regions.pop_back();
+        this->region_at.erase(at);
+    }
+
     this->blocks.erase(place);
 }
 

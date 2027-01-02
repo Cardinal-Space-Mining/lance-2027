@@ -14,6 +14,7 @@
   <depend>eigen</depend>
   <depend>yaml-cpp</depend>
   <depend>libzstd-dev</depend>
+  <depend>libz-ng-dev</depend>
   <depend>zenoh_cpp_vendor</depend>
   <exec_depend>foxglove_bridge</exec_depend>
   <exec_depend>joy</exec_depend>
