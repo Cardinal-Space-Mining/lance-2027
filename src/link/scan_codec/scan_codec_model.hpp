@@ -234,6 +234,42 @@ inline Known toKnown(const lidar::Scan& scan)
     return known;
 }
 
+/* One beam, and moves known.last on. */
+template<typename Listener>
+inline void
+    describeBeam(Known& known, size_t layer, size_t column, Listener& listener)
+{
+    const size_t beam = layer * NUM_COLUMNS + column;
+    const uint16_t steps = known.steps[beam];
+    const Expectation expected = expect(known, layer, column);
+
+    listener.hasReturn(expected.return_case, steps > 0);
+    if (steps == 0)
+    {
+        return;
+    }
+
+    listener.isReflector(expected.reflector_case, known.is_reflector[beam]);
+
+    if (expected.steps == 0)
+    {
+        listener.looseBits(steps, BITS_OF_STEPS);
+    }
+    else
+    {
+        const uint32_t error =
+            fold(int32_t{steps} - static_cast<int32_t>(expected.steps));
+        const uint32_t size = sizeOf(error);
+        listener.errorSize(expected.error_case, size);
+        if (size > 1)
+        {
+            listener.looseBits(error - (1u << (size - 1)), size - 1);
+        }
+    }
+
+    known.last = steps;
+}
+
 /* Everything that is sent of a scan, in its order. The encoder writes it down,
  * the trainer counts it. */
 template<typename Listener>
@@ -241,37 +277,12 @@ void describe(const lidar::Scan& scan, Listener& listener)
 {
     Known known = toKnown(scan);
 
-    for (size_t beam = 0; beam < NUM_BEAMS; beam++)
+    for (size_t layer = 0; layer < NUM_LAYERS; layer++)
     {
-        const Expectation expected =
-            expect(known, beam / NUM_COLUMNS, beam % NUM_COLUMNS);
-        const uint16_t steps = known.steps[beam];
-
-        listener.hasReturn(expected.return_case, steps > 0);
-        if (steps == 0)
+        for (size_t column = 0; column < NUM_COLUMNS; column++)
         {
-            continue;
+            describeBeam(known, layer, column, listener);
         }
-
-        listener.isReflector(expected.reflector_case, known.is_reflector[beam]);
-
-        if (expected.steps == 0)
-        {
-            listener.looseBits(steps, BITS_OF_STEPS);
-        }
-        else
-        {
-            const uint32_t error =
-                fold(int32_t{steps} - static_cast<int32_t>(expected.steps));
-            const uint32_t size = sizeOf(error);
-            listener.errorSize(expected.error_case, size);
-            if (size > 1)
-            {
-                listener.looseBits(error - (1u << (size - 1)), size - 1);
-            }
-        }
-
-        known.last = steps;
     }
 }
 
