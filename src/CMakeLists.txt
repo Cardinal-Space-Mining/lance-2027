@@ -132,7 +132,8 @@ lance_library(perception
 lance_library(autonomy
     SOURCES
         autonomy/follower/follower.cpp autonomy/follower/navigator.cpp
-        autonomy/mission.cpp autonomy/tasks.cpp autonomy/planner/footprint.cpp
+        autonomy/localize.cpp autonomy/mission.cpp autonomy/tasks.cpp
+        autonomy/planner/footprint.cpp
         autonomy/planner/ground.cpp autonomy/planner/moves.cpp
         autonomy/planner/planner.cpp autonomy/planner/search.cpp
     USES lance_perception)

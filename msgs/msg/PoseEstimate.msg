@@ -9,3 +9,6 @@ bool is_aligned                         # the boards at the start were seen
 float32 position_error_m                # 1 sigma, its own estimate
 float32 heading_error_rad
 uint32 resets                           # goes up when odometry starts over
+bool sees_reflectors                    # as many as the boards at the start have
+float32 reflectors_x_m                  # their middle, from the robot
+float32 reflectors_y_m

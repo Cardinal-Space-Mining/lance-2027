@@ -9,6 +9,10 @@ Defaults live next to the code that uses them. Another value goes into `config/t
 | autonomy | `dig_limit_s` | 170 | 5 to 600 | Time limit: filling the hopper |
 | autonomy | `dump_limit_s` | 50 | 5 to 600 | Time limit: emptying it |
 | autonomy | `recover_limit_s` | 20 | 5 to 600 | Time limit: one attempt to get free |
+| autonomy | `localize.look_rate_radps` | 0.6 | 0.1 to 1.4 | How fast it turns while it sees no boards |
+| autonomy | `localize.turn_rate_radps` | 0.3 | 0.1 to 1 | How fast it turns towards them, at most |
+| autonomy | `localize.speed_mps` | 0.12 | 0.03 to 0.3 | How fast it goes to them or backs off |
+| autonomy | `localize.distance_m` | 1.05 | 0.7 to 1.6 | From the robot to the middle of the boards, for measuring them |
 | autonomy | `drive.pace.speed_mps` | 0.35 | 0.05 to 0.6 | Driving along a path, away from obstacles |
 | autonomy | `drive.pace.turn_rate_radps` | 0.5 | 0.1 to 1.5 | Turning on the spot, as the ground sees it |
 | autonomy | `drive.planner.stop_s` | 1 | 0 to 10 | What a change between forwards, backwards and turning takes |
