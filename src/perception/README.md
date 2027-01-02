@@ -28,6 +28,7 @@ From scans, IMU and motors to two answers: where the robot is ([`PoseEstimate`](
   - [`SparseMap`](map/sparse_map.hpp) weighs the beams against every point, [`BeamIndex`](map/beam_index.hpp) finds those near a direction, [`VoxelGrid`](map/voxel_grid.hpp)
     stores the points and fits the surfaces that they are on.
   - Whoever needs it goes through it with `forEach()`: nobody gets a copy.
+  - [`SurfaceWatch`](map/surface.hpp) tells screens what changed, as one height per column: 0.1 MB/s, where 2026 sent the whole map with 24 to 55. 3 ms, 5 times a second, and only while one looks.
   - Beams that came back with nothing aren't used. In 2026 that was an option, and switched off.
 - **The terrain grid** ([terrain/](terrain/terrain.hpp)): what is a rock, a crater or too steep, 4 times a second, by Brandon's rules from the hands-free program, on our map.
   - [`Terrain`](terrain/terrain.hpp) has the rules, [`ground_level`](terrain/ground_level.hpp) says how high the ground would be without rocks and holes, [`hollows`](terrain/hollows.hpp) finds places

@@ -11,10 +11,8 @@ regolith, tracked chassis, digging and dumping, LiDAR and camera ray tracing,
 and a ROS 2 bridge that lets the LANCE stack drive it. It is a Python package
 (`lunasim/`) with a small C++ library and CUDA kernels compiled at run time.
 
-It is used standalone and as the `luna-sim` submodule of
-[lance-2026](https://github.com/Cardinal-Space-Mining/lance-2026), whose
-`luna_*` launch presets start the bridge. Issues and plans are on GitHub; the
-tracking issue is #37.
+`pixi run launch source:=sim` starts the bridge, `pixi run sim` everything else.
+Numbers like #37 in its code and docs are issues of its old repository.
 
 ## Layout
 
@@ -29,7 +27,7 @@ tracking issue is #37.
 | `lunasim/arenas/` | Venue files: the csm-sim world meshes that make the walls, column and divider, and how they are read |
 | `lunasim/cache/` | Robot CAD and arena meshes built from the pinned csm-sim files, committed |
 | `lunasim/robots/` | Robot profiles (`lance2.json`, `lance1.json`); `tests/robots/compact.json` is a small robot for the tests |
-| `lunasim/ros/` | ROS 2 bridge. Only `bridge.py` imports `rclpy` |
+| `lunasim/ros/` | The bridge to the robot's program ([docs/ros-bridge.md](docs/ros-bridge.md)). Only `bridge.py` and `messages.py` need ROS |
 | `lunasim/viewer/` | Tk driving window, keyboard and Xbox controller input, replay page; what the robot sounds like in `sound/` |
 | `lunasim/output/` | Headless recorder, what a run scored, hit and dug (`truth.py`), the bridge's run folder (`run_folder.py`), runs of a plan on many seeds (`verify.py`), Rocklabel export |
 | `lunasim/scenarios/` | Command plans (JSON) |
@@ -71,8 +69,9 @@ make check      # lint, test and gpu-test: run before opening a PR
   `make gpu-test` after touching `lunasim/gpu/` or anything the kernels mirror.
   Without a usable GPU it prints why and passes; `LUNASIM_REQUIRE_GPU=1`
   makes that a failure.
-- The bridge needs ROS sourced (`source /opt/ros/lyrical/setup.bash`); its model
-  is tested without ROS in `tests/ros/test_ros_core.py`.
+- The bridge needs the robot's messages (`pixi run build`); its model is tested
+  without ROS in `tests/ros/test_ros_core.py`, all of it by the robot's own
+  `pixi run test-slow simulated`.
 - `lunasim live` needs a desktop. Say so when a change to the viewer could
   only be checked headless.
 
@@ -90,9 +89,8 @@ make check      # lint, test and gpu-test: run before opening a PR
   `cuda_backend.parameter_constants()`. Code must run for any profile:
   `tests/robots/compact.json` and `lunasim/robots/lance1.json` have
   different dimensions and run in `make test`.
-- **Values that lance's config also holds** (the LiDAR mount, the hopper
-  hinge) are read from its `tf.json` when it is found; the profile keeps a
-  copy that `tests/ros/test_lance_config.py` checks.
+- **Values that the robot's program also has** (mounts, gears, motor limits and
+  settings) come from `src/robot`: [docs/robots.md](docs/robots.md#values-from-the-robots-program).
 - **Calibration is recorded.** Constants fitted to KSC telemetry are explained
   in `docs/calibration.md`. A change that moves a calibrated quantity (track
   slip, cut rate, sinkage, dump rate) says in its PR how the KSC comparison

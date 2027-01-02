@@ -13,6 +13,7 @@ program needs it, it isn't.
 | `ViewCommand` | operator → dashboard | Camera and page changes from the controller |
 | `PoseEstimate` | perception → autonomy, dashboard | Where the robot is, and how sure |
 | `TerrainGrid` | perception → autonomy, dashboard | The ground: height, cost, and what each cell is |
+| `SurfacePatch` | perception → dashboard | What changed in its map, as seen from above. Only while a screen looks |
 | `ControlState` | control → everyone | Mode, who is in command, why it stopped |
 | `AutonomyState` | autonomy → everyone | Task, stage, path, and the reason for its last decision |
 | `RunStats` | operator → dashboard | Energy, bandwidth, estimated score |

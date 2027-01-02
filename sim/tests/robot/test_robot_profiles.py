@@ -96,7 +96,6 @@ class CompactRobotTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             info, physics, raw = record_cycle(COMPACT, Path(folder))
             self.assertEqual(info['robot'], 'compact')
-            self.assertIsNone(info['lance_config'])
             self.assertEqual(info['parameters']['tracks']['num_support_stations'], 5)
             check_cycle(self, physics, raw)
             np.testing.assert_allclose(raw['T_base_lidar'][:3, 3], [0.44, 0.0, 0.50])
@@ -105,10 +104,12 @@ class CompactRobotTest(unittest.TestCase):
         code = (
             'from lunasim.ros.session import SimSession\n'
             's = SimSession(seed=3, clean=True)\n'
+            's.talons.enabled = True\n'
+            's.talons.receive("track_left", 2, 30)\n'
+            's.talons.receive("track_right", 2, 30)\n'
             'for i in range(10):\n'
-            '    s.commands.linear_mps = 0.1\n'
             '    tick = s.step()\n'
-            'print(tick.base_position_m[0] > s.arena.start[0], len(tick.lidar_points) > 0)\n'
+            'print(tick.base_position_m[0] > s.arena.start[0], tick.scan.range_mm.any())\n'
         )
         result = run_python(code)
         self.assertEqual(result.returncode, 0, result.stderr[-2000:])

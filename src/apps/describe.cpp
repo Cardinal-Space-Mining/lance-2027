@@ -8,6 +8,7 @@
 //   describe controls   a table of the controller
 //   describe link       a table of the radio channels
 
+#include <cmath>
 #include <cstdio>
 #include <format>
 #include <functional>
@@ -31,6 +32,41 @@ using namespace lance;
 namespace
 {
 
+/* Roll, pitch and yaw as in a URDF. */
+Eigen::Vector3d rollPitchYaw(const Eigen::Matrix3d& turn)
+{
+    return {
+        std::atan2(turn(2, 1), turn(2, 2)),
+        std::asin(-turn(2, 0)),
+        std::atan2(turn(1, 0), turn(0, 0))};
+}
+
+void describeMotors(const RobotModel& robot)
+{
+    std::cout << "    \"motors\": {\n";
+
+    for (size_t i = 0; i < NUM_MOTORS; i++)
+    {
+        const MotorSetup& motor = robot.motors[i];
+        std::cout << std::format(
+            "      \"{}\": {{\"max_rps\": {}, \"max_v\": {}, "
+            "\"stator_limit_a\": {},\n"
+            "        \"p_v_per_rps\": {}, \"i_v_per_turn\": {}, "
+            "\"feedforward_v_per_rps\": {}, \"deadband_share\": {}}}{}\n",
+            MOTOR_NAMES[i],
+            motor.max_rps,
+            motor.type.max_v,
+            motor.stator_limit_a,
+            motor.speed.p_v_per_rps,
+            motor.speed.i_v_per_turn,
+            motor.speed.feedforward_v_per_rps,
+            motor.speed.deadband_share,
+            i + 1 < NUM_MOTORS ? "," : "");
+    }
+
+    std::cout << "    }";
+}
+
 void describeRobots()
 {
     std::cout << "{\n";
@@ -38,6 +74,7 @@ void describeRobots()
     for (const RobotModel* robot : ALL_ROBOTS)
     {
         const Eigen::Isometry3d lidar = robot->lidar_mount();
+        const Eigen::Vector3d lidar_rpy = rollPitchYaw(lidar.linear());
         const HopperLift& lift = robot->hopper_lift;
         std::cout << std::format(
             "  \"{}\": {{\"is_draft\": {}, \"empty_mass_kg\": {},\n"
@@ -45,9 +82,12 @@ void describeRobots()
             "{:.8g},\n"
             "    \"max_track_speed_mps\": {:.4g}, \"max_turn_rate_radps\": "
             "{:.4g},\n"
+            "    \"tracks_gearing\": {}, \"trencher_gearing\": {}, "
+            "\"hopper_belt_gearing\": {},\n"
             "    \"hopper_hinge_m\": [{}, 0, {}], \"hopper_range_rad\": "
             "[{:.4g}, {:.4g}],\n"
-            "    \"lidar_position_m\": [{}, {}, {}],\n    \"outline_m\": [",
+            "    \"lidar_position_m\": [{}, {}, {}], \"lidar_rpy_rad\": "
+            "[{:.6f}, {:.6f}, {:.6f}],\n    \"outline_m\": [",
             robot->name,
             robot->is_draft,
             robot->empty_mass_kg,
@@ -55,13 +95,19 @@ void describeRobots()
             robot->tracks.metresPerMotorTurn(),
             robot->maxTrackSpeedMps(),
             robot->maxTurnRateRadps(),
+            robot->tracks.gearing,
+            robot->trencher.gearing,
+            robot->hopper_belt.gearing,
             lift.hinge.x_m,
             lift.hinge.z_m,
             lift.lowestRad(),
             lift.highestRad(),
             lidar.translation().x(),
             lidar.translation().y(),
-            lidar.translation().z());
+            lidar.translation().z(),
+            lidar_rpy.x(),
+            lidar_rpy.y(),
+            lidar_rpy.z());
 
         for (size_t i = 0; i < robot->outline.size(); i++)
         {
@@ -74,7 +120,9 @@ void describeRobots()
                 part.half_width_m);
         }
 
-        std::cout << "]}" << (robot == ALL_ROBOTS.back() ? "\n" : ",\n");
+        std::cout << "],\n";
+        describeMotors(*robot);
+        std::cout << (robot == ALL_ROBOTS.back() ? "}\n" : "},\n");
     }
 
     std::cout << "}\n";

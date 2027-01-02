@@ -19,10 +19,14 @@ inline constexpr char CONTROL_STATE[] = "/control/state";
 inline constexpr char AUTONOMY_STATE[] = "/autonomy/state";
 inline constexpr char PERCEPTION_POSE[] = "/perception/pose";
 inline constexpr char PERCEPTION_TERRAIN[] = "/perception/terrain";
+inline constexpr char PERCEPTION_SURFACE[] = "/perception/surface";
 inline constexpr char PERCEPTION_RESET[] = "/perception/reset";
 inline constexpr char OPERATOR_INPUT[] = "/operator/input";
 inline constexpr char NODE_STATUS[] = "/status";
 inline constexpr char PROFILE[] = "/profile";
+
+/* The simulator's LiDAR, which doesn't know ghosts and dust from the rest. */
+inline constexpr char SIM_SCAN[] = "/sim/scan";
 
 inline constexpr char STATION_VIEW[] = "/station/view";
 inline constexpr char STATION_STATS[] = "/station/stats";

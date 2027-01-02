@@ -128,10 +128,10 @@ missing or the first guess was too far off.
 | `tracks.belt_front_x_m`, `belt_rear_x_m` | About the ends of the shoes' extent |
 | `tracks.support_station_span_m`, `belt_flat_half_length_m` | The part of the run that carries weight, on LANCE-2 80% of the way between the end wheels, and half the level part between the small ones |
 | `cutter.drum_half_width_m` | Half the width over both rows of scoops |
-| `hopper.pivot_xyz_m`, `carry_angle_rad`, `sensors.lidar_*` | lance's `tf.json`, once it has the robot |
+| `hopper.pivot_xyz_m`, `carry_angle_rad`, `sensors.lidar_*` | `src/robot`, once it has the robot |
 | `hopper.door`, `rim_height_m`, `side_walls`, `front_clearance` | The empty hopper, in the hinge frame |
 | `footprint.*` | Plan view and underside. `underside_plates` is the belly in rectangles |
-| `actuation.mining_depth_fit`, `actuator_angle_deg` | lance's `dynamics.hpp`: how deep the scoops reach at each position of the lift |
+| `actuation.mining_depth_fit` | lance-2026's `dynamics.hpp`: how deep the scoops reach at each position of the lift |
 
 For anything else that is a length, scale LANCE-2's value with the part it belongs to and mark it
 `estimated`.
@@ -156,8 +156,7 @@ When it is right, pin the files (`cad.download`) and commit the cache:
 | Values | From | Mind |
 | --- | --- | --- |
 | `tracks`, `footprint`, `cutter`, `hopper` geometry, `motion`, sensor mounts | The CAD | LANCE-2's belt ends and suspension are estimates too; the soles' level matters most |
-| Joints that lance also has | lance's `tf.json` (`lance_config`) | One source: change it there |
-| Gearing, limits, controller gains (`power.*_limit_a`, `talon`) | lance's config and code | Run 1 of KSC 2026 was lost to a limit of 70 A |
+| Mounts, hinge, gearing, limits, controller gains (`power.*_limit_a`, `talon`) | `src/robot` ([`robot_model`](robots.md#values-from-the-robots-program)) | One source: change it there. Run 1 of KSC 2026 was lost to a limit of 70 A |
 | Volts per turn/s of a motor (`power.back_emf`) | CTRE's data sheet | Fitted values were within 1 to 4% of it |
 | Ohms of a motor with its leads (`power.resistance_ohm`) | LANCE-2: 0.037 for a Kraken | Includes the wiring, so not on the data sheet |
 | Heat of a Kraken X44 or X60 (`power.heat_capacity`, `heat_exchange`, `current_heat`, `turning_heat`) | The bench: LANCE-2's track and chain | The motor alone. How it cools depends on the mount: next section |
