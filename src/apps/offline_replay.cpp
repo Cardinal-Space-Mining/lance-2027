@@ -178,6 +178,17 @@ struct Result
     double length_s{0.};
     double path_m{0.};
     double link_kbps{0.};
+    size_t num_ghosts{0};
+    size_t num_dust{0};
+
+    void countMarks(const lidar::Scan& scan)
+    {
+        for (const uint8_t flags : scan.flags)
+        {
+            this->num_ghosts += (flags & lidar::FLAG_GHOST) != 0;
+            this->num_dust += (flags & lidar::FLAG_DUST) != 0;
+        }
+    }
 };
 
 
@@ -285,6 +296,7 @@ Result replay(const Options& options, perception::Pipeline& pipeline)
             last_place = place;
 
             result.num_scans++;
+            result.countMarks(scan);
             last_ns = scan.stamp_ns;
 
             first_ns = first_ns ? first_ns : scan.stamp_ns;
@@ -305,12 +317,15 @@ void print(const Result& result, double took_s)
 {
     std::cout << std::format(
         "{{\"scans\": {}, \"length_s\": {:.1f}, \"took_s\": {:.1f}, "
-        "\"path_m\": {:.2f}, \"link_kbps\": {:.0f}, \"stages_ms\": {{",
+        "\"path_m\": {:.2f}, \"link_kbps\": {:.0f}, \"ghosts_per_scan\": {:.2f}, "
+        "\"dust_per_scan\": {:.2f}, \"stages_ms\": {{",
         result.num_scans,
         result.length_s,
         took_s,
         result.path_m,
-        result.link_kbps);
+        result.link_kbps,
+        static_cast<double>(result.num_ghosts) / result.num_scans,
+        static_cast<double>(result.num_dust) / result.num_scans);
 
     std::string separator;
 

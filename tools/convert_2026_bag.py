@@ -4,7 +4,14 @@
         [--start 600] [--seconds 900]
 
 It reads lance-2026's own messages: run it with the system's ROS, and with that
-workspace and ours sourced, not through pixi.
+workspace and ours sourced, not through pixi. Then, through pixi, let it have
+what the driver of 2026 didn't do. Without that a replay leans by 5 degrees:
+
+    pixi run tools/in_workspace ros2 run lance complete_2026_recording \\
+        OUT.mcap COMPLETE.mcap data/store/ghost-filter-1/ghost-filter-1.txt
+
+For a piece of a recording, convert all of it and cut there: the last two
+arguments are then where it starts and how long it is, in seconds.
 
 Keeps the inputs: LiDAR scans, IMU, motors. A scan goes from 262 kB to 25 kB
 before compression, and nothing is lost: every beam's direction is fixed

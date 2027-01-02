@@ -164,6 +164,9 @@ lance_program(describe
     USES lance_link lance_autonomy lance_control lance_station)
 lance_program(offline_replay
     SOURCES apps/offline_replay.cpp USES lance_link rosbag2_cpp::rosbag2_cpp)
+lance_program(complete_2026_recording
+    SOURCES apps/complete_2026_recording.cpp
+    USES lance_ros_glue lance_sick rosbag2_cpp::rosbag2_cpp)
 
 lance_program(train_scan_codec
     SOURCES link/scan_codec/train_scan_codec.cpp USES lance_link rosbag2_cpp::rosbag2_cpp)
