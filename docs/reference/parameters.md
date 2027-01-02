@@ -60,7 +60,7 @@ Defaults live next to the code that uses them. Another value goes into `config/t
 | perception | `map.kept_range_m` | 9 | 2 to 50 | What is further ahead, behind or beside the robot is forgotten |
 | perception | `map.kept_height_m` | 1 | 0.3 to 20 | The same above and below it |
 | perception | `terrain.resolution_m` | 0.05 | 0.02 to 0.2 | Side of a cell |
-| perception | `terrain.size_m` | 16 | 5 to 40 | Side of the grid, with the start in its middle |
+| perception | `terrain.size_m` | 16 | 5 to 40 | Side of the grid, which follows the robot |
 | perception | `terrain.rock_step_m` | 0.055 | 0.02 to 0.2 | Higher than the ground around it by this much is a rock |
 | perception | `terrain.own_rock_step_m` | 0.11 | 0.02 to 0.3 | The same where the robot has driven |
 | perception | `terrain.crater_depth_m` | 0.04 | 0.01 to 0.2 | Lower than all sides by this much is a crater |

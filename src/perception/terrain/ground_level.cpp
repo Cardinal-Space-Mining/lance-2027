@@ -21,6 +21,12 @@ namespace
 class SlidingMedian
 {
 public:
+    explicit SlidingMedian(int16_t around_mm) :
+        lowest_mm{around_mm - NUM_STEPS * STEP_MM / 2}
+    {
+    }
+
+public:
     void add(int16_t height_mm) { this->count(height_mm, 1); }
     void remove(int16_t height_mm) { this->count(height_mm, -1); }
 
@@ -43,7 +49,7 @@ public:
         }
 
         return static_cast<int16_t>(
-            LOWEST_MM + this->middle * STEP_MM + STEP_MM / 2);
+            this->lowest_mm + this->middle * STEP_MM + STEP_MM / 2);
     }
 
 protected:
@@ -54,8 +60,10 @@ protected:
             return;
         }
 
-        const int step =
-            std::clamp((height_mm - LOWEST_MM) / STEP_MM, 0, NUM_STEPS - 1);
+        const int step = std::clamp(
+            (height_mm - this->lowest_mm) / STEP_MM,
+            0,
+            NUM_STEPS - 1);
         this->counts[step] += change;
         this->num_all += change;
         this->num_below += step < this->middle ? change : 0;
@@ -63,9 +71,9 @@ protected:
 
 protected:
     static constexpr int STEP_MM = 4;
-    static constexpr int NUM_STEPS = 1024;
-    static constexpr int LOWEST_MM = -NUM_STEPS * STEP_MM / 2;
+    static constexpr int NUM_STEPS = 2048;
 
+    const int lowest_mm;
     std::array<int, NUM_STEPS> counts{};
     int num_all{0};
     int num_below{0};  // the middle step
@@ -109,6 +117,7 @@ std::vector<int16_t> smoothHeights(
 std::vector<int16_t> findGroundLevel(
     const std::vector<int16_t>& height_mm,
     size_t grid_width,
+    int16_t around_mm,
     int reach,
     int min_known)
 {
@@ -120,7 +129,7 @@ std::vector<int16_t> findGroundLevel(
     {
         const int first_row = std::max(row - reach, 0);
         const int last_row = std::min(row + reach, num_rows - 1);
-        SlidingMedian around;
+        SlidingMedian around{around_mm};
 
         const auto forColumn = [&](int column, auto&& change)
         {

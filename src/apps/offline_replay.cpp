@@ -145,13 +145,12 @@ protected:
                 continue;
             }
 
-            const auto column = static_cast<double>(cell % grid.width);
-            const auto row = static_cast<double>(cell / grid.width);
+            const Eigen::Vector2d middle = grid.middleOf(cell);
             this->out << std::format(
                 "{},{:.3f},{:.3f},{},{},{}\n",
                 grid.stamp_ns,
-                grid.origin_x_m + (column + 0.5) * grid.resolution_m,
-                grid.origin_y_m + (row + 0.5) * grid.resolution_m,
+                middle.x(),
+                middle.y(),
                 grid.height_mm[cell],
                 grid.cost[cell],
                 grid.kind[cell]);

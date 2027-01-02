@@ -18,12 +18,14 @@ std::vector<int16_t> smoothHeights(
     const std::vector<int16_t>& height_mm,
     size_t grid_width);
 
-/* For cells as in TerrainGrid::height_mm, over squares of 2 x reach + 1 cells.
+/* For cells as in TerrainGrid::height_mm, over squares of 2 x reach + 1 cells, and
+ * for ground up to 4 m above and below `around_mm`.
  * HEIGHT_UNKNOWN where less than `min_known` cells of the square were seen, and
  * in the outermost cells. */
 std::vector<int16_t> findGroundLevel(
     const std::vector<int16_t>& height_mm,
     size_t grid_width,
+    int16_t around_mm,
     int reach,
     int min_known);
 

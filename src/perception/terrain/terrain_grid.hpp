@@ -10,6 +10,8 @@
 #include <limits>
 #include <vector>
 
+#include <Eigen/Core>
+
 
 namespace lance::perception
 {
@@ -32,40 +34,45 @@ struct TerrainGrid
 {
     int64_t stamp_ns{0};  // of the newest scan in it
     double resolution_m{0.05};
-    double origin_x_m{0.};
-    double origin_y_m{0.};
-    size_t width{0};
-    size_t height{0};
+    Eigen::Vector2d origin_m{0., 0.};  // the corner with the lowest x and y
+    Eigen::Vector2i size{0, 0};        // columns along x, rows along y
 
     std::vector<int16_t> height_mm;
     std::vector<uint8_t> num_hits;
     std::vector<uint8_t> cost;
     std::vector<uint8_t> kind;
 
-    void resize(size_t width, size_t height)
+    size_t numCells() const { return static_cast<size_t>(this->size.prod()); }
+
+    void resize(const Eigen::Vector2i& size)
     {
-        this->width = width;
-        this->height = height;
-        this->height_mm.assign(width * height, HEIGHT_UNKNOWN);
-        this->num_hits.assign(width * height, 0);
-        this->cost.assign(width * height, COST_UNKNOWN);
-        this->kind.assign(width * height, 0);
+        this->size = size;
+        this->height_mm.assign(this->numCells(), HEIGHT_UNKNOWN);
+        this->num_hits.assign(this->numCells(), 0);
+        this->cost.assign(this->numCells(), COST_UNKNOWN);
+        this->kind.assign(this->numCells(), 0);
     }
 
     /* Index of the cell at a place, or -1 outside. */
-    int64_t cellAt(double x_m, double y_m) const
+    int64_t cellAt(const Eigen::Vector2d& place_m) const
     {
-        const double column = (x_m - this->origin_x_m) / this->resolution_m;
-        const double row = (y_m - this->origin_y_m) / this->resolution_m;
-        if (column < 0. || row < 0. ||
-            column >= static_cast<double>(this->width) ||
-            row >= static_cast<double>(this->height))
-        {
-            return -1;
-        }
+        const Eigen::Array2d at =
+            (place_m - this->origin_m) / this->resolution_m;
+        const bool is_inside =
+            (at >= 0.).all() && (at < this->size.array().cast<double>()).all();
+        return is_inside ? static_cast<int64_t>(at.y()) * this->size.x() +
+                               static_cast<int64_t>(at.x())
+                         : -1;
+    }
 
-        return static_cast<int64_t>(row) * static_cast<int64_t>(this->width) +
-               static_cast<int64_t>(column);
+    Eigen::Vector2d middleOf(size_t cell) const
+    {
+        const auto width = static_cast<size_t>(this->size.x());
+        const Eigen::Vector2d at{
+            static_cast<double>(cell % width),
+            static_cast<double>(cell / width)};
+        return this->origin_m +
+               (at + Eigen::Vector2d::Constant(0.5)) * this->resolution_m;
     }
 };
 

@@ -4,7 +4,9 @@
 // what was seen there, and which surface those around it form.
 //
 // They are stored in blocks of 8 x 8 x 8. Nearly all work goes from a voxel to
-// those around it, which are then close in the computer's memory too.
+// those around it, which are then close in the computer's memory too. Blocks are
+// found through regions of 8 x 8 x 8 blocks, so that what a scan costs doesn't
+// depend on how large the map is.
 
 #pragma once
 
@@ -45,8 +47,6 @@ struct Voxel
     // made it unlikely
     uint8_t num_misses{0};
     uint8_t num_doubts{0};
-    bool is_gone{false};  // until VoxelGrid::removeGone()
-
     bool is_surface_outdated{true};
     Surface surface;  // ask VoxelGrid::surfaceAt()
 };
@@ -63,10 +63,10 @@ public:
         Eigen::Vector3i place;  // in blocks
         std::vector<Voxel> voxels;
 
-        // Where each cell's voxel is in there, and a row of bits along z for
-        // every x and y: whether there is one
-        std::array<uint16_t, BLOCK_SIDE * BLOCK_SIDE * BLOCK_SIDE> indices;
+        // A row of bits along z for every x and y: whether there is a voxel. And
+        // where in there it is
         std::array<uint8_t, BLOCK_SIDE * BLOCK_SIDE> used_rows{};
+        std::array<uint16_t, BLOCK_SIDE * BLOCK_SIDE * BLOCK_SIDE> indices;
     };
     using Blocks = std::vector<Block*>;
 
@@ -80,13 +80,21 @@ public:
     /* Counts towards the voxel it is in, or one very close beside it. */
     void add(const Eigen::Vector3f& point);
 
+    /* Those close to each other come close after each other here, and below. */
     Blocks allBlocks() const;
     /* Those that a box touches. */
     Blocks blocksIn(const Box& box) const;
     /* Those that aren't wholly inside. */
     Blocks blocksAcross(const Box& box) const;
 
-    void removeGone(const Blocks& blocks);
+    /* A voxel, by its block and its place in there. */
+    struct Location
+    {
+        Block* block;
+        size_t index;
+    };
+    /* In the order in which they are in their blocks. */
+    void remove(const std::vector<Location>& locations);
 
     const Surface& surfaceAt(Voxel& voxel) const
     {
@@ -105,8 +113,28 @@ protected:
         size_t operator()(const Eigen::Vector3i& place) const;
     };
 
+    /* The blocks in a cube of 8 to a side. */
+    struct Region
+    {
+        Eigen::Vector3i place;  // in regions
+        // Sorted along a curve that fills space. Going through them in this order
+        // is a tenth faster, as their neighbours are still at hand
+        Blocks blocks;
+        // From which to which there are any, or were once. The ground is flat: it
+        // is well within limits above and below that go through every region
+        Eigen::AlignedBox3i extent;
+    };
+
 protected:
     Block* findBlock(const Eigen::Vector3i& place) const;
+    Block* createBlock(const Eigen::Vector3i& place);
+    void removeBlock(const Eigen::Vector3i& place);
+    /* Calls see(const Region&) for those between two, counted in regions. */
+    template<typename See>
+    void forEachRegion(
+        const Eigen::Vector3i& first,
+        const Eigen::Vector3i& last,
+        See&& see) const;
     Voxel* findVoxel(const Eigen::Vector3i& cell) const;
     Voxel* findMergeable(
         const Eigen::Vector3f& point,
@@ -128,6 +156,9 @@ protected:
     size_t num_voxels{0};
     std::unordered_map<Eigen::Vector3i, std::unique_ptr<Block>, PlaceHash>
         blocks;
+    // Every scan goes through all of them, so they are in one piece
+    std::vector<Region> regions;
+    std::unordered_map<Eigen::Vector3i, size_t, PlaceHash> region_at;
 };
 
 }  // namespace lance::perception

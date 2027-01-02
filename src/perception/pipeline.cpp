@@ -46,6 +46,11 @@ void Pipeline::addScan(const lidar::Scan& scan)
     this->estimate.stamp_ns = scan.stamp_ns;
     this->estimate.is_tracking = this->odometry.addScan(scan);
 
+    if (this->odometry.isBlind())
+    {
+        this->lost_since_ns.reset();  // it finds its place when it sees again
+        return;
+    }
     if (!this->estimate.is_tracking)
     {
         this->startOverIfLost(scan.stamp_ns);
@@ -128,7 +133,7 @@ void Pipeline::updateTerrain()
 {
     constexpr uint32_t SCANS_PER_GRID = 5;  // 4 Hz
 
-    this->ground.addPose(toPose2(this->estimate.odom_from_base));
+    this->ground.addPose(this->estimate.odom_from_base);
 
     if (this->num_scans++ % SCANS_PER_GRID == 0)
     {

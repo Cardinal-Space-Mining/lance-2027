@@ -1,5 +1,7 @@
 // Cardinal Space Mining Club, LANCE 2027. MIT license.
 
+#include <chrono>
+
 #include <gtest/gtest.h>
 
 #include "lidar/bench_scan.hpp"
@@ -31,7 +33,7 @@ TEST(Pipeline, MarksAStoneWhereItLies)
 
     for (double x_m = 1.2; x_m < 1.45; x_m += 0.05)
     {
-        const int64_t cell = pipeline.terrain().cellAt(x_m, 0.01);
+        const int64_t cell = pipeline.terrain().cellAt({x_m, 0.01});
         ASSERT_GE(cell, 0);
         num_marked += (pipeline.terrain().kind[cell] & KIND_ROCK);
     }
@@ -43,7 +45,7 @@ TEST(Pipeline, MarksAStoneWhereItLies)
 
     for (double y_m = 0.4; y_m < 0.6; y_m += 0.05)
     {
-        const int64_t beside = pipeline.terrain().cellAt(1.3, y_m);
+        const int64_t beside = pipeline.terrain().cellAt({1.3, y_m});
         if (pipeline.terrain().cost[beside] != COST_UNKNOWN)
         {
             num_known++;
@@ -61,8 +63,15 @@ struct Lump
     float height_m;  // less than 0: a hollow
 };
 
-/* Flat ground in front of the robot with round lumps, 0.5 m across. */
-SparseMap makeMap(const std::vector<Lump>& lumps)
+Eigen::Isometry3d standingAt(double x_m, double y_m, double z_m = 0.)
+{
+    return Eigen::Isometry3d{
+        Eigen::Translation3d{x_m, y_m, z_m}
+    };
+}
+
+/* Ground in front of the robot with round lumps, 0.5 m across. */
+Points groundWith(const std::vector<Lump>& lumps, float slope = 0.f)
 {
     Points points;
 
@@ -70,7 +79,7 @@ SparseMap makeMap(const std::vector<Lump>& lumps)
     {
         for (float y_m = -1.f; y_m < 1.f; y_m += 0.02f)
         {
-            float z_m = 0.f;
+            float z_m = slope * x_m;
 
             for (const Lump& lump : lumps)
             {
@@ -82,9 +91,14 @@ SparseMap makeMap(const std::vector<Lump>& lumps)
         }
     }
 
+    return points;
+}
+
+SparseMap makeMap(const std::vector<Lump>& lumps)
+{
     SparseMap map{LANCE2, {}};
-    map.addScan(Eigen::Isometry3d::Identity(), points);
-    map.addScan(Eigen::Isometry3d::Identity(), points);
+    map.addScan(Eigen::Isometry3d::Identity(), groundWith(lumps));
+    map.addScan(Eigen::Isometry3d::Identity(), groundWith(lumps));
     return map;
 }
 
@@ -102,15 +116,15 @@ TEST(Terrain, TellsWhatWasThereFromWhatTheRobotDid)
 
     for (double y_m = -0.5; y_m <= 0.5; y_m += 0.5)
     {
-        terrain.addPose({1.3, y_m, 0.});
-        terrain.addPose({2.3, y_m, 0.});
+        terrain.addPose(standingAt(1.3, y_m));
+        terrain.addPose(standingAt(2.3, y_m));
     }
 
     terrain.update(makeMap({rock, crater, heap, trench}), 2);
 
     const TerrainGrid& grid = terrain.grid();
     const auto at = [&](const Lump& lump)
-    { return grid.cellAt(lump.x_m, lump.y_m); };
+    { return grid.cellAt({lump.x_m, lump.y_m}); };
     EXPECT_TRUE(grid.kind[at(rock)] & KIND_ROCK);
     EXPECT_TRUE(grid.kind[at(crater)] & KIND_CRATER);
     EXPECT_EQ(grid.cost[at(rock)], COST_BLOCKED);
@@ -121,7 +135,49 @@ TEST(Terrain, TellsWhatWasThereFromWhatTheRobotDid)
     EXPECT_LT(grid.cost[at(heap)], COST_BLOCKED);
     EXPECT_LT(grid.cost[at(trench)], COST_BLOCKED);
 
-    EXPECT_EQ(grid.cost[grid.cellAt(4., 0.)], COST_UNKNOWN);
+    EXPECT_EQ(grid.cost[grid.cellAt({4., 0.})], COST_UNKNOWN);
+}
+
+// Not only in the arena: it may have driven far, up a hill and into a garage.
+TEST(Terrain, WorksFarFromTheStartOnAHillUnderACeiling)
+{
+    constexpr float SLOPE = 0.4f;  // 22 degrees: 1.2 m up at the end
+    const Lump rock{1.3f, 0.5f, 0.14f};
+    const Eigen::Isometry3d before = standingAt(12., 0., 5.2);
+    const Eigen::Isometry3d now = standingAt(14., 0., 6.);
+
+    Points garage = groundWith({rock}, SLOPE);
+
+    for (float x_m = 0.8f; x_m < 3.9f; x_m += 0.02f)
+    {
+        for (float y_m = -1.f; y_m < 1.f; y_m += 0.02f)
+        {
+            garage.emplace_back(x_m, y_m, SLOPE * x_m + 2.2f);
+        }
+    }
+
+    SparseMap map{LANCE2, {.kept_height_m = 5.}};
+
+    for (int i = 0; i < 3; i++)
+    {
+        map.addScan(now, garage);
+    }
+
+    Terrain terrain{LANCE2, {}};
+    terrain.addPose(before);
+    terrain.update(map, 1);
+    terrain.addPose(now);
+    terrain.update(map, 2);
+
+    const TerrainGrid& grid = terrain.grid();
+    const auto at = [&](double x_m, double y_m)
+    { return grid.cellAt({14. + x_m, y_m}); };
+    EXPECT_TRUE(grid.kind[at(rock.x_m, rock.y_m)] & KIND_ROCK);
+    EXPECT_LT(grid.cost[at(1.3, -0.5)], COST_BLOCKED);
+    EXPECT_LT(grid.cost[at(2.5, -0.5)], COST_BLOCKED);
+    EXPECT_NEAR(grid.height_mm[at(2.5, -0.5)], 7000, 20);
+    EXPECT_EQ(grid.cost[at(3.6, 0.)], COST_UNKNOWN);  // only its ceiling
+    EXPECT_TRUE(grid.kind[at(-2., 0.)] & KIND_OWN);
 }
 
 int numPointsNear(const SparseMap& map, double x_m, double y_m)
@@ -179,6 +235,45 @@ TEST(SparseMap, ForgetsWhoLeft)
     look(empty_arena);
     EXPECT_EQ(numPointsNear(map, person_x_m, person_y_m), 0);
     EXPECT_GE(map.numPoints(), num_before * 99 / 100);
+}
+
+/* How long a scan looks for what is near and for what is outside of the limits,
+ * with ground so far around the robot. */
+double searchTimeUs(float reach_m)
+{
+    constexpr float APART_M = 0.16f;  // a block for each
+    VoxelGrid ground{0.02f};
+
+    for (float x_m = -reach_m; x_m < reach_m; x_m += APART_M)
+    {
+        for (float y_m = -reach_m; y_m < reach_m; y_m += APART_M)
+        {
+            ground.add({x_m, y_m, 0.f});
+        }
+    }
+
+    const Eigen::Vector3f near{4.f, 4.f, 4.f};
+    const Eigen::Vector3f limits{100.f, 100.f, 1.f};
+    double fastest_us = 1e9;
+
+    for (int i = 0; i < 50; i++)
+    {
+        const auto began = std::chrono::steady_clock::now();
+        EXPECT_GT(ground.blocksIn({-near, near}).size(), 2000);
+        EXPECT_EQ(ground.blocksAcross({-limits, limits}).size(), 0);
+        const std::chrono::duration<double, std::micro> took =
+            std::chrono::steady_clock::now() - began;
+        fastest_us = std::min(fastest_us, took.count());
+    }
+
+    return fastest_us;
+}
+
+// It slowed down in 2026, and again when it was ported: this was 20 times then, and
+// is 2 now.
+TEST(VoxelGrid, IsSearchedFastWhenItIsLarge)
+{
+    EXPECT_LT(searchTimeUs(30.f), 6. * searchTimeUs(6.f));
 }
 
 // The robot stands still while the bench looks around, so the IMU does too.
@@ -243,6 +338,46 @@ TEST(Odometry, RefusesAThirdOfATurn)
     }
 
     EXPECT_FALSE(odometry.addScan(scan));
+}
+
+// Covered by something, or close to a wall with nothing else in sight: before it
+// knew, it claimed to be in places up to 0.8 m off.
+TEST(Odometry, RefusesWhatFitsEverywhere)
+{
+    Odometry odometry{LANCE2, {}};
+    const Pose2 pose{1.5, 2.1, 0.};
+    ASSERT_TRUE(look(odometry, pose, 1'000'000'000));
+
+    const auto lookThrough = [&](auto&& change)
+    {
+        static int64_t stamp_ns = 1'000'000'000;
+        stamp_ns += 50'000'000;
+        lidar::Scan scan =
+            lidar::makeBenchScan(LANCE2, ALL_ARENAS[0], pose, stamp_ns);
+
+        for (size_t beam = 0; beam < lidar::NUM_BEAMS; beam++)
+        {
+            change(scan, beam);
+        }
+
+        return odometry.addScan(scan);
+    };
+    const Eigen::Isometry3f base_from_lidar =
+        LANCE2.lidar_mount().cast<float>();
+
+    EXPECT_FALSE(lookThrough(
+        [&](lidar::Scan& scan, size_t beam)
+        {
+            const bool is_floor =
+                (base_from_lidar * lidar::pointOf(scan, beam)).z() < 0.02f;
+            scan.range_mm[beam] = is_floor ? scan.range_mm[beam] : 0;
+        }));
+    EXPECT_TRUE(odometry.isBlind());
+    EXPECT_FALSE(lookThrough([](lidar::Scan& scan, size_t beam)
+                             { scan.range_mm[beam] = 200 + beam % 7; }));
+    EXPECT_TRUE(odometry.isBlind());
+    EXPECT_TRUE(lookThrough([](lidar::Scan&, size_t) {}));
+    EXPECT_FALSE(odometry.isBlind());
 }
 
 // Guidebook 16.3.2: the arena's walls stand where the boards do, and may not help.
