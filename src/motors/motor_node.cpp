@@ -17,6 +17,7 @@ struct MotorParams
 {
     std::string source{"can"};
     std::string canbus{"canable_C"};
+    double most_current_a{120.};
 
     void describe(ParamSet& set)
     {
@@ -25,6 +26,13 @@ struct MotorParams
             this->source,
             "'can', or 'bench' for motors that turn freely");
         set.add("canbus", this->canbus, "Name of the CAN interface");
+        set.add(
+            "most_current_a",
+            this->most_current_a,
+            1.,
+            120.,
+            "No motor gets more than this, stator or supply. For a bench with a "
+            "small power supply: 10");
     }
 };
 
@@ -37,10 +45,12 @@ public:
         this->params.describe(set);
         this->loadParams(set);
 
-        this->bank =
-            this->params.source == "bench"
-                ? motors::makeBenchMotors(this->robot)
-                : motors::makePhoenixMotors(this->robot, this->params.canbus);
+        this->bank = this->params.source == "bench"
+                         ? motors::makeBenchMotors(this->robot)
+                         : motors::makePhoenixMotors(
+                               this->robot,
+                               this->params.canbus,
+                               this->params.most_current_a);
 
         if (!this->bank)
         {

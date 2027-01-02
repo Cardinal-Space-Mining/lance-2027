@@ -10,7 +10,8 @@ namespace lance::motors
 
 std::unique_ptr<MotorBank> makePhoenixMotors(
     const RobotModel& /* robot */,
-    const std::string& /* canbus */)
+    const std::string& /* canbus */,
+    double /* most_current_a */)
 {
     return nullptr;
 }

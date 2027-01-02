@@ -5,14 +5,25 @@
        sets this for every command.
 
        The interface goes by address because its name differs (lo, lo0). There
-       is no multicast on it, so discovery asks the ports one by one. -->
+       is no multicast on it, so discovery asks the ports one by one.
+
+       On a Mac with real motors, motor_node is in a container with a network of
+       its own (src/motors/container). Then the launch gives both sides their two
+       addresses on it. Loopback doesn't go together with it: Cyclone 11.0 on
+       macOS then finds nobody on the other side. Nor does it ask an address
+       again that was silent for 30 s, unless PruneDelay says so. -->
   <Domain>
     <General>
-      <Interfaces><NetworkInterface address="127.0.0.1" /></Interfaces>
+      <Interfaces>
+        <NetworkInterface address="${LANCE_DDS_HERE:-127.0.0.1}" />
+      </Interfaces>
       <AllowMulticast>false</AllowMulticast>
     </General>
     <Discovery>
-      <Peers><Peer address="127.0.0.1" /></Peers>
+      <Peers>
+        <Peer address="${LANCE_DDS_HERE:-127.0.0.1}" PruneDelay="inf" />
+        <Peer address="${LANCE_DDS_THERE:-127.0.0.1}" PruneDelay="inf" />
+      </Peers>
       <ParticipantIndex>auto</ParticipantIndex>
       <MaxAutoParticipantIndex>60</MaxAutoParticipantIndex>
     </Discovery>

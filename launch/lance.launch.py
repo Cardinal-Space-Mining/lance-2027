@@ -6,7 +6,8 @@ import time
 from pathlib import Path
 
 from launch import LaunchDescription
-from launch.actions import ExecuteProcess, LogInfo
+from launch.actions import ExecuteProcess, LogInfo, RegisterEventHandler
+from launch.event_handlers import OnProcessExit
 from launch_ros.actions import Node
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,6 +21,8 @@ def start_command(entry, started):
         cmd=command,
         name=entry['name'],
         cwd=str(ROOT),
+        respawn=entry.get('in_container', False),
+        respawn_delay=3.0,
         output='screen'
     )
 
@@ -45,6 +48,21 @@ def start_node(entry):
     )
 
 
+def after_container(motors, programs, started):
+    """ROS on this Mac goes over the container's network then, which is only there
+    once the container runs."""
+    os.environ['LANCE_DDS_HERE'] = '192.168.64.1'
+    os.environ['LANCE_DDS_THERE'] = '192.168.64.250'
+    network = ExecuteProcess(
+        cmd=[resolve.CONTAINER, 'wait'], cwd=str(ROOT), output='screen')
+    return [
+        start_command(motors, started),
+        network,
+        RegisterEventHandler(
+            OnProcessExit(target_action=network, on_exit=programs))
+    ]
+
+
 def write_plan(plan, started):
     """Beside the recording: what ran, with every value."""
     about = {'started': started, 'commit': resolve.version(), **plan}
@@ -57,6 +75,7 @@ def generate_launch_description():
         resolve.parse([word for word in sys.argv if ':=' in word]))
     resolve.claim_slot(plan['slot'])
     os.environ['ROS_DOMAIN_ID'] = str(plan['slot'])
+    os.environ['LANCE_LAUNCH'] = str(os.getpid())  # NodeBase watches it
 
     started = time.strftime('%Y-%m-%d_%H-%M-%S')
     (ROOT / 'recordings').mkdir(exist_ok=True)
@@ -67,10 +86,14 @@ def generate_launch_description():
     choices = [f'{name}:={value}' for name, value in plan['choices'].items()]
     actions = [LogInfo(msg=' '.join(choices))]
 
-    for entry in plan['programs']:
-        if 'command' in entry:
-            actions.append(start_command(entry, started))
-        else:
-            actions.append(start_node(entry))
+    first = [p for p in plan['programs'] if p.get('in_container')]
+    others = [p for p in plan['programs'] if p not in first]
+    programs = [
+        start_command(entry, started) if 'command' in entry
+        else start_node(entry)
+        for entry in others]
 
-    return LaunchDescription(actions)
+    if first:
+        programs = after_container(first[0], programs, started)
+
+    return LaunchDescription(actions + programs)

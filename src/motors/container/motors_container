@@ -1,0 +1,201 @@
+#!/bin/bash
+# motor_node on a Mac. CTRE has no Phoenix 6 for hardware on macOS, so this one
+# program runs in an Apple `container`, a small Linux that starts in a second. The
+# CANables are serial ports to the Mac: canable_serve.py hands each on over TCP,
+# and in the container they are CAN interfaces again.
+#
+#   motors_container setup      once per Mac, 10 minutes, asks for the password.
+#                               Does what is missing, so it can be repeated
+#   motors_container status     what of it is there
+#   motors_container build      builds motor_node (20 s, after changes)
+#   motors_container run [ARGUMENTS FOR motor_node]
+#                               With FAKE_CANABLE=1: no adapter, but one that
+#                               only counts what it is sent
+#   motors_container wait       until the container's network is there
+#
+# `pixi run launch source:=live` does `run` by itself on a Mac.
+set -euo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+ROOT="$(cd "$HERE/../../.." && pwd -P)"
+DATA="$HOME/.local/share/phoenix-container"  # shared with lance-2026
+export PATH="/usr/local/bin:$PATH"
+PYTHON="$ROOT/.pixi/envs/default/bin/python"  # the Mac's own has no yaml
+
+# The kernel is made from this release's own: with another one, build it anew
+VERSION="1.7.1"
+PACKAGE="https://github.com/apple/container/releases/download/$VERSION/container-$VERSION-installer-signed.pkg"
+PACKAGE_SHA256="b6739caf3d47ca53a78f1a7edf32521420a75c7941838c3cefa75f30b80f5a97"
+SETTINGS="$HOME/.config/container/config.toml"
+
+IMAGE="lance-motors:$(shasum -a 256 "$HERE/Dockerfile" | cut -c1-12)"
+NAME="motors"
+MAC_ADDRESS="192.168.64.1"  # of container's network
+OWN_ADDRESS="192.168.64.250"
+FAKE_PORT=47009
+
+
+installedVersion() {
+    command -v container >/dev/null || return 0
+    container --version | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1
+}
+
+kernel() { ls -t "$DATA"/vmlinux-*-can 2>/dev/null | head -n 1 || true; }
+
+hasImage() { container image inspect "$IMAGE" >/dev/null 2>&1; }
+
+# Its services are off after the Mac restarted
+startServices() {
+    container system status >/dev/null 2>&1 \
+        || container system start --enable-kernel-install >&2
+}
+
+
+# --- Setup --------------------------------------------------------------------
+
+installTool() {
+    local package
+    package="$(mktemp -d)/container.pkg"
+    echo "Downloading container $VERSION"
+    curl -fL --progress-bar -o "$package" "$PACKAGE"
+    if [[ "$(shasum -a 256 "$package" | cut -d' ' -f1)" != "$PACKAGE_SHA256" ]]; then
+        echo "The download isn't the expected file: not installed" >&2
+        exit 1
+    fi
+
+    container system stop 2>/dev/null || true
+    sudo installer -pkg "$package" -target /
+    rm -r "$(dirname "$package")"
+}
+
+# `container build` fails without Rosetta, which nothing here needs
+switchRosettaOff() {
+    grep -Eqs '^[[:space:]]*rosetta[[:space:]]*=[[:space:]]*false' "$SETTINGS" && return
+    if grep -Eqs '^[[:space:]]*rosetta|^\[build\]' "$SETTINGS"; then
+        echo "Please set 'rosetta = false' under [build] in $SETTINGS" >&2
+        exit 1
+    fi
+
+    mkdir -p "$(dirname "$SETTINGS")"
+    printf '\n[build]\nrosetta = false\n' >> "$SETTINGS"
+    container system stop 2>/dev/null || true  # it reads them when it starts
+}
+
+# container's own kernel, with CAN
+buildKernel() {
+    local work version
+    work="$(mktemp -d "$HOME/.lance-kernel.XXXX")"  # /tmp can't be mounted
+    cp "$HERE"/kernel/* "$work/"
+    container run --rm docker.io/library/debian:trixie \
+        sh -c 'uname -r >&2; zcat /proc/config.gz' \
+        > "$work/config-base" 2> "$work/version"
+    version="$(grep -Eo '^[0-9]+\.[0-9]+(\.[0-9]+)?' "$work/version" | tail -n 1)"
+    echo "Building the kernel $version with CAN, about 5 minutes"
+    container run --rm --cpus "$(sysctl -n hw.ncpu)" --memory 8g \
+        -v "$work:/kernel" docker.io/library/debian:trixie \
+        /kernel/build-kernel.sh "$version"
+    mkdir -p "$DATA"
+    mv "$work/vmlinux-$version-can" "$DATA/"
+    rm -r "$work"
+}
+
+setUp() {
+    [[ "$(installedVersion)" == "$VERSION" ]] || installTool
+    switchRosettaOff
+    startServices
+    [[ -n "$(kernel)" ]] || buildKernel
+    if ! hasImage; then
+        container build -t "$IMAGE" "$HERE"
+        container builder stop  # it would keep 2 GB
+    fi
+
+    build
+    status
+}
+
+status() {
+    echo "container:  $(installedVersion) (wanted: $VERSION)"
+    echo "kernel:     $(kernel)"
+    echo "image:      $(hasImage && echo "$IMAGE" || echo missing)"
+    echo "motor_node: $(ls "$ROOT/build-container/lance/motor_node" 2>/dev/null || echo missing)"
+    echo "CANables:   $("$PYTHON" "$HERE/canable_serve.py" --list | tr '\n' ' ')"
+}
+
+build() {
+    startServices
+    container run --rm --cpus "$(sysctl -n hw.ncpu)" --memory 4g \
+        -v "$ROOT:$ROOT" "$IMAGE" bash -c "
+            cd '$ROOT' && . /opt/ros/lyrical/setup.bash &&
+            colcon --log-base build-container/log build --base-paths msgs \
+                --build-base build-container --install-base build-container/install &&
+            . build-container/install/local_setup.bash &&
+            cmake -S src -B build-container/lance -G Ninja \
+                -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=OFF &&
+            cmake --build build-container/lance --target motor_node"
+}
+
+
+# --- Running ------------------------------------------------------------------
+
+# Until this script ends: again whenever it ends by itself
+keepServing() {
+    trap 'kill "$server" 2>/dev/null; exit 0' TERM
+    while true; do
+        "$PYTHON" "$@" &
+        server=$!
+        wait "$server" || true
+        sleep 2
+    done
+}
+
+waitForNetwork() {
+    for _ in $(seq 120); do
+        ifconfig | grep -q "inet $MAC_ADDRESS " && return
+        sleep 0.25
+    done
+    echo "The motors' container doesn't start: src/motors/README.md" >&2
+    exit 1
+}
+
+run() {
+    if [[ ! -x "$ROOT/build-container/lance/motor_node" || -z "$(kernel)" ]]; then
+        echo "First: src/motors/container/motors_container setup" >&2
+        exit 1
+    fi
+
+    startServices
+    local bridges
+    if [[ -n "${FAKE_CANABLE:-}" ]]; then
+        bridges="canable_C=$MAC_ADDRESS:$FAKE_PORT"
+        keepServing "$HERE/fake_canable.py" "$MAC_ADDRESS" "$FAKE_PORT" 0 listen &
+    else
+        bridges="$("$PYTHON" "$HERE/canable_serve.py" --bind "$MAC_ADDRESS" --bridges)"
+        [[ -n "$bridges" ]] || echo "No CANable of ours is plugged in" >&2
+        keepServing "$HERE/canable_serve.py" --bind "$MAC_ADDRESS" &
+    fi
+
+    trap "kill $! 2>/dev/null || true; container stop $NAME >/dev/null 2>&1 || true" EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+
+    container rm -f "$NAME" >/dev/null 2>&1 || true
+    container run --rm --name "$NAME" --kernel "$(kernel)" --cap-add NET_ADMIN \
+        --cpus 2 --memory 1g -v "$ROOT:$ROOT" \
+        -e ROOT="$ROOT" -e CAN_BRIDGES="$bridges" -e OWN_ADDRESS="$OWN_ADDRESS" \
+        -e ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-0}" \
+        -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+        -e CYCLONEDDS_URI="file://$ROOT/config/cyclonedds.xml" \
+        -e LANCE_DDS_HERE="$OWN_ADDRESS" -e LANCE_DDS_THERE="$MAC_ADDRESS" \
+        "$IMAGE" "$HERE/entry.sh" "$ROOT/build-container/lance/motor_node" "$@" &
+    # bash acts on a signal only between commands, but it interrupts `wait`
+    wait $!
+}
+
+case "${1:-}" in
+    setup) setUp ;;
+    status) status ;;
+    build) build ;;
+    run) shift; run "$@" ;;
+    wait) waitForNetwork ;;
+    *) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac

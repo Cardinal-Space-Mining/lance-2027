@@ -1,5 +1,6 @@
 """Whole runs, started the way people start them. Slow, so there are few. They
 find what unit tests can't: names, types and order that don't fit together."""
+import contextlib
 import os
 import signal
 import subprocess
@@ -71,7 +72,9 @@ class Computer:
         return False
 
     def stop(self):
-        os.killpg(self.process.pid, signal.SIGINT)
+        with contextlib.suppress(ProcessLookupError, PermissionError):
+            os.killpg(self.process.pid, signal.SIGINT)
+
         self.process.wait(10)
         self.node.destroy_node()
         rclpy.shutdown(context=self.context)
@@ -143,6 +146,17 @@ def test_a_second_launch_is_refused(start):
     )
     assert 'another launch is running' in second.stdout + second.stderr
     assert first.process.poll() is None
+
+def test_programs_end_with_their_launch(start):
+    """A killed launch left its programs running for an hour, unseen."""
+    launch = start(85, 'source:=bench')
+    launch.watch(ControlState, '/control/state')
+    assert launch.wait(lambda n: '/control/state' in n, 15)
+    launch.process.kill()
+    launch.process.wait()
+    launch.wait(lambda n: False, 2.5)
+    launch.newest.clear()
+    assert not launch.wait(lambda n: '/control/state' in n, 1)
 
 def test_mission_control_gets_it_all_by_radio(start):
     station = start(
