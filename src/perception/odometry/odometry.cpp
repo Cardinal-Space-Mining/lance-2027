@@ -66,14 +66,14 @@ void OdometryParams::describe(ParamSet& set)
 }
 
 
-/* Lost telegrams leave gaps in the turn. */
-static size_t numColumnsSeen(const lidar::Scan& scan)
+/* Lost telegrams leave gaps in the turn, and so does what covers the LiDAR. */
+static size_t numColumnsIn(const std::vector<uint16_t>& beams)
 {
     std::bitset<lidar::NUM_COLUMNS> seen;
-    for (size_t beam = 0; beam < lidar::NUM_BEAMS; beam++)
+
+    for (const uint16_t beam : beams)
     {
-        seen[beam % lidar::NUM_COLUMNS] =
-            seen[beam % lidar::NUM_COLUMNS] || scan.range_mm[beam] > 0;
+        seen.set(beam % lidar::NUM_COLUMNS);
     }
 
     return seen.count();
@@ -114,17 +114,22 @@ bool Odometry::addScan(const lidar::Scan& scan)
 {
     PROFILE_SCOPE("perception/odometry");
 
+    constexpr size_t LEAST_POINTS = 500;
     // Less of a turn holds the robot in some directions only
     constexpr size_t LEAST_COLUMNS = lidar::NUM_COLUMNS / 2;
-    constexpr size_t LEAST_POINTS = 500;
+    // At KSC it was never below 0.09, and in a hand close above the floor 0.03. A
+    // floor has 0.00, also with one wall: it looks the same from everywhere
+    constexpr double LEAST_HOLD = 0.02;
 
-    if (scan.stamp_ns <= this->stamp_ns || numColumnsSeen(scan) < LEAST_COLUMNS)
+    if (scan.stamp_ns <= this->stamp_ns)
     {
         return false;
     }
 
     std::vector<uint16_t> beams = this->usableBeams(scan);
-    if (beams.size() < LEAST_POINTS)
+    this->is_blind =
+        beams.size() < LEAST_POINTS || numColumnsIn(beams) < LEAST_COLUMNS;
+    if (this->is_blind)
     {
         return false;
     }
@@ -132,6 +137,11 @@ bool Odometry::addScan(const lidar::Scan& scan)
     Points points = this->pointsAtStamp(scan, beams);
     const Target seen{
         thinOut(points, static_cast<float>(this->params.scan_cell_m))};
+    this->is_blind = leastHold(seen.surfaces.normals) < LEAST_HOLD;
+    if (this->is_blind)
+    {
+        return false;
+    }
 
     if (this->keyframes.empty())
     {
@@ -168,16 +178,19 @@ void Odometry::startAgain()
     this->matched_keyframes.clear();
 }
 
-/* Those that came back from something, and not from the robot itself. */
+/* Those that came back from something, and neither from the robot itself nor from
+ * what covers the LiDAR: that moves with it, and would say that nothing moves. */
 std::vector<uint16_t> Odometry::usableBeams(const lidar::Scan& scan) const
 {
+    constexpr uint16_t NEAREST_MM = 500;
+
     const Eigen::Isometry3f base_from_lidar =
         this->base_from_lidar.cast<float>();
     std::vector<uint16_t> beams;
 
     for (size_t beam = 0; beam < lidar::NUM_BEAMS; beam++)
     {
-        if (scan.isSolid(beam) &&
+        if (scan.isSolid(beam) && scan.range_mm[beam] > NEAREST_MM &&
             !this->own_body.contains(
                 base_from_lidar * lidar::pointOf(scan, beam)))
         {
@@ -279,12 +292,7 @@ std::optional<Isometry3d> Odometry::findPose(
         this->chooseMap(
             guess.translation(),
             this->params.num_keyframes_matched);
-        const Registration found = registerScan(
-            seen,
-            this->map->surfaces,
-            this->map->tree,
-            guess,
-            this->matchLimits());
+        const Registration found = this->matchNear(seen, guess);
 
         this->fit = found.fit;
         if (found.fit > LEAST_FIT)
@@ -294,12 +302,46 @@ std::optional<Isometry3d> Odometry::findPose(
     }
 
     const bool has_lost_heading = this->orientation && !now;
-    if (has_lost_heading || since_s > HEADING_HOLDS_S)
+    const bool is_heading_known =
+        since_s < HEADING_HOLDS_S ||
+        this->orientations.isUnbrokenSince(this->stamp_ns);
+
+    if (has_lost_heading || !is_heading_known)
     {
         return std::nullopt;
     }
 
     return this->lookAround(seen, guess, this->max_speed_mps * since_s);
+}
+
+/* A poor fit is either a new view, or a wrong place that it slid into because
+ * the guess was too far off. So then it is tried with a wider reach too. */
+Registration Odometry::matchNear(const Surfaces& seen, const Isometry3d& guess)
+    const
+{
+    constexpr MatchLimits WIDELY{
+        .max_distance_m = 1.,
+        .robust_distance_m = 0.2};
+
+    const auto match = [&](const Isometry3d& from, const MatchLimits& limits)
+    {
+        return registerScan(
+            seen,
+            this->map->surfaces,
+            this->map->tree,
+            from,
+            limits);
+    };
+    const Registration found = match(guess, this->matchLimits());
+
+    if (found.fit > this->params.keyframe_fit)
+    {
+        return found;
+    }
+
+    const Registration again =
+        match(match(guess, WIDELY).map_from_scan, this->matchLimits());
+    return again.fit > found.fit ? again : found;
 }
 
 /* For after a gap, or when a scan doesn't fit where it should. */
@@ -336,14 +378,16 @@ MatchLimits Odometry::matchLimits() const
 
 void Odometry::moveTo(const Isometry3d& pose, int64_t stamp_ns)
 {
-    // Two poses 50 ms apart tell a speed to 5 cm/s
-    constexpr double NEWEST_SHARE = 0.3;
+    // Two poses 50 ms apart tell a speed to 5 cm/s: so the mean over about this
+    // long, whatever the time between scans
+    constexpr double MEAN_OVER_S = 0.14;
 
     const double step_s = static_cast<double>(stamp_ns - this->stamp_ns) * 1e-9;
+    const double newest_share = 1. - std::exp(-step_s / MEAN_OVER_S);
     const Vector3d step = pose.linear().transpose() *
                           (pose.translation() - this->pose.translation());
 
-    this->velocity += NEWEST_SHARE * (step / step_s - this->velocity);
+    this->velocity += newest_share * (step / step_s - this->velocity);
     this->pose = pose;
 }
 

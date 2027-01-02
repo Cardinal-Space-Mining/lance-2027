@@ -47,6 +47,9 @@ public:
     void addImu(const lidar::ImuSample& sample);
     /* False if the scan couldn't be used: then nothing has changed. */
     bool addScan(const lidar::Scan& scan);
+    /* Whether that was because the LiDAR sees too little: it is covered, or so
+     * close to a wall that it sees nothing else. */
+    bool isBlind() const { return this->is_blind; }
     /* Forgets what it matches with, not where it is. */
     void startAgain();
 
@@ -86,6 +89,8 @@ protected:
     std::optional<Eigen::Isometry3d> findPose(
         const Surfaces& seen,
         int64_t stamp_ns);
+    Registration matchNear(const Surfaces& seen, const Eigen::Isometry3d& guess)
+        const;
     std::optional<Eigen::Isometry3d> lookAround(
         const Surfaces& seen,
         const Eigen::Isometry3d& guess,
@@ -107,6 +112,7 @@ protected:
     int64_t stamp_ns{0};
     std::optional<Eigen::Quaterniond> orientation;  // by the IMU
     double fit{1.};  // how much of it lay on the map
+    bool is_blind{false};
     Eigen::Isometry3d pose{Eigen::Isometry3d::Identity()};
     Eigen::Vector3d velocity{Eigen::Vector3d::Zero()};
     Points points;

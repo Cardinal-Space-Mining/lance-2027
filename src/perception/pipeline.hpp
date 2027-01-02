@@ -57,6 +57,8 @@ public:
     void addScan(const lidar::Scan& scan);
 
     const PoseEstimate& pose() const { return this->estimate; }
+    /* The LiDAR is covered, or sees nothing but a wall. */
+    bool isBlind() const { return this->odometry.isBlind(); }
     const SparseMap& map() const { return this->sparse_map; }
     /* New with every fifth scan. */
     const TerrainGrid& terrain() const { return this->ground.grid(); }

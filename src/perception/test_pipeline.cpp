@@ -340,6 +340,46 @@ TEST(Odometry, RefusesAThirdOfATurn)
     EXPECT_FALSE(odometry.addScan(scan));
 }
 
+// Covered by something, or close to a wall with nothing else in sight: before it
+// knew, it claimed to be in places up to 0.8 m off.
+TEST(Odometry, RefusesWhatFitsEverywhere)
+{
+    Odometry odometry{LANCE2, {}};
+    const Pose2 pose{1.5, 2.1, 0.};
+    ASSERT_TRUE(look(odometry, pose, 1'000'000'000));
+
+    const auto lookThrough = [&](auto&& change)
+    {
+        static int64_t stamp_ns = 1'000'000'000;
+        stamp_ns += 50'000'000;
+        lidar::Scan scan =
+            lidar::makeBenchScan(LANCE2, ALL_ARENAS[0], pose, stamp_ns);
+
+        for (size_t beam = 0; beam < lidar::NUM_BEAMS; beam++)
+        {
+            change(scan, beam);
+        }
+
+        return odometry.addScan(scan);
+    };
+    const Eigen::Isometry3f base_from_lidar =
+        LANCE2.lidar_mount().cast<float>();
+
+    EXPECT_FALSE(lookThrough(
+        [&](lidar::Scan& scan, size_t beam)
+        {
+            const bool is_floor =
+                (base_from_lidar * lidar::pointOf(scan, beam)).z() < 0.02f;
+            scan.range_mm[beam] = is_floor ? scan.range_mm[beam] : 0;
+        }));
+    EXPECT_TRUE(odometry.isBlind());
+    EXPECT_FALSE(lookThrough([](lidar::Scan& scan, size_t beam)
+                             { scan.range_mm[beam] = 200 + beam % 7; }));
+    EXPECT_TRUE(odometry.isBlind());
+    EXPECT_TRUE(lookThrough([](lidar::Scan&, size_t) {}));
+    EXPECT_FALSE(odometry.isBlind());
+}
+
 // Guidebook 16.3.2: the arena's walls stand where the boards do, and may not help.
 TEST(Alignment, FindsTheArenaByTheBoardsAndNotByTheWalls)
 {

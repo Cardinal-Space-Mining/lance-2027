@@ -41,7 +41,7 @@ static std::vector<Isometry3d> posesAround(
 /* Every n-th point, for a first look. */
 static Surfaces sampleOf(const Surfaces& scan)
 {
-    constexpr size_t NUM_POINTS = 100;
+    constexpr size_t NUM_POINTS = 300;
     const size_t step = std::max<size_t>(1, scan.points.size() / NUM_POINTS);
     Surfaces sample;
 
@@ -67,7 +67,7 @@ Registration searchPose(
     constexpr MatchLimits ROUGHLY{
         .max_distance_m = 0.5,
         .robust_distance_m = 0.1};
-    constexpr size_t NUM_CLOSER_LOOKS = 5;
+    constexpr size_t NUM_CLOSER_LOOKS = 15;
 
     struct Candidate
     {

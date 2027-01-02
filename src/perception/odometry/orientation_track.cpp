@@ -13,6 +13,13 @@ void OrientationTrack::add(
     const Eigen::Quaterniond& world_from_base)
 {
     constexpr int64_t LENGTH_NS = 1'000'000'000;
+    constexpr int64_t SILENCE_NS = 1'000'000'000;
+
+    if (this->samples.empty() ||
+        stamp_ns - this->samples.back().stamp_ns > SILENCE_NS)
+    {
+        this->unbroken_since_ns = stamp_ns;
+    }
 
     while (!this->samples.empty() && this->samples.back().stamp_ns >= stamp_ns)
     {
@@ -50,6 +57,11 @@ std::optional<Eigen::Quaterniond> OrientationTrack::at(int64_t stamp_ns) const
     const double share = static_cast<double>(stamp_ns - from.stamp_ns) /
                          static_cast<double>(after->stamp_ns - from.stamp_ns);
     return from.world_from_base.slerp(share, after->world_from_base);
+}
+
+bool OrientationTrack::isUnbrokenSince(int64_t stamp_ns) const
+{
+    return !this->samples.empty() && this->unbroken_since_ns <= stamp_ns;
 }
 
 }  // namespace lance::perception

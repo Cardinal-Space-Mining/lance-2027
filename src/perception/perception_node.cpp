@@ -96,6 +96,12 @@ protected:
         {
             this->setStatus(Health::Error, "no LiDAR scans");
         }
+        else if (this->pipeline->isBlind())
+        {
+            this->setStatus(
+                Health::Error,
+                "the LiDAR is covered, or sees nothing but a wall");
+        }
         else if (!this->pipeline->pose().is_tracking)
         {
             this->setStatus(Health::Error, "lost its place: no scan fits");
