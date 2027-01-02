@@ -81,6 +81,7 @@ const RobotModel LANCE2{
              .stroke_m = 0.1513},
     .hopper_belt{.gearing = 64., .num_teeth = 1, .pitch_m = 0.028 * TWO_PI},
     .hopper_capacity_l = 45., // 70 to the brim
+    .hopper_length_m = 0.8,
 
     .lidar_mount = [] { return hangingLidar(0.5156, 0.5691, 0.349066); },
     // perception.json's exclusion zone
@@ -179,6 +180,7 @@ const RobotModel LANCE3{
              .stroke_m = 0.1513},
     .hopper_belt{.gearing = 64., .num_teeth = 1, .pitch_m = 0.028 * TWO_PI},
     .hopper_capacity_l = 45.,
+    .hopper_length_m = 0.8,
 
     .lidar_mount = []
     { return hangingLidar(0.6211, 0.5486, 0.349066); }, // CAD

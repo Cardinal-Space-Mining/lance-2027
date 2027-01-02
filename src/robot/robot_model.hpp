@@ -123,6 +123,7 @@ struct RobotModel
     HopperLift hopper_lift;  // also how deep it digs
     Drive hopper_belt;
     double hopper_capacity_l{0.};
+    double hopper_length_m{0.};  // from where the scoops drop it to the edge
 
     // --- LiDAR on the chassis ---
     Eigen::Isometry3d (*lidar_mount)(){nullptr};

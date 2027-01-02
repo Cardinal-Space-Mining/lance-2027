@@ -140,6 +140,7 @@ lance_library(autonomy
     USES lance_perception)
 lance_library(control
     SOURCES control/modes.cpp control/motor_mapping.cpp control/stall.cpp
+            control/hopper_load.cpp
     USES lance_robot)
 lance_library(motors
     SOURCES motors/bench_motors.cpp ${PHOENIX_SOURCE}
