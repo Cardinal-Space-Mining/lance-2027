@@ -100,7 +100,8 @@ lance_library(robot
     SOURCES robot/robot_model.cpp robot/arena.cpp
     USES lance_common)
 lance_library(lidar
-    SOURCES lidar/scan.cpp lidar/bench_scan.cpp
+    SOURCES lidar/scan.cpp lidar/bench_scan.cpp lidar/dust.cpp
+        lidar/ghost_filter.cpp
     USES lance_robot)
 lance_library(sick
     SOURCES

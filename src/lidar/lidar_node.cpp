@@ -3,12 +3,15 @@
 // Publishes /lidar/scan (20 Hz) and /lidar/imu (100 Hz).
 
 #include <memory>
+#include <optional>
 
 #include "common/log.hpp"
 #include "common/profile.hpp"
 #include "common/ros/convert.hpp"
 #include "common/ros/node_base.hpp"
 #include "lidar/bench_scan.hpp"
+#include "lidar/dust.hpp"
+#include "lidar/ghost_filter.hpp"
 #include "lidar/sick/driver.hpp"
 
 
@@ -19,6 +22,8 @@ struct LidarParams
 {
     std::string source{"sensor"};
     std::string address{"10.11.11.3"};
+    std::string ghost_weights;
+    lidar::DustParams dust;
 
     void describe(ParamSet& set)
     {
@@ -27,6 +32,11 @@ struct LidarParams
             this->source,
             "'sensor', or 'bench' for an invented flat arena");
         set.add("address", this->address, "The sensor's network address");
+        set.add(
+            "ghost_weights",
+            this->ghost_weights,
+            "File of the ghost filter. Empty: ghosts aren't marked");
+        set.addGroup("dust", this->dust);
     }
 };
 
@@ -58,10 +68,10 @@ public:
         }
         else
         {
+            this->loadGhostFilter();
             this->driver = std::make_unique<lidar::sick::Driver>(
                 this->params.address,
-                [this](const lidar::Scan& scan)
-                { this->scan_pub->publish(toMsg(scan)); },
+                [this](const lidar::Scan& scan) { this->publishScan(scan); },
                 [this](const lidar::ImuSample& sample)
                 { this->imu_pub->publish(toMsg(sample)); },
                 lidar::sick::Driver::Ports{});
@@ -117,6 +127,41 @@ protected:
         }
     }
 
+    /* The robot runs without it, only with a few false returns. */
+    void loadGhostFilter()
+    {
+        if (this->params.ghost_weights.empty())
+        {
+            return;
+        }
+
+        try
+        {
+            this->ghost_filter.emplace(this->params.ghost_weights);
+        }
+        catch (const std::exception& error)
+        {
+            LOG_WARN(
+                "lidar",
+                "ghosts aren't marked: {}. `pixi run data get robot` fetches "
+                "the weights",
+                error.what());
+        }
+    }
+
+    /* On the driver's thread. */
+    void publishScan(lidar::Scan scan)
+    {
+        if (this->ghost_filter)
+        {
+            PROFILE_SCOPE("lidar/ghosts");
+            this->ghost_filter->mark(scan);
+        }
+
+        lidar::markDust(scan, this->params.dust);
+        this->scan_pub->publish(toMsg(scan));
+    }
+
     void watchSensor()
     {
         using Phase = lidar::sick::Driver::Phase;
@@ -153,6 +198,7 @@ protected:
     rclcpp::Subscription<MotorStatesMsg>::SharedPtr motors_sub;
     rclcpp::TimerBase::SharedPtr timer;
 
+    std::optional<lidar::GhostFilter> ghost_filter;
     lidar::sick::TurnAssembler::Counts reported_counts;
     std::unique_ptr<lidar::sick::Driver> driver;  // last: it uses the others
 };
