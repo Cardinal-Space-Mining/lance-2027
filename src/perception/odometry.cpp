@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bitset>
 #include <cmath>
 #include <limits>
 #include <numeric>
@@ -65,6 +66,20 @@ void OdometryParams::describe(ParamSet& set)
 }
 
 
+/* Lost telegrams leave gaps in the turn. */
+static size_t numColumnsSeen(const lidar::Scan& scan)
+{
+    std::bitset<lidar::NUM_COLUMNS> seen;
+    for (size_t beam = 0; beam < lidar::NUM_BEAMS; beam++)
+    {
+        seen[beam % lidar::NUM_COLUMNS] =
+            seen[beam % lidar::NUM_COLUMNS] || scan.range_mm[beam] > 0;
+    }
+
+    return seen.count();
+}
+
+
 Odometry::Target::Target(Points points) :
     surfaces{.points = std::move(points)},
     tree{this->surfaces.points}
@@ -98,16 +113,23 @@ bool Odometry::addScan(const lidar::Scan& scan)
 {
     PROFILE_SCOPE("perception/odometry");
 
+    // Less of a turn holds the robot in some directions only
+    constexpr size_t LEAST_COLUMNS = lidar::NUM_COLUMNS / 2;
     constexpr size_t LEAST_POINTS = 500;
 
-    Points points = this->pointsAtStamp(scan);
-    if (points.size() < LEAST_POINTS || scan.stamp_ns <= this->stamp_ns)
+    if (scan.stamp_ns <= this->stamp_ns || numColumnsSeen(scan) < LEAST_COLUMNS)
     {
         return false;
     }
 
-    auto seen = std::make_unique<Target>(
-        thinOut(points, static_cast<float>(this->params.scan_cell_m)));
+    Points points = this->pointsAtStamp(scan);
+    if (points.size() < LEAST_POINTS)
+    {
+        return false;
+    }
+
+    const Target seen{
+        thinOut(points, static_cast<float>(this->params.scan_cell_m))};
 
     if (this->stamp_ns == 0)
     {
@@ -116,18 +138,17 @@ bool Odometry::addScan(const lidar::Scan& scan)
     else if (!this->keyframes.empty())
     {
         this->moveTo(
-            this->findPose(seen->surfaces, scan.stamp_ns),
+            this->findPose(seen.surfaces, scan.stamp_ns),
             scan.stamp_ns);
     }
 
     if (this->isNewView())
     {
-        this->addKeyframe(seen->surfaces);
+        this->addKeyframe(seen.surfaces);
     }
 
     this->stamp_ns = scan.stamp_ns;
     this->points = std::move(points);
-    this->last_scan = std::move(seen);
     return true;
 }
 
@@ -196,27 +217,19 @@ Isometry3d Odometry::levelPose(int64_t stamp_ns) const
     return pose;
 }
 
-/* First where it is beside the last scan, and from there its place on the map. */
 Isometry3d Odometry::findPose(const Surfaces& seen, int64_t stamp_ns)
 {
-    constexpr MatchLimits BESIDE_LAST_SCAN{.max_distance_m = 0.35};
-
-    Isometry3d turn = Isometry3d::Identity();
+    const double step_s = static_cast<double>(stamp_ns - this->stamp_ns) * 1e-9;
     const auto before = this->orientations.at(this->stamp_ns);
     const auto now = this->orientations.at(stamp_ns);
+    Isometry3d guess = this->pose;
+    guess.translate(this->velocity * step_s);
+
     if (before && now)
     {
-        turn.rotate(before->conjugate() * *now);
+        guess.rotate(before->conjugate() * *now);
     }
 
-    const Isometry3d step = registerScan(
-                                seen,
-                                this->last_scan->surfaces,
-                                this->last_scan->tree,
-                                turn,
-                                BESIDE_LAST_SCAN)
-                                .map_from_scan;
-    const Isometry3d guess = this->pose * step;
     this->chooseMap(guess.translation());
 
     const MatchLimits limits{

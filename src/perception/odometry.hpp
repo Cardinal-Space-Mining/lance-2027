@@ -93,7 +93,6 @@ protected:
     Eigen::Isometry3d pose{Eigen::Isometry3d::Identity()};
     Eigen::Vector3d velocity{Eigen::Vector3d::Zero()};
     Points points;
-    std::unique_ptr<Target> last_scan;
 
     // --- The map ---
     std::vector<Keyframe> keyframes;

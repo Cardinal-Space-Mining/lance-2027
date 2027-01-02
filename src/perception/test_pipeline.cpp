@@ -66,6 +66,7 @@ TEST(Odometry, FollowsTheRobot)
         odometry.addImu({.stamp_ns = stamp_ns, .orientation = orientation});
         odometry.addImu(
             {.stamp_ns = stamp_ns + 49'000'000, .orientation = orientation});
+
         ASSERT_TRUE(odometry.addScan(
             lidar::makeBenchScan(LANCE2, ALL_ARENAS[0], pose, stamp_ns)));
 
@@ -76,6 +77,25 @@ TEST(Odometry, FollowsTheRobot)
 
         pose = compose(pose, {0.02, 0., 0.03});
     }
+}
+
+// A lost telegram left a third of a turn now and then at KSC. Using those threw
+// the odometry off by metres.
+TEST(Odometry, RefusesAThirdOfATurn)
+{
+    Odometry odometry{LANCE2, {}};
+    lidar::Scan scan =
+        lidar::makeBenchScan(LANCE2, ALL_ARENAS[0], {1.5, 2.1, 0.}, 1);
+
+    for (size_t beam = 0; beam < lidar::NUM_BEAMS; beam++)
+    {
+        if (beam % lidar::NUM_COLUMNS < lidar::NUM_COLUMNS * 2 / 3)
+        {
+            scan.range_mm[beam] = 0;
+        }
+    }
+
+    EXPECT_FALSE(odometry.addScan(scan));
 }
 
 }  // namespace lance::perception
