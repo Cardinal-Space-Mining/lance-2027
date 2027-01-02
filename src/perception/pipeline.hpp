@@ -14,6 +14,7 @@
 #include "common/params.hpp"
 #include "lidar/imu_sample.hpp"
 #include "lidar/scan.hpp"
+#include "perception/alignment/alignment.hpp"
 #include "perception/odometry/odometry.hpp"
 #include "perception/terrain.hpp"
 #include "robot/robot_model.hpp"
@@ -25,6 +26,7 @@ namespace lance::perception
 struct PerceptionParams
 {
     OdometryParams odometry;
+    AlignmentParams alignment;
     double map_range_m{4.};
     double grid_resolution_m{0.05};
     double grid_size_m{12.};
@@ -59,10 +61,14 @@ public:
     const TerrainGrid& terrain() const { return this->grid; }
 
     void resetMap();
+    /* Also the alignment: how far the robot went in the meantime nobody knows. */
     void resetOdometry();
+    /* Looks for the boards again. */
+    void resetAlignment();
 
 protected:
     void startOverIfLost(int64_t stamp_ns);
+    void align(const lidar::Scan& scan);
     void insertIntoMap();
     void updateCosts();
 
@@ -71,6 +77,7 @@ protected:
 
     Odometry odometry;
     std::optional<int64_t> lost_since_ns;
+    Alignment alignment;
     PoseEstimate estimate;
     TerrainGrid grid;
 };
