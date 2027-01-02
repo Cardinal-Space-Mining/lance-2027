@@ -15,4 +15,6 @@ All of it is real and tested, but hasn't driven a robot.
 
 - How much is in the hopper (lance-2026 `collection_state`): `hopper_load_kg` is 0 until then.
 - Motor temperatures in the decision: slow down before a motor cuts out. Hands-free runs kept 58 % of their soil with the real cut-out on.
+- The LiDAR's word on how deep the ladder is, as a backup for the lift's potentiometer and to notice when that has slipped: right to 1 or 2 cm, from which beams the ladder hides (csm-dev
+  `notebook/2026-12-trencher-depth`).
 - The last look before a collision, in autonomy only: the robot's outline against the newest terrain grid (lance-2026's plan, 7.3).

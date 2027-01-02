@@ -98,7 +98,7 @@ lance_library(common
     SOURCES common/log.cpp common/params.cpp common/profile.cpp
     USES Eigen3::Eigen yaml-cpp::yaml-cpp)
 lance_library(robot
-    SOURCES robot/robot_model.cpp robot/arena.cpp
+    SOURCES robot/robot_model.cpp robot/hopper_lift.cpp robot/arena.cpp
     USES lance_common)
 lance_library(lidar
     SOURCES lidar/scan.cpp lidar/bench_scan.cpp lidar/dust.cpp

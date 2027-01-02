@@ -79,12 +79,11 @@ struct MotorCommand
 
 using MotorCommands = std::array<MotorCommand, NUM_MOTORS>;
 
-/* The actuator reports 0 (lowest) to 1 (highest). */
+/* 0 is level, and down is negative. */
 inline double hopperAngle(const RobotModel& robot, const MotorStates& states)
 {
-    return robot.hopper_lowest_rad +
-           states.motors[HOPPER_ACTUATOR].position_turns *
-               (robot.hopper_highest_rad - robot.hopper_lowest_rad);
+    return robot.hopper_lift.angleAt(
+        states.motors[HOPPER_ACTUATOR].position_turns);
 }
 
 }  // namespace lance
