@@ -45,22 +45,25 @@ enum class Controller
     TalonFxs  // in a box of its own, here with a brushed motor
 };
 
-/* What all motors of a kind have in common, as their controllers are set up. */
+/* What all motors of a kind have in common. */
 struct MotorType
 {
     Controller controller{Controller::TalonFx};
+    double max_v{0.};
+    /* Of a potentiometer at the upper end of an actuator's way, which then counts
+     * as one turn. 0: there is none, and the controller counts turns. */
+    double max_sensor_v{0.};
+};
 
-    // --- Speed control ---
+/* How a controller keeps its motor's speed. Each motor has its own: even the two
+ * tracks can need different ones, by what they move. */
+struct SpeedControl
+{
     double p_v_per_rps{0.};
     double i_v_per_turn{0.};
     double d_v_per_rpss{0.};
     double feedforward_v_per_rps{0.};
     double deadband_share{0.};  // of full output: less than this is off
-
-    double max_v{0.};
-    /* Of a potentiometer at the upper end of an actuator's way, which then counts
-     * as one turn. 0: there is none, and the controller counts turns. */
-    double max_sensor_v{0.};
 };
 
 struct MotorSetup
@@ -70,6 +73,7 @@ struct MotorSetup
     bool is_inverted{false};
     double stator_limit_a{0.};
     double max_rps{0.};
+    SpeedControl speed;
 };
 
 /* A chain or belt that a sprocket drives. One turn moves it by
