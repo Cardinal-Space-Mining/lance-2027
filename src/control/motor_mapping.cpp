@@ -60,8 +60,8 @@ MotorCommands MotorMapping::map(
         command.hopper_belt_speed_mps,
         -this->robot.maxHopperBeltSpeedMps(),
         this->robot.maxHopperBeltSpeedMps());
-    const double hopper_travel_rad =
-        this->robot.hopper_highest_rad - this->robot.hopper_lowest_rad;
+    const double lift_per_rad = this->robot.hopper_lift.positionPerRad(
+        states.motors[HOPPER_ACTUATOR].position_turns);
 
     MotorCommands motors;
     motors[TRACK_LEFT] = {
@@ -78,7 +78,7 @@ MotorCommands MotorMapping::map(
         belt_mps / this->robot.hopper_belt.metresPerMotorTurn()};
     motors[HOPPER_ACTUATOR] = {
         MotorMode::Velocity,
-        this->hopperRate(command, states) / hopper_travel_rad};
+        this->hopperRate(command, states) * lift_per_rad};
     return motors;
 }
 
@@ -99,7 +99,7 @@ double MotorMapping::hopperRate(
     const RobotCommand& command,
     const MotorStates& states) const
 {
-    const double angle_rad = hopperAngle(this->robot, states);
+    const double position = states.motors[HOPPER_ACTUATOR].position_turns;
     double rate_radps = 0.;
 
     if (command.hopper_mode == HopperMode::Rate)
@@ -108,8 +108,8 @@ double MotorMapping::hopperRate(
     }
     else if (command.hopper_mode == HopperMode::Angle)
     {
-        rate_radps =
-            (command.hopper_value - angle_rad) * this->params.hopper_gain_per_s;
+        rate_radps = (command.hopper_value - hopperAngle(this->robot, states)) *
+                     this->params.hopper_gain_per_s;
     }
 
     rate_radps = std::clamp(
@@ -118,9 +118,8 @@ double MotorMapping::hopperRate(
         this->params.max_hopper_rate_radps);
 
     // Not against the ends
-    const bool is_at_bottom = angle_rad <= this->robot.hopper_lowest_rad;
-    const bool is_at_top = angle_rad >= this->robot.hopper_highest_rad;
-    if ((is_at_bottom && rate_radps < 0.) || (is_at_top && rate_radps > 0.))
+    if ((position <= 0. && rate_radps < 0.) ||
+        (position >= 1. && rate_radps > 0.))
     {
         return 0.;
     }

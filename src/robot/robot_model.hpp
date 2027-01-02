@@ -17,6 +17,7 @@
 #include <string_view>
 
 #include "common/geometry.hpp"
+#include "robot/hopper_lift.hpp"
 
 
 namespace lance
@@ -88,17 +89,14 @@ struct RobotModel
     // --- Digging ---
     Drive trencher;
     double trencher_width_m{0.};
-    double scoop_volume_l{0.};
     int num_scoops{0};
+    double scoop_load_l{0.};  // what one brings up, a third of what fits in it
     double scoop_chain_length_m{0.};
-    double max_dig_depth_m{0.};
 
     // --- Hopper ---
+    HopperLift hopper_lift;  // also how deep it digs
     Drive hopper_belt;
-    Eigen::Vector3d (*hopper_hinge_m)(){nullptr};
-    double hopper_lowest_rad{0.};   // digging
-    double hopper_highest_rad{0.};  // unloading
-    double hopper_capacity_kg{0.};
+    double hopper_capacity_l{0.};
 
     // --- LiDAR on the chassis ---
     Eigen::Isometry3d (*lidar_mount)(){nullptr};

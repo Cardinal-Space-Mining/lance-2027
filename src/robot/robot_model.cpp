@@ -34,7 +34,8 @@ Eigen::AlignedBox3d box(
 
 // --- LANCE-2 -----------------------------------------------------------------
 // Values from lance-2026's dynamics.hpp, geometry.hpp, tf.json and
-// phoenix_driver.json. The outline is the one of Brandon's planner.
+// phoenix_driver.json, compared with what LunaSIM and csm-dev's notebooks
+// measured since. docs/robots.md says how sure they are.
 
 const RobotModel LANCE2{
     .name = "lance2",
@@ -45,19 +46,27 @@ const RobotModel LANCE2{
     .tracks{.gearing = 64., .num_teeth = 18, .pitch_m = 0.0127},
     .track_separation_m = 0.632,
 
-    // 48.26 mm effective radius in the CAD
+    // A belt on a cage of 1.9 inch radius. 48 places for scoops, 4 left empty to
+    // fit the size box. 106 mL fit in one
     .trencher{.gearing = 64., .num_teeth = 1, .pitch_m = 0.04826 * TWO_PI},
     .trencher_width_m = 0.260,
-    .scoop_volume_l = 0.106,
     .num_scoops = 44,
+    .scoop_load_l = 0.031,
     .scoop_chain_length_m = 1.5748,
-    .max_dig_depth_m = 0.1108,
 
+    // Pins and ladder from the CAD. The robot has other actuators than the CAD,
+    // so their lengths come from our tape at six heights: they meet it to 3.6 mm,
+    // and the stroke comes out as 6 inches by itself
+    .hopper_lift{
+             .hinge{-0.4572, 0.3488},
+             .frame_pin{0.4622, -0.0768},
+             .hopper_pin{0.367, 0.229},
+             .lower_wheel{0.975, -0.074},
+             .scoop_reach_m = 0.0953,
+             .shortest_m = 0.1944,
+             .stroke_m = 0.1513},
     .hopper_belt{.gearing = 64., .num_teeth = 1, .pitch_m = 0.028 * TWO_PI},
-    .hopper_hinge_m = [] { return Eigen::Vector3d{-0.4572, 0., 0.3488}; },
-    .hopper_lowest_rad = -0.175,
-    .hopper_highest_rad = 0.175,
-    .hopper_capacity_kg = 50.,
+    .hopper_capacity_l = 45., // 70 to the brim
 
     .lidar_mount = [] { return hangingLidar(0.5156, 0.5691, 0.349066); },
     // perception.json's exclusion zone
@@ -112,17 +121,22 @@ const RobotModel LANCE3{
 
     .trencher{.gearing = 64., .num_teeth = 1, .pitch_m = 0.04826 * TWO_PI},
     .trencher_width_m = 0.260,
-    .scoop_volume_l = 0.106,
     .num_scoops = 48, // CAD
+    .scoop_load_l = 0.031,
     .scoop_chain_length_m = 1.5748,
-    .max_dig_depth_m = 0.1108,
 
+    // LANCE-2's lift on its own hinge, with a reach that digs as deep: the CAD has
+    // the pins, but not which actuator goes between them
+    .hopper_lift{
+             .hinge{-0.4137, 0.3839},
+             .frame_pin{0.4622, -0.0768},
+             .hopper_pin{0.367, 0.229},
+             .lower_wheel{0.975, -0.074},
+             .scoop_reach_m = 0.1304,
+             .shortest_m = 0.1944,
+             .stroke_m = 0.1513},
     .hopper_belt{.gearing = 64., .num_teeth = 1, .pitch_m = 0.028 * TWO_PI},
-    .hopper_hinge_m = []
-    { return Eigen::Vector3d{-0.4137, 0., 0.3839}; }, // CAD
-    .hopper_lowest_rad = -0.175,
-    .hopper_highest_rad = 0.175,
-    .hopper_capacity_kg = 50.,
+    .hopper_capacity_l = 45.,
 
     .lidar_mount = []
     { return hangingLidar(0.6211, 0.5486, 0.349066); }, // CAD

@@ -37,15 +37,15 @@ void describeRobots()
     for (const RobotModel* robot : ALL_ROBOTS)
     {
         const Eigen::Isometry3d lidar = robot->lidar_mount();
-        const Eigen::Vector3d hinge = robot->hopper_hinge_m();
+        const HopperLift& lift = robot->hopper_lift;
         std::cout << std::format(
             "  \"{}\": {{\"is_draft\": {}, \"empty_mass_kg\": {},\n"
             "    \"track_separation_m\": {}, \"track_m_per_motor_turn\": "
             "{:.8g},\n"
             "    \"max_track_speed_mps\": {:.4g}, \"max_turn_rate_radps\": "
             "{:.4g},\n"
-            "    \"hopper_hinge_m\": [{}, {}, {}], \"hopper_range_rad\": [{}, "
-            "{}],\n"
+            "    \"hopper_hinge_m\": [{}, 0, {}], \"hopper_range_rad\": "
+            "[{:.4g}, {:.4g}],\n"
             "    \"lidar_position_m\": [{}, {}, {}],\n    \"outline_m\": [",
             robot->name,
             robot->is_draft,
@@ -54,11 +54,10 @@ void describeRobots()
             robot->tracks.metresPerMotorTurn(),
             robot->maxTrackSpeedMps(),
             robot->maxTurnRateRadps(),
-            hinge.x(),
-            hinge.y(),
-            hinge.z(),
-            robot->hopper_lowest_rad,
-            robot->hopper_highest_rad,
+            lift.hinge.x_m,
+            lift.hinge.z_m,
+            lift.lowestRad(),
+            lift.highestRad(),
             lidar.translation().x(),
             lidar.translation().y(),
             lidar.translation().z());

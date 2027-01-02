@@ -1,5 +1,7 @@
 // Cardinal Space Mining Club, LANCE 2027. MIT license.
 
+#include <array>
+
 #include <gtest/gtest.h>
 
 #include "robot/arena.hpp"
@@ -22,6 +24,33 @@ TEST(RobotModel, TracksMoveAsFarAsAtKsc)
 TEST(RobotModel, Lance3ReachesItsSpeed)
 {
     EXPECT_NEAR(LANCE3.maxTrackSpeedMps(), 0.45, 0.005);
+}
+
+// The lift's position, and the tape from the floor to the lowest scoop, read in
+// May 2026 (csm-dev notebook/2026-12-trencher-depth). The plates of the tracks
+// stood at 253.7 mm.
+TEST(RobotModel, TheScoopsAreAsDeepAsTheTapeSaid)
+{
+    const HopperLift& lift = LANCE2.hopper_lift;
+    const std::array<std::array<double, 2>, 6> READINGS{
+        {{0.960, 476.3},
+         {0.709, 393.7},
+         {0.316, 254.0},
+         {0.200, 219.1},
+         {0.076, 177.8},
+         {0.002, 152.4}}
+    };
+
+    for (const auto& [position, tape_mm] : READINGS)
+    {
+        const double angle_rad = lift.angleAt(position);
+        EXPECT_NEAR(lift.digDepthM(angle_rad) * 1e3, 253.7 - tape_mm, 4.);
+        EXPECT_NEAR(lift.positionAt(angle_rad), position, 1e-9);
+        EXPECT_NEAR(
+            lift.positionAt(angle_rad + 1e-4) - position,
+            lift.positionPerRad(position) * 1e-4,
+            1e-7);
+    }
 }
 
 TEST(RobotModel, TurningLeftDrivesTheRightTrack)
