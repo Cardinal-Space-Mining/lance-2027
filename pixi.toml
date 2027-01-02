@@ -60,6 +60,10 @@ nodejs = "*"
 # the processor.
 [target.linux-64.dependencies]
 cuda-nvrtc = "*"
+tk = { build = "xft*" }               # the other build has only the fonts of 1990
+
+[target.linux-aarch64.dependencies]
+tk = { build = "xft*" }
 
 # Only for training: `pixi run -e train ...`. Same lock file, same Python.
 [feature.train.dependencies]
