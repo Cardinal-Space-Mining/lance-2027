@@ -66,4 +66,13 @@ double HopperLift::digDepthM(double angle_rad) const
     return this->scoop_reach_m - wheel_height_m;
 }
 
+double HopperLift::angleForDepth(double depth_m) const
+{
+    const double wheel_height_m = this->scoop_reach_m - depth_m;
+    const double sine =
+        (wheel_height_m - this->hinge.z_m) / lengthOf(this->lower_wheel);
+    return std::asin(std::clamp(sine, -1., 1.)) -
+           directionOf(this->lower_wheel);
+}
+
 }  // namespace lance

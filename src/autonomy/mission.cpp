@@ -33,6 +33,12 @@ void MissionParams::describe(ParamSet& set)
     ADD_LIMIT(dump_limit_s, "emptying it");
     ADD_LIMIT(recover_limit_s, "one attempt to get free");
 #undef ADD_LIMIT
+    set.add(
+        "worth_going_kg",
+        this->worth_going_kg,
+        0.,
+        60.,
+        "With less than this after a strip it digs another one");
 }
 
 Mission::Mission(const MissionParams& params, TaskMaker make_task) :
@@ -107,7 +113,7 @@ Step Mission::step(const Situation& now)
     else
     {
         this->num_cycles += (ended == TaskKind::Dump);
-        this->begin(taskAfter(ended), now);
+        this->begin(this->taskAfter(ended, now), now);
     }
 
     return step;
@@ -150,16 +156,25 @@ TaskKind Mission::firstTaskFor(const Situation& now)
                : TaskKind::DriveToDump;
 }
 
-TaskKind Mission::taskAfter(TaskKind kind)
+TaskKind Mission::taskAfter(TaskKind kind, const Situation& now)
 {
+    constexpr int MAX_STRIPS = 3;
+
     switch (kind)
     {
         case TaskKind::DriveToDig:
             return TaskKind::Dig;
         case TaskKind::Dig:
-            return TaskKind::DriveToDump;
+            this->num_strips++;
+            return now.hopper_load_kg < this->params.worth_going_kg &&
+                           this->num_strips < MAX_STRIPS
+                       ? TaskKind::DriveToDig
+                       : TaskKind::DriveToDump;
         case TaskKind::DriveToDump:
             return TaskKind::Dump;
+        case TaskKind::Dump:
+            this->num_strips = 0;
+            return TaskKind::DriveToDig;
         default:
             return TaskKind::DriveToDig;
     }

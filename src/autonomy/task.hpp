@@ -41,6 +41,7 @@ struct Situation
     std::shared_ptr<const perception::TerrainGrid> terrain;
     MotorStates motors;
     double hopper_load_kg{0.};
+    bool is_trencher_stalled{false};
 };
 
 enum class Progress : uint8_t

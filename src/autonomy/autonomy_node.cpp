@@ -75,6 +75,7 @@ public:
             {
                 this->mode = msg.mode;
                 this->now_is.hopper_load_kg = msg.hopper_load_kg;
+                this->now_is.is_trencher_stalled = msg.is_trencher_stalled;
             });
         this->operator_sub = this->create_subscription<OperatorInputMsg>(
             topics::OPERATOR_INPUT,

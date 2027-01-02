@@ -137,6 +137,7 @@ lance_library(autonomy
         autonomy/planner/footprint.cpp
         autonomy/planner/ground.cpp autonomy/planner/moves.cpp
         autonomy/planner/planner.cpp autonomy/planner/search.cpp
+        autonomy/work/dig.cpp autonomy/work/dump.cpp autonomy/work/strips.cpp
     USES lance_perception)
 lance_library(control
     SOURCES control/modes.cpp control/motor_mapping.cpp control/stall.cpp

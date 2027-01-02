@@ -10,6 +10,8 @@
 #include "autonomy/localize.hpp"
 #include "autonomy/recover.hpp"
 #include "autonomy/task.hpp"
+#include "autonomy/work/dig.hpp"
+#include "autonomy/work/dump.hpp"
 
 
 namespace lance::autonomy
@@ -20,6 +22,8 @@ struct TaskParams
     LocalizeParams localize;
     RecoverParams recover;
     DriveParams drive;
+    DigParams dig;
+    DumpParams dump;
 
     void describe(ParamSet& set);
 };

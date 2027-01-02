@@ -46,6 +46,7 @@ public:
 
     /* Of the lowest scoop under the tracks' plates. Negative above the ground. */
     double digDepthM(double angle_rad) const;
+    double angleForDepth(double depth_m) const;
 
     double lowestRad() const { return this->angleAt(0.); }
     double highestRad() const { return this->angleAt(1.); }

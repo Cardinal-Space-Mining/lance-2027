@@ -26,6 +26,7 @@ struct MissionParams
     double dig_limit_s{170.};
     double dump_limit_s{50.};
     double recover_limit_s{20.};
+    double worth_going_kg{25.};
 
     void describe(ParamSet& set);
 };
@@ -55,7 +56,7 @@ public:
 
 protected:
     static TaskKind firstTaskFor(const Situation& now);
-    static TaskKind taskAfter(TaskKind kind);
+    TaskKind taskAfter(TaskKind kind, const Situation& now);
     double limitOf(TaskKind kind) const;
     void begin(TaskKind kind, const Situation& now);
 
@@ -69,6 +70,7 @@ protected:
     double task_began_s{0.};
     int num_cycles{0};
     int num_recoveries{0};
+    int num_strips{0};  // for the load on board
 };
 
 }  // namespace lance::autonomy
