@@ -1,5 +1,7 @@
 // Cardinal Space Mining Club, LANCE 2027. MIT license.
 
+#include <chrono>
+
 #include <gtest/gtest.h>
 
 #include "lidar/bench_scan.hpp"
@@ -233,6 +235,45 @@ TEST(SparseMap, ForgetsWhoLeft)
     look(empty_arena);
     EXPECT_EQ(numPointsNear(map, person_x_m, person_y_m), 0);
     EXPECT_GE(map.numPoints(), num_before * 99 / 100);
+}
+
+/* How long a scan looks for what is near and for what is outside of the limits,
+ * with ground so far around the robot. */
+double searchTimeUs(float reach_m)
+{
+    constexpr float APART_M = 0.16f;  // a block for each
+    VoxelGrid ground{0.02f};
+
+    for (float x_m = -reach_m; x_m < reach_m; x_m += APART_M)
+    {
+        for (float y_m = -reach_m; y_m < reach_m; y_m += APART_M)
+        {
+            ground.add({x_m, y_m, 0.f});
+        }
+    }
+
+    const Eigen::Vector3f near{4.f, 4.f, 4.f};
+    const Eigen::Vector3f limits{100.f, 100.f, 1.f};
+    double fastest_us = 1e9;
+
+    for (int i = 0; i < 50; i++)
+    {
+        const auto began = std::chrono::steady_clock::now();
+        EXPECT_GT(ground.blocksIn({-near, near}).size(), 2000);
+        EXPECT_EQ(ground.blocksAcross({-limits, limits}).size(), 0);
+        const std::chrono::duration<double, std::micro> took =
+            std::chrono::steady_clock::now() - began;
+        fastest_us = std::min(fastest_us, took.count());
+    }
+
+    return fastest_us;
+}
+
+// It slowed down in 2026, and again when it was ported: this was 20 times then, and
+// is 2 now.
+TEST(VoxelGrid, IsSearchedFastWhenItIsLarge)
+{
+    EXPECT_LT(searchTimeUs(30.f), 6. * searchTimeUs(6.f));
 }
 
 // The robot stands still while the bench looks around, so the IMU does too.

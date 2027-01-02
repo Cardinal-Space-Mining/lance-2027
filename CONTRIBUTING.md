@@ -43,7 +43,7 @@ merged before.
 | --- | --- |
 | A value somebody tunes | Nothing: `pixi run docs` updates the tables |
 | What perception, autonomy or the radio does | The table from `pixi run replay` in the pull request |
-| Ported code | How its output compares with the old one's on the same recording, **and its time: slower than before isn't ready.** Both built by the same compiler with the same flags, in turn on one core, best of five |
+| Ported code | How its output compares with the old one's on the same recording, **and its time: slower than before isn't ready.** Both built by the same compiler with the same flags, in turn on one core, best of five. On Linux **and** a Mac, and beyond the arena: a map 50 times as large, movement several times as fast |
 | A message | Both sides, in the same pull request. Never a recorded field's meaning |
 | A trained layer | Its card, and the score of old and new side by side |
 | A dimension of the robot | How it was measured |

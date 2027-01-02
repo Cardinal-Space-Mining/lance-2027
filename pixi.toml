@@ -34,6 +34,7 @@ eigen = "*"
 nanoflann = "*"                       # nearest points
 yaml-cpp = "*"
 zstd = "*"
+zlib-ng = "*"                         # checksums, by the processor's own instruction
 onnxruntime-cpp = "*"                 # runs the trained layers
 # The simulator (sim/), beside numpy
 scipy = "*"
