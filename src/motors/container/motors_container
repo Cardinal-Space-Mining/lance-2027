@@ -20,6 +20,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 ROOT="$(cd "$HERE/../../.." && pwd -P)"
 DATA="$HOME/.local/share/phoenix-container"  # shared with lance-2026
 export PATH="/usr/local/bin:$PATH"
+PYTHON="$ROOT/.pixi/envs/default/bin/python"  # the Mac's own has no yaml
 
 # The kernel is made from this release's own: with another one, build it anew
 VERSION="1.7.1"
@@ -117,7 +118,7 @@ status() {
     echo "kernel:     $(kernel)"
     echo "image:      $(hasImage && echo "$IMAGE" || echo missing)"
     echo "motor_node: $(ls "$ROOT/build-container/lance/motor_node" 2>/dev/null || echo missing)"
-    echo "CANables:   $(python3 "$HERE/canable_serve.py" --list | tr '\n' ' ')"
+    echo "CANables:   $("$PYTHON" "$HERE/canable_serve.py" --list | tr '\n' ' ')"
 }
 
 build() {
@@ -140,7 +141,7 @@ build() {
 keepServing() {
     trap 'kill "$server" 2>/dev/null; exit 0' TERM
     while true; do
-        python3 "$@" &
+        "$PYTHON" "$@" &
         server=$!
         wait "$server" || true
         sleep 2
@@ -168,7 +169,7 @@ run() {
         bridges="canable_C=$MAC_ADDRESS:$FAKE_PORT"
         keepServing "$HERE/fake_canable.py" "$MAC_ADDRESS" "$FAKE_PORT" 0 listen &
     else
-        bridges="$(python3 "$HERE/canable_serve.py" --bind "$MAC_ADDRESS" --bridges)"
+        bridges="$("$PYTHON" "$HERE/canable_serve.py" --bind "$MAC_ADDRESS" --bridges)"
         [[ -n "$bridges" ]] || echo "No CANable of ours is plugged in" >&2
         keepServing "$HERE/canable_serve.py" --bind "$MAC_ADDRESS" &
     fi
