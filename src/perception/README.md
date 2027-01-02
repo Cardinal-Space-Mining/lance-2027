@@ -11,6 +11,14 @@ From scans, IMU and motors to two answers: where the robot is ([`PoseEstimate`](
   reference made from the whole recordings (cardinal-perception: 15 and 13), in 4 ms a scan on one thread.
   **After a gap** in the LiDAR's data it looks around for its place, as far as the robot can have driven, and found it after all of 66 gaps of 1 to 6 s that we cut into the recordings. After more than 15 s, or
   if it finds nothing for 3 s, it starts over where it was last: `resets` goes up, the map is cleared.
+- **Alignment** ([alignment/](alignment/alignment.hpp)): the two reflective boards in the start corner tell where the arena is, `map_from_odom`. It gets nothing but the returns that the sensor marks as
+  reflectors. On both KSC matches the corner ends up within 3 mm and 0.05° of cardinal-perception's on the same input, and on 72 starts in LunaSIM the errors are the same. Until it is there: half a second of
+  seeing both boards, with the LiDAR 0.7 to 1.4 m from the corner. At most 0.15 ms a scan, and nothing once the robot has left.
+  - **Level is the odometry's,** so the IMU's: 0.7 and 0.6° off at KSC, in LunaSIM the same however crooked the boards are. **Heading and corner are as good as people put the boards up:** at KSC the walls lay 2 to
+    10 cm from where [`arena.cpp`](../robot/arena.hpp) has them, turned by 0.5 and 1.0°.
+  - **It is found once.** While the robot stands at the boards the last 5 s count, since people may still be moving them. Once it has driven 1 m it keeps what it found.
+  - **When the odometry starts over,** `is_aligned` goes off until the boards are seen again: how far the robot went, or which way a restarted LiDAR calls zero, nobody knows. Calling `/perception/reset` for the
+    odometry or the alignment does the same.
 - **The map** ([map/](map/sparse_map.hpp)): one point for every 2 cm of what the LiDAR saw within 4 m. Every scan adds what it hit and removes what its beams went through, so
   the ground changes as it is dug, and who walked by is forgotten. It is cardinal-perception's, without PCL, its octree and its threads.
   - [`SparseMap`](map/sparse_map.hpp) weighs the beams against every point, [`BeamIndex`](map/beam_index.hpp) finds those near a direction, [`VoxelGrid`](map/voxel_grid.hpp)
@@ -24,7 +32,6 @@ From scans, IMU and motors to two answers: where the robot is ([`PoseEstimate`](
 
 | Folder | What | From cardinal-perception | How |
 | --- | --- | --- | --- |
-| `alignment/` | The reflective boards at the start | `lf_detector`, `global_alignment`, `pose_average`, `trajectory_filter` | As it is. May only look at reflectors: guidebook 16.3.2 |
 | `terrain/` | Height, steps, slope, rocks, craters, own traces | `traversibility_gen`, and Brandon's map rules (`autonomy/perception.py`) | Written new, on the grid |
 | `rock_layer/` | Adds rocks that the rules miss | Brandon's network | After its [card](../../models/rock_layer/model.yaml) is complete |
 

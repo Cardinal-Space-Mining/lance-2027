@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -55,6 +56,8 @@ public:
     const Eigen::Vector3d& velocityMps() const { return this->velocity; }
     /* What the last scan saw, in the robot's frame at its stamp. */
     const Points& scanPoints() const { return this->points; }
+    /* The beam that each of them came back on. */
+    const std::vector<uint16_t>& scanBeams() const { return this->beams; }
 
 protected:
     /* A scan that the next ones are matched with. */
@@ -75,7 +78,10 @@ protected:
     };
 
 protected:
-    Points pointsAtStamp(const lidar::Scan& scan) const;
+    std::vector<uint16_t> usableBeams(const lidar::Scan& scan) const;
+    Points pointsAtStamp(
+        const lidar::Scan& scan,
+        const std::vector<uint16_t>& beams) const;
     Eigen::Isometry3d levelPose(int64_t stamp_ns) const;
     std::optional<Eigen::Isometry3d> findPose(
         const Surfaces& seen,
@@ -104,6 +110,7 @@ protected:
     Eigen::Isometry3d pose{Eigen::Isometry3d::Identity()};
     Eigen::Vector3d velocity{Eigen::Vector3d::Zero()};
     Points points;
+    std::vector<uint16_t> beams;
 
     // --- The map ---
     std::vector<Keyframe> keyframes;

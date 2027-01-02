@@ -82,6 +82,10 @@ protected:
         {
             this->pipeline->resetOdometry();
         }
+        if (is_all || request.part == Reset::Request::ALIGNMENT)
+        {
+            this->pipeline->resetAlignment();
+        }
 
         response.success = true;
         LOG_INFO("perception", "reset of part {}", request.part);

@@ -9,6 +9,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "common/geometry.hpp"
+#include "common/log.hpp"
 #include "common/profile.hpp"
 
 
@@ -18,6 +20,7 @@ namespace lance::perception
 void PerceptionParams::describe(ParamSet& set)
 {
     set.addGroup("odometry", this->odometry);
+    set.addGroup("alignment", this->alignment);
     set.addGroup("map", this->map);
     set.add(
         "grid_resolution_m",
@@ -46,6 +49,7 @@ void PerceptionParams::describe(ParamSet& set)
 Pipeline::Pipeline(const RobotModel& robot, const PerceptionParams& params) :
     params{params},
     odometry{robot, params.odometry},
+    alignment{params.alignment},
     sparse_map{robot, params.map}
 {
     this->clearGrid();
@@ -71,18 +75,9 @@ void Pipeline::addScan(const lidar::Scan& scan)
 
     this->lost_since_ns.reset();
     this->estimate.odom_from_base = this->odometry.odomFromBase();
-
-    {
-        PROFILE_SCOPE("perception/map");
-        this->sparse_map.addScan(
-            this->estimate.odom_from_base,
-            this->odometry.scanPoints());
-    }
-
-    PROFILE_SCOPE("perception/terrain");
-    this->clearGrid();
-    this->updateHeights();
-    this->updateCosts();
+    this->align(scan);
+    this->updateMap();
+    this->updateTerrain();
 }
 
 /* After a gap it finds its place with the first scan or not at all: then the
@@ -100,6 +95,63 @@ void Pipeline::startOverIfLost(int64_t stamp_ns)
     this->lost_since_ns.reset();
     this->resetMap();
     this->resetOdometry();
+}
+
+void Pipeline::align(const lidar::Scan& scan)
+{
+    PROFILE_SCOPE("perception/alignment");
+
+    const std::vector<uint16_t>& beams = this->odometry.scanBeams();
+    Points reflections;
+
+    for (size_t i = 0; i < beams.size(); i++)
+    {
+        const double range_m = scan.range_mm[beams[i]] * 1e-3;
+        if (scan.flags[beams[i]] & lidar::FLAG_REFLECTOR &&
+            range_m < this->params.alignment.max_range_m)
+        {
+            reflections.push_back(this->odometry.scanPoints()[i]);
+        }
+    }
+
+    this->alignment.addScan(reflections, this->estimate.odom_from_base);
+
+    const auto& found = this->alignment.mapFromOdom();
+    if (!found)
+    {
+        return;
+    }
+
+    if (!this->estimate.is_aligned)
+    {
+        const Pose2 place = toPose2(*found * this->estimate.odom_from_base);
+        LOG_INFO(
+            "perception",
+            "found the boards: {:.2f} and {:.2f} m from the corner",
+            place.x_m,
+            place.y_m);
+    }
+
+    this->estimate.map_from_odom = *found;
+    this->estimate.is_aligned = true;
+}
+
+void Pipeline::updateMap()
+{
+    PROFILE_SCOPE("perception/map");
+
+    this->sparse_map.addScan(
+        this->estimate.odom_from_base,
+        this->odometry.scanPoints());
+}
+
+void Pipeline::updateTerrain()
+{
+    PROFILE_SCOPE("perception/terrain");
+
+    this->clearGrid();
+    this->updateHeights();
+    this->updateCosts();
 }
 
 void Pipeline::clearGrid()
@@ -178,6 +230,13 @@ void Pipeline::resetOdometry()
 {
     this->odometry.startAgain();
     this->estimate.num_resets++;
+    this->resetAlignment();
+}
+
+void Pipeline::resetAlignment()
+{
+    this->alignment.startAgain();
+    this->estimate.is_aligned = false;
 }
 
 }  // namespace lance::perception

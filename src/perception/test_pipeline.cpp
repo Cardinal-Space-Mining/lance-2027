@@ -167,4 +167,79 @@ TEST(Odometry, RefusesAThirdOfATurn)
     EXPECT_FALSE(odometry.addScan(scan));
 }
 
+// Guidebook 16.3.2: the arena's walls stand where the boards do, and may not help.
+TEST(Alignment, FindsTheArenaByTheBoardsAndNotByTheWalls)
+{
+    const Pose2 pose{1.1, 1., -2.5};
+    Pipeline by_boards{LANCE2, {}};
+    Pipeline by_walls{LANCE2, {}};
+
+    for (int i = 1; i <= 15; i++)
+    {
+        lidar::Scan scan =
+            lidar::makeBenchScan(LANCE2, ALL_ARENAS[0], pose, i * 50'000'000);
+        by_boards.addScan(scan);
+        scan.flags.fill(0);
+        by_walls.addScan(scan);
+    }
+
+    const PoseEstimate& found = by_boards.pose();
+    ASSERT_TRUE(found.is_aligned);
+    const Pose2 place = toPose2(found.map_from_odom * found.odom_from_base);
+    EXPECT_NEAR(place.x_m, pose.x_m, 0.01);
+    EXPECT_NEAR(place.y_m, pose.y_m, 0.01);
+    EXPECT_NEAR(place.heading_rad, pose.heading_rad, 0.005);
+
+    EXPECT_FALSE(by_walls.pose().is_aligned);
+    by_boards.resetOdometry();
+    EXPECT_FALSE(by_boards.pose().is_aligned);
+}
+
+/* Two boards that lean back, with their corner at x_m, -1. */
+Points boardsAt(float x_m)
+{
+    constexpr float LEAN = 0.05f;
+    const Eigen::Vector3f corner{x_m, -1.f, 0.f};
+    Points points;
+
+    for (float along_m = 0.1f; along_m < 0.7f; along_m += 0.03f)
+    {
+        for (float up_m = 0.1f; up_m < 0.7f; up_m += 0.03f)
+        {
+            const float back_m = -LEAN * up_m;
+            points.push_back(corner + Eigen::Vector3f{back_m, along_m, up_m});
+            points.push_back(corner + Eigen::Vector3f{along_m, back_m, up_m});
+        }
+    }
+
+    return points;
+}
+
+// People set the boards up while the robot is switched on already. Later in the
+// match they show the corner worse than the odometry remembers it.
+TEST(Alignment, FollowsTheBoardsUntilTheRobotDrivesOff)
+{
+    Alignment alignment{{}};
+    const auto cornerAfterLooking = [&](float boards_x_m, double robot_x_m)
+    {
+        const Eigen::Isometry3d robot{
+            Eigen::Translation3d{robot_x_m, 0., 0.}
+        };
+        const Points seen =
+            boardsAt(boards_x_m - static_cast<float>(robot_x_m));
+
+        for (int i = 0; i < 80; i++)
+        {
+            alignment.addScan(seen, robot);
+        }
+
+        return alignment.mapFromOdom()->inverse().translation().x();
+    };
+
+    EXPECT_NEAR(cornerAfterLooking(-1.f, 0.), -1., 0.01);
+    EXPECT_NEAR(cornerAfterLooking(-0.8f, 0.), -0.8, 0.01);
+    EXPECT_NEAR(cornerAfterLooking(-0.8f, 2.), -0.8, 0.01);
+    EXPECT_NEAR(cornerAfterLooking(-0.5f, 0.), -0.8, 0.01);
+}
+
 }  // namespace lance::perception
