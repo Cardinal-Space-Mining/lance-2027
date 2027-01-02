@@ -31,6 +31,8 @@ def scan_times(result):
 SCORES = [
     ('path driven (m)', lambda result: result['path_m'], 2),
     ('radio (kbps)', lambda result: result['link_kbps'], 0),
+    ('ghosts a scan', lambda result: result['ghosts_per_scan'], 1),
+    ('dust a scan', lambda result: result['dust_per_scan'], 2),
     ('ms a scan, median', lambda result: scan_times(result)[0], 2),
     ('ms a scan, slowest', lambda result: scan_times(result)[1], 2)
 ]
