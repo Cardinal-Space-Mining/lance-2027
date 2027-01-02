@@ -2,8 +2,11 @@
 
 #include "common/ros/node_base.hpp"
 
+#include <signal.h>
 #include <sys/resource.h>
 
+#include <cerrno>
+#include <cstdlib>
 #include <format>
 #include <stdexcept>
 
@@ -70,6 +73,13 @@ double mostMemoryMb()
 #endif
 }
 
+/* Of launch/lance.launch.py, which says so in the environment. */
+pid_t launchProcess()
+{
+    const char* const number = std::getenv("LANCE_LAUNCH");
+    return number ? static_cast<pid_t>(std::atoi(number)) : 0;
+}
+
 }  // namespace
 
 
@@ -81,7 +91,8 @@ NodeBase::NodeBase(const std::string& name) :
     status_pub{this->create_publisher<NodeStatusMsg>(
         topics::NODE_STATUS,
         topics::every())},
-    last_cpu_s{usedCpuS()}
+    last_cpu_s{usedCpuS()},
+    launch{launchProcess()}
 {
     log::setSink(&logThroughRos);
     log::setLevels(this->declareText("log_levels", "info"));
@@ -103,6 +114,7 @@ NodeBase::NodeBase(const std::string& name) :
         std::chrono::duration<double>{STATUS_PERIOD_S},
         [this]()
         {
+            this->endWithLaunch();
             this->publishStatus();
             this->publishProfile();
         });
@@ -186,6 +198,17 @@ void NodeBase::publishStatus()
     msg.memory_mb = static_cast<float>(mostMemoryMb());
     this->last_cpu_s = cpu_s;
     this->status_pub->publish(msg);
+}
+
+/* A launch that is killed leaves its programs behind. They would go on driving
+ * the robot, with nobody to stop them, beside those of the next launch. */
+void NodeBase::endWithLaunch()
+{
+    if (this->launch != 0 && kill(this->launch, 0) != 0 && errno == ESRCH)
+    {
+        LOG_ERROR(this->get_name(), "the launch is gone, so this ends too");
+        rclcpp::shutdown();
+    }
 }
 
 void NodeBase::publishProfile()

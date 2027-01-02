@@ -75,6 +75,7 @@ def generate_launch_description():
         resolve.parse([word for word in sys.argv if ':=' in word]))
     resolve.claim_slot(plan['slot'])
     os.environ['ROS_DOMAIN_ID'] = str(plan['slot'])
+    os.environ['LANCE_LAUNCH'] = str(os.getpid())  # NodeBase watches it
 
     started = time.strftime('%Y-%m-%d_%H-%M-%S')
     (ROOT / 'recordings').mkdir(exist_ok=True)

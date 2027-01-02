@@ -85,6 +85,7 @@ protected:
 private:
     void publishStatus();
     void publishProfile();
+    void endWithLaunch();
     std::string declareText(const std::string& name, const std::string& value);
 
 private:
@@ -97,6 +98,7 @@ private:
     Health health{Health::Ok};
     std::string reason;
     double last_cpu_s{0.};
+    const pid_t launch;  // 0: started by hand
 };
 
 /* The main() of every node. Anything thrown ends up in the log. */
