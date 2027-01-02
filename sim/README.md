@@ -19,7 +19,7 @@ make test
 
 `make test` runs the tests in parallel on half the cores; `JOBS=n` sets the number of workers, `ARGS=--lf` reruns only what failed last, and `JOBS=0` runs them one at a time.
 
-`--system-site-packages` lets the same environment import ROS 2 (`rclpy`) for `lunasim bridge` once ROS is sourced; it changes nothing on a machine without ROS. Ubuntu's own Pillow lacks `ImageTk`, so the last install puts a complete Pillow in the environment.
+The bridge to the robot's program needs pixi's environment instead: `pixi run launch source:=sim`, from the repository's root. Ubuntu's own Pillow lacks `ImageTk`, so the last install puts a complete Pillow in the environment.
 
 For NVIDIA systems with a CUDA 13 compatible driver, use the following commands in that environment.
 
@@ -106,7 +106,7 @@ The camera takes 640 × 360 pictures ten times a second. A 15-minute match takes
 | [Headless verification](docs/verification.md) | Running a plan on many seeds, power checks, replays of failures |
 | [Data contract](docs/data-contract.md) | Files in a recording, coordinates, class IDs, format versions; exporting to Rocklabel |
 | [Calibration](docs/calibration.md) | Arena and LiDAR sources, KSC 2026 motion calibration and trace replay |
-| [ROS 2 bridge](docs/ros-bridge.md) | Running the LANCE stack against LunaSIM |
+| [The robot's program in the simulator](docs/ros-bridge.md) | `pixi run launch source:=sim` |
 
 To change the simulator, read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
 

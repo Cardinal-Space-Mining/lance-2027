@@ -240,6 +240,12 @@ perception::PoseEstimate fromMsg(const PoseEstimateMsg& msg)
     pose.position_error_m = msg.position_error_m;
     pose.heading_error_rad = msg.heading_error_rad;
     pose.num_resets = msg.resets;
+
+    if (msg.sees_reflectors)
+    {
+        pose.reflectors = {msg.reflectors_x_m, msg.reflectors_y_m};
+    }
+
     return pose;
 }
 
@@ -263,6 +269,14 @@ PoseEstimateMsg toMsg(const perception::PoseEstimate& pose)
     msg.position_error_m = toFloat(pose.position_error_m);
     msg.heading_error_rad = toFloat(pose.heading_error_rad);
     msg.resets = pose.num_resets;
+    msg.sees_reflectors = pose.reflectors.has_value();
+
+    if (pose.reflectors)
+    {
+        msg.reflectors_x_m = toFloat(pose.reflectors->x());
+        msg.reflectors_y_m = toFloat(pose.reflectors->y());
+    }
+
     return msg;
 }
 

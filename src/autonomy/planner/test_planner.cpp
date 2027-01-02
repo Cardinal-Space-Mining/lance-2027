@@ -1,7 +1,12 @@
 // Cardinal Space Mining Club, LANCE 2027. MIT license.
 
+#include <algorithm>
+#include <chrono>
+#include <set>
+
 #include <gtest/gtest.h>
 
+#include "autonomy/planner/moves.hpp"
 #include "autonomy/planner/planner.hpp"
 
 
@@ -36,6 +41,35 @@ TerrainGrid wallWithGap(double gap_m)
     }
 
     return grid;
+}
+
+/* All that a move passes over, seen from where it ends if `is_back`. */
+std::set<std::pair<int, int>> cellsOf(
+    const Move& move,
+    int from_heading,
+    const Pose2& within,
+    bool is_back)
+{
+    Pose2 first = within;
+    first.heading_rad = MoveTable::headingRad(from_heading);
+    Footprint footprint = footprintOf(LANCE2, {first}, 0.05);
+    footprint.insert(
+        footprint.end(),
+        move.footprint.begin(),
+        move.footprint.end());
+    std::set<std::pair<int, int>> cells;
+
+    for (const Run& run : footprint)
+    {
+        for (int column = run.begin; column < run.end; column++)
+        {
+            cells.emplace(
+                column - (is_back ? move.columns : 0),
+                run.row - (is_back ? move.rows : 0));
+        }
+    }
+
+    return cells;
 }
 
 /* Point by point, without the planner's own geometry. */
@@ -96,6 +130,69 @@ TEST(Planner, GoesOnlyWhereTheWholeOutlineFits)
     }
 
     EXPECT_TRUE(planner.plan(wallWithGap(0.7), from, to).points.empty());
+}
+
+// Every move that the robot can make, it can make in reverse, over the same cells.
+// The search relies on it where it looks from the goal's side.
+TEST(Planner, MovesGoBothWays)
+{
+    const Pose2 within{0.013, 0.031, 0.};
+    const MoveTable moves{LANCE2, within, 0.05};
+
+    for (int heading = 0; heading < MoveTable::NUM_HEADINGS; heading++)
+    {
+        for (const Move& move : moves.from(heading))
+        {
+            const auto isReverse = [&](const Move& other)
+            {
+                return other.to_heading == heading &&
+                       other.columns == -move.columns &&
+                       other.rows == -move.rows &&
+                       cellsOf(other, move.to_heading, within, false) ==
+                           cellsOf(move, heading, within, true);
+            };
+            EXPECT_TRUE(
+                std::ranges::any_of(moves.from(move.to_heading), isReverse))
+                << heading << " to " << move.to_heading;
+        }
+    }
+}
+
+// 2 January 2027, LunaSIM's arena 12: 5 s on a fast computer, in which nobody
+// drives. The robot is too wide for the way in, and there is a lot of ground around.
+TEST(Planner, NoticesSoonThatTheGoalIsShutIn)
+{
+    const Pace pace;
+    const PlannerParams params;
+    const Planner planner{LANCE2, pace, params};
+    TerrainGrid grid{
+        .origin_m = {-10., -10.}
+    };
+    grid.resize({400, 400});
+    grid.cost.assign(grid.cost.size(), perception::COST_FREE);
+
+    for (double way_m = -1.; way_m <= 1.; way_m += 0.025)
+    {
+        const auto block = [&grid](double x_m, double y_m)
+        {
+            grid.cost[static_cast<size_t>(grid.cellAt({x_m, y_m}))] =
+                COST_BLOCKED;
+        };
+        block(way_m, 1.);
+        block(way_m, -1.);
+        block(1., way_m);
+        if (std::abs(way_m) > 0.35)
+        {
+            block(-1., way_m);
+        }
+    }
+
+    const auto began = std::chrono::steady_clock::now();
+    const Path path = planner.plan(grid, {-3., 0., 0.}, {0., 0., 0.});
+    const std::chrono::duration<double> took =
+        std::chrono::steady_clock::now() - began;
+    EXPECT_TRUE(path.points.empty());
+    EXPECT_LT(took.count(), 2.);  // 9 s before
 }
 
 // Sam, 2 January 2027: a crater costs points, but so does standing still.

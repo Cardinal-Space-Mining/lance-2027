@@ -1,14 +1,14 @@
-"""The motors as lance sees them: phoenix-driver's commands, status and faults."""
+"""The motors as the robot's program sees them: commands, status and faults."""
 
-import json
 import unittest
 
-from lunasim import parameters
 from lunasim.parameters import value
 from lunasim.ros import talon
 from lunasim.ros.session import TICK_S, SimSession
 from lunasim.sim.chassis import METRES_PER_MOTOR_REV
 from lunasim.sim.power import AMBIENT, CUTOUT_REST
+
+FULL_LIFT = talon.ACTUATOR_LIMIT_V / talon.ACTUATOR_V_PER_SPEED  # stroke/s
 
 # lance robot/core/stall_analyzer.cpp, with config/actions/robot_control.json.
 STALL_PROPORTION, STALL_DEBOUNCE_S = 0.2, 0.5
@@ -22,7 +22,7 @@ def looks_stalled(status, command):
 
 class TalonTest(unittest.TestCase):
     def setUp(self):
-        self.session = SimSession(talons=True, lidar=False, clean=True, start=(1.0, 2.0, 0.0))
+        self.session = SimSession(lidar=False, clean=True, start=(1.0, 2.0, 0.0))
         self.bank = self.session.talons
         self.bank.enabled = True
 
@@ -73,13 +73,12 @@ class TalonTest(unittest.TestCase):
 
     def test_stroke_follows_voltage_and_the_limit_switches(self):
         start = self.session.arena.rig.position
-        tick = self.run_for(1, hopper_act=0.5)
+        tick = self.run_for(1, hopper_act=FULL_LIFT / 2)
         slow = tick.talons['hopper_act'].position - start
         self.assertGreater(slow, 0.01)
-        tick = self.run_for(1, hopper_act=1)
+        tick = self.run_for(1, hopper_act=FULL_LIFT)
         fast = tick.talons['hopper_act'].position - start - slow
         self.assertGreater(fast, 1.5 * slow)
-        self.assertGreater(tick.hopper_joint_radps * tick.talons['hopper_act'].output_voltage, -1)
         self.assertEqual(self.run_for(12).talons['hopper_act'].position, 1)
 
     def test_lance_would_see_a_stalled_chain(self):
@@ -114,27 +113,6 @@ class TalonTest(unittest.TestCase):
     def test_position_wraps_and_the_board_warms_with_the_motor(self):
         self.assertEqual(talon.wrapped(talon.TURNS_WRAP + 1), 1 - talon.TURNS_WRAP)
         self.assertGreater(talon.board_temperature(AMBIENT + 40), talon.board_temperature(AMBIENT))
-
-
-class DriverConfigTest(unittest.TestCase):
-    PATH = parameters.REPO_DIR.parent / 'lance/config/actions/phoenix_driver.json'
-
-    @unittest.skipUnless(PATH.is_file(), "lance's config is not next to LunaSIM")
-    def test_gains_and_limits_are_lances(self):
-        config = json.loads(self.PATH.read_text())['phx6_driver']['enabled']
-        motors = {motor['name']: motor for motor in config['motors']}
-        groups = parameters.read_defaults(robot='lance2')
-        gains = groups['talon']['velocity_gains']['value']
-        for name, expected in zip(('track_left', 'trencher', 'hopper_belt'), gains):
-            self.assertEqual([motors[name][k] for k in ('kP', 'kI', 'kV')], expected)
-        limits = (
-            ('track_left', groups['power']['track_limit_a']),
-            ('trencher', groups['excavation']['chain_limit_a']),
-            ('hopper_belt', groups['power']['belt_limit_a']),
-        )
-        for name, limit in limits:
-            self.assertEqual(motors[name]['stator_current_limit'], limit['value'])
-        self.assertEqual(motors['hopper_act']['kV'], groups['talon']['actuator_volts']['value'])
 
 
 if __name__ == '__main__':

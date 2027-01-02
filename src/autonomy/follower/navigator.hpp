@@ -11,6 +11,7 @@
 #pragma once
 
 #include "autonomy/follower/follower.hpp"
+#include "autonomy/follower/stuck.hpp"
 #include "autonomy/planner/planner.hpp"
 #include "autonomy/task.hpp"
 
@@ -39,9 +40,11 @@ public:
     /* In the map's frame. Ends whatever it was doing. */
     void goTo(const Pose2& goal_on_map);
 
-    /* Failed: there is no way, and `reason` says why. Also brings the hopper to
+    /* Failed: there is no way, or the robot is stuck, and `reason` says why. Also brings the hopper to
      * where the digger is off the ground. */
     Step step(const Situation& now);
+
+    bool isStuck() const { return this->stuck.isStuck(); }
 
 protected:
     void hearTerrain(const Situation& now);
@@ -59,6 +62,7 @@ protected:
     const DriveParams& params;
     Planner planner;
     Follower follower;
+    StuckWatch stuck;
 
     Pose2 goal_on_map;
     bool is_standing{false};  // was told to, in the last step

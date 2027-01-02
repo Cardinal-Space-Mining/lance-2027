@@ -6,9 +6,8 @@ from pathlib import Path
 
 import numpy as np
 
-from lunasim.ros import robot_interface
 from lunasim.ros.session import TICK_S
-from lunasim.sim.hopper import Hopper
+from lunasim.sim.hopper import LOOSE, Hopper
 
 
 def intervals(active, minimum_s):
@@ -23,7 +22,7 @@ def dump_errors(commands, reference):
     # complete offload with the same nominal full load as the KSC benchmark.
     for window in intervals(reference[:, 3] > 100, 3):
         model = Hopper()
-        initial = 0.026 * robot_interface.LOOSE_DENSITY_KG_PER_M3
+        initial = 0.026 * LOOSE
         model.preload(initial)
         speeds = commands[window, 4]
         for speed in speeds:

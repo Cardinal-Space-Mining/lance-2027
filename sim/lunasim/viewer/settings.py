@@ -185,6 +185,8 @@ class Settings:
     panel: bool = True
     cloud: bool = False  # the LiDAR's points over the view
     volume: int = DEFAULT_VOLUME  # of the robot's sounds, one of VOLUMES
+    # --- With the robot code driving (watch.py) ---
+    watch: bool = True  # in a window, or headless
 
     def cleaned(self):
         """These settings with anything unusable (a hand-edited file, a layout
@@ -250,7 +252,7 @@ class Settings:
             volume=choice('volume', tuple(VOLUMES)),
             **{
                 name: bool(getattr(self, name))
-                for name in ('timed', 'thermal_cutoff', 'cpu', 'panel', 'cloud')
+                for name in ('timed', 'thermal_cutoff', 'cpu', 'panel', 'cloud', 'watch')
             },
         )
 
@@ -294,6 +296,22 @@ class Settings:
         return 60 * self.minutes if self.timed else math.inf
 
 
+def modes(venues=None):
+    """What can run in these venues, None for any: the beds and the test scenes are KSC's."""
+    return MODES if venues is None or 'ksc' in venues else (ARENA,)
+
+
+def for_robot_code(settings, venues):
+    """Settings with only what robot code that is set up for these venues can drive in."""
+    return dataclasses.replace(
+        settings,
+        mode=settings.mode if settings.mode in modes(venues) else ARENA,
+        venue=settings.venue if settings.venue in venues else venues[0],
+        robot=loaded_robot(),
+        autoplay=False,
+    ).cleaned()
+
+
 def known_cases(asked):
     """Hard cases without what there is not: NONE, MIXED or a list of names."""
     if asked in (cases.NONE, cases.MIXED):
@@ -308,9 +326,9 @@ def plan_file(path):
     return path, 7 if json.loads(path.read_text()).get('competition') else 11
 
 
-def config_path():
+def config_path(name='live.json'):
     folder = os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config'
-    return Path(setting('SETTINGS') or Path(folder) / 'lunasim' / 'live.json')
+    return Path(setting('SETTINGS') or Path(folder) / 'lunasim' / name)
 
 
 def load(path=None):
@@ -342,7 +360,7 @@ def save(settings, path=None):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(dataclasses.asdict(settings), indent=2) + '\n')
     except OSError as error:
-        print(f'lunasim live: settings not saved ({error})')
+        print(f'lunasim: settings not saved ({error})')
 
 
 # --- Building the scene -------------------------------------------------------

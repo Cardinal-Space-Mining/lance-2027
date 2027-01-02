@@ -48,6 +48,12 @@ void FollowerParams::describe(ParamSet& set)
         10.,
         "Turning on the spot: turn rate for what is left to turn");
     set.add(
+        "turn_push_radpss",
+        this->turn_push_radpss,
+        0.,
+        2.,
+        "How fast a turn on the spot gets harder while the robot doesn't turn");
+    set.add(
         "slowing_per_s",
         this->slowing_per_s,
         0.1,
@@ -100,8 +106,11 @@ void Follower::forgetPath()
     this->off_line_m = 0.;
 }
 
-Following Follower::step(const Pose2& robot_at, RobotCommand& command)
+Following
+    Follower::step(const Pose2& robot_at, double time_s, RobotCommand& command)
 {
+    this->now_s = time_s;
+
     while (this->at + 1 < this->points.size())
     {
         const size_t last = this->endOfLeg();
@@ -138,6 +147,28 @@ size_t Follower::endOfLeg() const
     return last;
 }
 
+/* On soil a slow turn is none at all: the tracks slip. How slow differs from place
+ * to place, so it turns harder until something happens. */
+double Follower::turnPush(const Pose2& robot_at)
+{
+    constexpr double A_LITTLE_RAD = 0.02;
+    constexpr double PATIENCE_S = 0.5;
+
+    const double turned_rad =
+        wrapAngle(robot_at.heading_rad - this->turned_heading_rad);
+    const bool has_just_begun = this->now_s - this->last_turn_s > PATIENCE_S;
+    this->last_turn_s = this->now_s;
+
+    if (has_just_begun || std::abs(turned_rad) > A_LITTLE_RAD)
+    {
+        this->turned_s = this->now_s;
+        this->turned_heading_rad = robot_at.heading_rad;
+    }
+
+    const double waited_s = this->now_s - this->turned_s - PATIENCE_S;
+    return std::max(0., waited_s) * this->params.turn_push_radpss;
+}
+
 std::optional<Following>
     Follower::turn(const Pose2& robot_at, size_t last, RobotCommand& command)
 {
@@ -170,10 +201,12 @@ std::optional<Following>
         return {};
     }
 
-    const double turn_rate_radps = std::clamp(
-        left_rad * this->params.turn_gain_per_s,
-        -this->pace.turn_rate_radps,
-        this->pace.turn_rate_radps);
+    const double turn_rate_radps = std::copysign(
+        std::min(
+            std::abs(left_rad) * this->params.turn_gain_per_s +
+                this->turnPush(robot_at),
+            this->pace.turn_rate_radps),
+        left_rad);
 
     command.drive_speed_mps = 0.;
     command.turn_rate_radps = turn_rate_radps / this->params.turn_share;

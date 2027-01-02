@@ -13,15 +13,13 @@ TK_HINT = (
     "`python3 -m pip install --ignore-installed Pillow` (Ubuntu's Pillow lacks ImageTk); "
     'macOS: `brew install python-tk`'
 )
-ROS_HINT = (
-    'source ROS (`source /opt/ros/lyrical/setup.bash`) and use a venv made with '
-    '`python3 -m venv --system-site-packages`'
-)
+ROS_HINT = "build the robot's program (`pixi run build`), then start this one with `pixi run sim`"
 PACKAGE_HINT = 'run `python3 -m pip install -e .` in this environment'
 INSTALL_HINTS = {
     'tkinter': TK_HINT,
     '_tkinter': TK_HINT,
     'ImageTk': TK_HINT,
+    'lance_msgs': ROS_HINT,
     'rclpy': ROS_HINT,
     'rosgraph_msgs': ROS_HINT,
     'sensor_msgs': ROS_HINT,
@@ -107,16 +105,6 @@ def check_robot():
     from . import parameters
 
     report(OK, 'robot', f'{parameters.ROBOT} ({parameters.ROBOT_PATH.name}); --robot to change')
-    if not parameters.LANCE_MAPPING:
-        return
-    if parameters.LANCE_TF_PATH:
-        report(OK, 'lance config', f'mounts from {parameters.LANCE_TF_PATH}')
-    else:
-        report(
-            OPTIONAL,
-            'lance config',
-            "tf.json not found: using the profile's copies. Set LUNASIM_LANCE_CONFIG",
-        )
 
 
 def check_cad():

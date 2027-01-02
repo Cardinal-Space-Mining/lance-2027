@@ -60,6 +60,7 @@ void Pipeline::addScan(const lidar::Scan& scan)
     this->lost_since_ns.reset();
     this->estimate.odom_from_base = this->odometry.odomFromBase();
     this->align(scan);
+    this->lookForReflectors(scan);
     this->updateMap();
     this->updateTerrain();
 }
@@ -118,6 +119,43 @@ void Pipeline::align(const lidar::Scan& scan)
 
     this->estimate.map_from_odom = *found;
     this->estimate.is_aligned = true;
+}
+
+void Pipeline::lookForReflectors(const lidar::Scan& scan)
+{
+    // Other things shine too: at KSC a few returns in every scan
+    constexpr size_t LEAST_RETURNS = 60;
+    constexpr double FARTHEST_M = 4.;
+
+    const std::vector<uint16_t>& beams = this->odometry.scanBeams();
+    std::vector<float> x_m;
+    std::vector<float> y_m;
+
+    for (size_t i = 0; i < beams.size(); i++)
+    {
+        if (scan.flags[beams[i]] & lidar::FLAG_REFLECTOR &&
+            scan.range_mm[beams[i]] < FARTHEST_M * 1e3)
+        {
+            x_m.push_back(this->odometry.scanPoints()[i].x());
+            y_m.push_back(this->odometry.scanPoints()[i].y());
+        }
+    }
+
+    this->estimate.reflectors.reset();
+
+    if (x_m.size() < LEAST_RETURNS)
+    {
+        return;
+    }
+
+    const auto medianOf = [](std::vector<float>& values)
+    {
+        const auto middle =
+            values.begin() + static_cast<std::ptrdiff_t>(values.size() / 2);
+        std::nth_element(values.begin(), middle, values.end());
+        return static_cast<double>(*middle);
+    };
+    this->estimate.reflectors = {medianOf(x_m), medianOf(y_m)};
 }
 
 void Pipeline::updateMap()

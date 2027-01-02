@@ -1,7 +1,10 @@
 // Cardinal Space Mining Club, LANCE 2027. MIT license.
 
+#include <cmath>
+
 #include <gtest/gtest.h>
 
+#include "control/hopper_load.hpp"
 #include "control/modes.hpp"
 #include "control/motor_mapping.hpp"
 #include "control/stall.hpp"
@@ -20,6 +23,55 @@ OperatorRequest askFor(Mode mode, double drive_speed_mps = 0.)
     request.command.drive_speed_mps = drive_speed_mps;
     return request;
 }
+
+/* Turns LANCE-2's motors and lets a HopperLoad watch. */
+class Digging
+{
+public:
+    explicit Digging(double lift)
+    {
+        this->states.motors[HOPPER_ACTUATOR].position_turns = lift;
+        this->hopper.update(this->states);
+    }
+
+    /* All of it evenly, the lift from where it is. */
+    void move(
+        double lift,
+        double ahead_m,
+        double scoops_m,
+        double belt_m,
+        double seconds)
+    {
+        static constexpr double STEP_S = 0.05;
+        const int num_steps = static_cast<int>(std::lround(seconds / STEP_S));
+        auto& motors = this->states.motors;
+        const double lift_step =
+            (lift - motors[HOPPER_ACTUATOR].position_turns) / num_steps;
+
+        for (int i = 0; i < num_steps; i++)
+        {
+            motors[HOPPER_ACTUATOR].position_turns += lift_step;
+            const double turns =
+                ahead_m / num_steps / LANCE2.tracks.metresPerMotorTurn();
+            motors[TRACK_LEFT].position_turns += turns;
+            motors[TRACK_RIGHT].position_turns += turns;
+            motors[TRENCHER].position_turns +=
+                scoops_m / num_steps / LANCE2.trencher.metresPerMotorTurn();
+            motors[HOPPER_BELT].position_turns +=
+                belt_m / num_steps / LANCE2.hopper_belt.metresPerMotorTurn();
+            this->states.stamp_ns += static_cast<int64_t>(STEP_S * 1e9);
+            this->hopper.update(this->states);
+        }
+    }
+
+public:
+    const HopperParams params;
+    HopperLoad hopper{LANCE2, params};
+    MotorStates states;
+};
+
+constexpr double UP = 0.5;
+constexpr double DOWN = 0.1;  // 7 cm deep
 
 }  // namespace
 
@@ -114,6 +166,60 @@ TEST(StallWatch, FiresWhenAMotorIsHeld)
     EXPECT_TRUE(watch.isStalled());
     watch.update(sent, {.velocity_rps = 78.}, 0.05);
     EXPECT_FALSE(watch.isStalled());
+}
+
+TEST(HopperLoad, FillsFromTheGroundAndEmptiesOverTheBelt)
+{
+    Digging digging{UP};
+    digging.move(UP, 1., 20., 0., 30.);  // scoops in the air
+    EXPECT_NEAR(digging.hopper.loadKg(), 0., 1e-6);
+
+    digging.move(DOWN, 1., 0., 0., 10.);  // down, but the chain stands still
+    EXPECT_NEAR(digging.hopper.loadKg(), 0., 1e-6);
+
+    digging.move(DOWN, 1., 20., 0., 30.);
+    const double metre_kg = digging.hopper.loadKg();
+    EXPECT_NEAR(metre_kg, 1000. * 0.069 * 0.26 * 0.6, 1.);
+
+    digging.move(UP, 0., 0., 0.4, 5.);
+    EXPECT_NEAR(digging.hopper.loadKg(), metre_kg / 2., 0.1);
+    digging.move(UP, 0., 0., 0.45, 5.);
+    EXPECT_NEAR(digging.hopper.loadKg(), 0., 1e-6);
+}
+
+TEST(HopperLoad, CountsAHoleOnce)
+{
+    Digging digging{UP};
+    digging.move(DOWN, 0., 4., 0., 5.);
+    const double hole_kg = digging.hopper.loadKg();
+    EXPECT_GT(hole_kg, 0.5);
+
+    for (int i = 0; i < 5; i++)
+    {
+        digging.move(UP, 0., 4., 0., 5.);
+        digging.move(DOWN, 0., 4., 0., 5.);
+    }
+
+    EXPECT_NEAR(digging.hopper.loadKg(), hole_kg, 1e-6);
+}
+
+TEST(HopperLoad, EndsWhereTheHopperIsFull)
+{
+    Digging digging{DOWN};
+    digging.move(DOWN, 10., 200., 0., 300.);
+    EXPECT_DOUBLE_EQ(digging.hopper.loadKg(), 45. * 1.2);
+}
+
+TEST(HopperLoad, KeepsItsCountWhenAMotorCountsAnew)
+{
+    Digging digging{DOWN};
+    digging.move(DOWN, 1., 20., 0., 30.);
+    const double before_kg = digging.hopper.loadKg();
+
+    digging.states.motors[HOPPER_BELT].position_turns += 500.;
+    digging.states.motors[TRACK_LEFT].position_turns = 0.;
+    digging.move(DOWN, 0., 0., 0., 0.05);
+    EXPECT_DOUBLE_EQ(digging.hopper.loadKg(), before_kg);
 }
 
 }  // namespace lance::control

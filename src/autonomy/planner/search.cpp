@@ -104,11 +104,81 @@ void Search::explore()
         const State state = this->open.top().state;
         this->open.pop();
 
-        if (!this->visitOf(state).is_done)
+        if (this->visitOf(state).is_done)
         {
-            this->goOnFrom(state);
+            continue;
+        }
+
+        this->goOnFrom(state);
+        this->num_done++;
+
+        if (this->num_done == this->next_check && this->last == NONE)
+        {
+            this->next_check *= 4;
+
+            if (this->isGoalShutIn())
+            {
+                this->open = {};
+            }
         }
     }
+}
+
+/* Whether there is no way out from the goal to where the search has been, and so
+ * none in either: every move can be driven in reverse. From the robot's side it
+ * takes all of the map to find that out. */
+bool Search::isGoalShutIn() const
+{
+    std::vector<State> next = this->lastStates();
+    std::vector<bool> is_known(
+        this->way_left_s.size() * MoveTable::NUM_HEADINGS);
+    size_t num_known = next.size();
+
+    for (const State state : next)
+    {
+        is_known[static_cast<size_t>(state)] = true;
+    }
+
+    while (!next.empty())
+    {
+        const State state = next.back();
+        next.pop_back();
+
+        if (num_known > this->num_done || this->wasAt(state))
+        {
+            return false;
+        }
+
+        const Cell cell = this->cellOf(state);
+
+        for (const Move& move : this->moves.from(this->headingOf(state)))
+        {
+            const Cell to{cell.column + move.columns, cell.row + move.rows};
+            if (!this->ground.contains(to))
+            {
+                continue;
+            }
+
+            const State to_state = this->stateOf(to, move.to_heading);
+            if (!is_known[static_cast<size_t>(to_state)] &&
+                this->ground.look(cell, move.footprint).isFree())
+            {
+                is_known[static_cast<size_t>(to_state)] = true;
+                num_known++;
+                next.push_back(to_state);
+            }
+        }
+    }
+
+    return true;
+}
+
+bool Search::wasAt(State state) const
+{
+    const auto num_cells = static_cast<State>(this->visits.size());
+    const auto& at_cell = this->visits[static_cast<size_t>(state % num_cells)];
+    return at_cell &&
+           (*at_cell)[static_cast<size_t>(state / num_cells)].is_done;
 }
 
 // --- Cells and headings as one number ---
@@ -305,8 +375,10 @@ bool Search::isNearGoal(const Cell& cell) const
            Planner::GOAL_TOLERANCE_M;
 }
 
-bool Search::canStandAtGoal() const
+/* Cells that are close enough to the goal, on the map. */
+std::vector<Cell> Search::cellsAtGoal() const
 {
+    std::vector<Cell> cells;
     const int reach = static_cast<int>(
         Planner::GOAL_TOLERANCE_M / this->ground.resolution_m + 1.);
     const Cell middle = this->ground.cellAt(this->goal);
@@ -318,22 +390,46 @@ bool Search::canStandAtGoal() const
              column++)
         {
             const Cell cell{column, row};
-            if (!this->ground.contains(cell) || !this->isNearGoal(cell))
+            if (this->ground.contains(cell) && this->isNearGoal(cell))
             {
-                continue;
-            }
-
-            Pose2 pose = this->poseOf(this->stateOf(cell, 0));
-            pose.heading_rad = this->goal.heading_rad;
-
-            if (this->ground.isFree(this->robot, pose))
-            {
-                return true;
+                cells.push_back(cell);
             }
         }
     }
 
-    return false;
+    return cells;
+}
+
+bool Search::canStandAtGoal() const
+{
+    return std::ranges::any_of(
+        this->cellsAtGoal(),
+        [this](const Cell& cell)
+        {
+            Pose2 pose = this->poseOf(this->stateOf(cell, 0));
+            pose.heading_rad = this->goal.heading_rad;
+            return this->ground.isFree(this->robot, pose);
+        });
+}
+
+/* From which only the turn to the goal's heading is left. */
+std::vector<Search::State> Search::lastStates() const
+{
+    std::vector<State> states;
+
+    for (const Cell& cell : this->cellsAtGoal())
+    {
+        for (const int heading : this->last_headings)
+        {
+            const State state = this->stateOf(cell, heading);
+            if (this->timeOf(this->lastLeg(state)))
+            {
+                states.push_back(state);
+            }
+        }
+    }
+
+    return states;
 }
 
 void Search::beginOnTheSpot()

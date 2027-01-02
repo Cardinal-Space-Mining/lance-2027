@@ -11,6 +11,7 @@
 #include "common/profile.hpp"
 #include "common/ros/convert.hpp"
 #include "common/ros/node_base.hpp"
+#include "control/hopper_load.hpp"
 #include "control/modes.hpp"
 #include "control/motor_mapping.hpp"
 #include "control/stall.hpp"
@@ -33,6 +34,7 @@ public:
         set.addGroup("modes", this->mode_params);
         set.addGroup("mapping", this->mapping_params);
         set.addGroup("stall", this->stall_params);
+        set.addGroup("hopper", this->hopper_params);
         this->loadParams(set);
 
         this->commands_pub = this->create_publisher<MotorCommandsMsg>(
@@ -57,7 +59,11 @@ public:
         this->motors_sub = this->create_subscription<MotorStatesMsg>(
             topics::MOTOR_STATES,
             topics::newest(),
-            [this](const MotorStatesMsg& msg) { this->motors = fromMsg(msg); });
+            [this](const MotorStatesMsg& msg)
+            {
+                this->motors = fromMsg(msg);
+                this->hopper_load.update(this->motors);
+            });
         this->timer = this->every(STEP_S, [this]() { this->step(); });
     }
 
@@ -130,6 +136,7 @@ protected:
         msg.is_trencher_stalled = this->trencher_watch.isStalled();
         msg.hopper_angle_rad =
             static_cast<float>(hopperAngle(this->robot, this->motors));
+        msg.hopper_load_kg = static_cast<float>(this->hopper_load.loadKg());
         msg.energy_used_wh = static_cast<float>(this->energy_wh);
         this->state_pub->publish(msg);
 
@@ -142,11 +149,13 @@ protected:
     control::ModeParams mode_params;
     control::MappingParams mapping_params;
     control::StallParams stall_params;
+    control::HopperParams hopper_params;
     control::ModeKeeper keeper{mode_params};
     control::MotorMapping mapping{this->robot, mapping_params};
     control::StallWatch left_watch{stall_params};
     control::StallWatch right_watch{stall_params};
     control::StallWatch trencher_watch{stall_params};
+    control::HopperLoad hopper_load{this->robot, hopper_params};
 
     MotorStates motors;
     MotorCommands sent;

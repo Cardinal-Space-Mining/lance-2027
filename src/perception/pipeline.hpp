@@ -45,6 +45,9 @@ struct PoseEstimate
     double position_error_m{0.};
     double heading_error_rad{0.};
     uint32_t num_resets{0};
+    /* The middle of what reflects, from the robot: where the boards are, also
+     * from too far away to measure them. */
+    std::optional<Eigen::Vector2d> reflectors;
 };
 
 class Pipeline
@@ -72,6 +75,7 @@ public:
 protected:
     void startOverIfLost(int64_t stamp_ns);
     void align(const lidar::Scan& scan);
+    void lookForReflectors(const lidar::Scan& scan);
     void updateMap();
     void updateTerrain();
 

@@ -88,7 +88,9 @@ protected:
 
     void fillWayLeft();
     void fillTurnLeft();
+    std::vector<Cell> cellsAtGoal() const;
     bool canStandAtGoal() const;
+    std::vector<State> lastStates() const;
     bool isNearGoal(const Cell& cell) const;
 
     void beginOnTheSpot();
@@ -98,6 +100,8 @@ protected:
     Leg lastLeg(State state) const;
 
     void explore();
+    bool isGoalShutIn() const;
+    bool wasAt(State state) const;
     void goOnFrom(State state);
     void reach(State state, const Visit& visit);
     void finishFrom(State state);
@@ -127,6 +131,11 @@ protected:
     using CellVisits = std::array<Visit, MoveTable::NUM_HEADINGS>;
     std::vector<std::unique_ptr<CellVisits>> visits;
     SmallestFirst<Candidate> open;
+
+    // A search that has found nothing after so many states looks from the other
+    // side, and again after four times as many. Most ways take fewer
+    size_t num_done{0};
+    size_t next_check{20000};
 
     State last{NONE};
     double best_s{std::numeric_limits<double>::infinity()};

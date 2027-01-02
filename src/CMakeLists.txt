@@ -26,6 +26,10 @@ find_package(rclcpp REQUIRED)
 find_package(rosbag2_cpp REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
+find_package(nav_msgs REQUIRED)
+find_package(std_msgs REQUIRED)
+find_package(tf2_msgs REQUIRED)
+find_package(visualization_msgs REQUIRED)
 find_package(lance_msgs REQUIRED)
 find_package(Eigen3 REQUIRED)
 find_package(nanoflann REQUIRED)
@@ -117,7 +121,7 @@ lance_library(sick
 lance_library(perception
     SOURCES
         perception/map/beam_index.cpp perception/map/sparse_map.cpp
-        perception/map/voxel_grid.cpp
+        perception/map/surface.cpp perception/map/voxel_grid.cpp
         perception/odometry/odometry.cpp perception/odometry/orientation_track.cpp
         perception/pipeline.cpp perception/odometry/registration.cpp
         perception/odometry/search.cpp perception/odometry/surfaces.cpp
@@ -128,12 +132,15 @@ lance_library(perception
 lance_library(autonomy
     SOURCES
         autonomy/follower/follower.cpp autonomy/follower/navigator.cpp
-        autonomy/mission.cpp autonomy/tasks.cpp autonomy/planner/footprint.cpp
+        autonomy/follower/stuck.cpp autonomy/recover.cpp
+        autonomy/localize.cpp autonomy/mission.cpp autonomy/tasks.cpp
+        autonomy/planner/footprint.cpp
         autonomy/planner/ground.cpp autonomy/planner/moves.cpp
         autonomy/planner/planner.cpp autonomy/planner/search.cpp
     USES lance_perception)
 lance_library(control
     SOURCES control/modes.cpp control/motor_mapping.cpp control/stall.cpp
+            control/hopper_load.cpp
     USES lance_robot)
 lance_library(motors
     SOURCES motors/bench_motors.cpp ${PHOENIX_SOURCE}
@@ -163,12 +170,17 @@ lance_program(control_node
     SOURCES control/control_node.cpp USES lance_ros_glue lance_control)
 lance_program(operator_node
     SOURCES station/operator_node.cpp USES lance_ros_glue lance_station)
+lance_program(foxglove_node
+    SOURCES foxglove/foxglove_node.cpp foxglove/pictures.cpp
+    USES lance_ros_glue ${nav_msgs_TARGETS} ${std_msgs_TARGETS}
+        ${tf2_msgs_TARGETS} ${visualization_msgs_TARGETS})
 lance_program(link_node
     SOURCES link/link_node.cpp USES lance_link zenohcxx::zenohc)
 
 lance_program(describe
     SOURCES apps/describe.cpp
     USES lance_link lance_autonomy lance_control lance_station)
+lance_program(score SOURCES apps/score.cpp USES lance_station)
 lance_program(offline_replay
     SOURCES apps/offline_replay.cpp USES lance_link rosbag2_cpp::rosbag2_cpp)
 lance_program(complete_2026_recording
