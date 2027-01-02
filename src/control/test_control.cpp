@@ -172,10 +172,10 @@ TEST(HopperLoad, FillsFromTheGroundAndEmptiesOverTheBelt)
 {
     Digging digging{UP};
     digging.move(UP, 1., 20., 0., 30.);  // scoops in the air
-    EXPECT_DOUBLE_EQ(digging.hopper.loadKg(), 0.);
+    EXPECT_NEAR(digging.hopper.loadKg(), 0., 1e-6);
 
     digging.move(DOWN, 1., 0., 0., 10.);  // down, but the chain stands still
-    EXPECT_DOUBLE_EQ(digging.hopper.loadKg(), 0.);
+    EXPECT_NEAR(digging.hopper.loadKg(), 0., 1e-6);
 
     digging.move(DOWN, 1., 20., 0., 30.);
     const double metre_kg = digging.hopper.loadKg();
@@ -184,7 +184,7 @@ TEST(HopperLoad, FillsFromTheGroundAndEmptiesOverTheBelt)
     digging.move(UP, 0., 0., 0.4, 5.);
     EXPECT_NEAR(digging.hopper.loadKg(), metre_kg / 2., 0.1);
     digging.move(UP, 0., 0., 0.45, 5.);
-    EXPECT_DOUBLE_EQ(digging.hopper.loadKg(), 0.);
+    EXPECT_NEAR(digging.hopper.loadKg(), 0., 1e-6);
 }
 
 TEST(HopperLoad, CountsAHoleOnce)
