@@ -128,6 +128,8 @@ struct RobotModel
 
     // --- LiDAR on the chassis ---
     Eigen::Isometry3d (*lidar_mount)(){nullptr};
+    /* Whatever it sees in here is the robot itself. */
+    Eigen::AlignedBox3d (*own_body)(){nullptr};
 
     std::array<MotorSetup, NUM_MOTORS> motors{};
 

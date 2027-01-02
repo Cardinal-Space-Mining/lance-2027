@@ -7,15 +7,17 @@ From scans, IMU and motors to two answers: where the robot is ([`PoseEstimate`](
 
 ## Here now
 
-**Placeholders, not good enough to drive by:** the way of the tracks along the IMU's heading, and a running mean of heights. They are there so that every
-interface around them works, also on real recordings.
+- **Odometry** ([odometry.hpp](odometry.hpp)): every scan is matched with the ones kept along the way, from a first guess by speed and IMU. Over both whole KSC matches it is 16 and 13 mm off a
+  reference made from the whole recordings (cardinal-perception: 15 and 13), in 4 ms a scan on one thread.
+  **After a gap** in the LiDAR's data it looks around for its place, as far as the robot can have driven, and found it after all of 66 gaps of 1 to 6 s that we cut into the recordings. After more than 15 s, or
+  if it finds nothing for 3 s, it starts over where it was last: `resets` goes up, the map is cleared.
+- **The map is a placeholder,** a running mean of heights, not good enough to drive by. It is there so that every interface around it works, also on real recordings.
 
 ## To port
 
 | File | What | From cardinal-perception | How |
 | --- | --- | --- | --- |
-| `odometry.*` | Scan to map, with IMU | `lidar_odom`, `trajectory_filter`, `imu_integrator`, `nano_gicp` | One point type, no templates. `nanoflann` as a library |
-| `alignment.*` | The reflective boards at the start | `lf_detector`, `global_alignment`, `pose_average` | As it is. May only look at reflectors: guidebook 16.3.2 |
+| `alignment.*` | The reflective boards at the start | `lf_detector`, `global_alignment`, `pose_average`, `trajectory_filter` | As it is. May only look at reflectors: guidebook 16.3.2 |
 | `sparse_map.*` | The KFC map | `kfc_map`, `map_octree`, `voxel_map`, `column_index`, `beam_index` | With the speed-up of December. One template parameter at most |
 | `terrain.*` | Height, steps, slope, rocks, craters, own traces | `traversibility_gen`, and Brandon's map rules (`autonomy/perception.py`) | Written new, on the grid |
 | `rock_layer.*` | Adds rocks that the rules miss | Brandon's network | After its [card](../../models/rock_layer/model.yaml) is complete |

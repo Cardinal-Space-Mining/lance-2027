@@ -9,11 +9,14 @@
 
 #pragma once
 
-#include "common/geometry.hpp"
+#include <optional>
+
 #include "common/params.hpp"
+#include "lidar/imu_sample.hpp"
 #include "lidar/scan.hpp"
+#include "perception/odometry.hpp"
 #include "perception/terrain.hpp"
-#include "robot/robot_state.hpp"
+#include "robot/robot_model.hpp"
 
 
 namespace lance::perception
@@ -21,6 +24,7 @@ namespace lance::perception
 
 struct PerceptionParams
 {
+    OdometryParams odometry;
     double map_range_m{4.};
     double grid_resolution_m{0.05};
     double grid_size_m{12.};
@@ -48,8 +52,7 @@ public:
     Pipeline(const RobotModel& robot, const PerceptionParams& params);
 
 public:
-    void addMotors(const MotorStates& states);
-    void addOrientation(const Eigen::Quaterniond& world_from_lidar);
+    void addImu(const lidar::ImuSample& sample);
     void addScan(const lidar::Scan& scan);
 
     const PoseEstimate& pose() const { return this->estimate; }
@@ -59,23 +62,17 @@ public:
     void resetOdometry();
 
 protected:
-    void insertIntoMap(const lidar::Scan& scan);
+    void startOverIfLost(int64_t stamp_ns);
+    void insertIntoMap();
     void updateCosts();
-    double imuHeading() const;  // since the first sample
 
 protected:
-    const RobotModel& robot;
     const PerceptionParams params;
-    const Eigen::Isometry3d base_from_lidar;
 
+    Odometry odometry;
+    std::optional<int64_t> lost_since_ns;
     PoseEstimate estimate;
     TerrainGrid grid;
-
-    Eigen::Matrix3d turned{Eigen::Matrix3d::Identity()};  // by the IMU
-    bool has_imu{false};
-    double first_heading_rad{0.};
-    Pose2 dead_reckoning;
-    int64_t last_motor_stamp_ns{0};
 };
 
 }  // namespace lance::perception

@@ -22,6 +22,13 @@ Eigen::Isometry3d hangingLidar(double x_m, double z_m, double tilt_rad)
     return mount;
 }
 
+Eigen::AlignedBox3d box(
+    const Eigen::Vector3d& lowest,
+    const Eigen::Vector3d& highest)
+{
+    return {lowest, highest};
+}
+
 // Without a limit Phoenix stops at 16 V, and a track at 80:1 needs 18.4
 constexpr MotorType KRAKEN{.controller = Controller::TalonFx, .max_v = 25.};
 
@@ -67,6 +74,8 @@ const RobotModel LANCE2{
     .hopper_capacity_kg = 50.,
 
     .lidar_mount = [] { return hangingLidar(0.5156, 0.5691, 0.349066); },
+    // perception.json's exclusion zone
+    .own_body = [] { return box({-0.7, -0.575, 0.}, {0.79, 0.575, 0.925}); },
 
     .motors{{
         // X44
@@ -159,6 +168,7 @@ const RobotModel LANCE3{
 
     .lidar_mount = []
     { return hangingLidar(0.6211, 0.5486, 0.349066); }, // CAD
+    .own_body = [] { return box({-0.7, -0.575, 0.}, {0.79, 0.575, 0.925}); },
 
     .motors{{
         // X60

@@ -5,7 +5,7 @@
 // line of JSON that eval/replay.py turns into a scorecard.
 //
 //   offline_replay RECORDING [--robot lance2] [--params resolved.yaml]
-//                  [--trace trace.json] [--grid grid.csv]
+//                  [--trace trace.json] [--grid grid.csv] [--poses poses.csv]
 
 #include <chrono>
 #include <cstdio>
@@ -113,6 +113,39 @@ void writeGrid(const perception::TerrainGrid& grid, const std::string& file)
     }
 }
 
+/* Where the robot was at each scan. */
+class PoseFile
+{
+public:
+    explicit PoseFile(const std::string& file)
+    {
+        if (!file.empty())
+        {
+            this->out.open(file);
+            this->out << "stamp_ns,x_m,y_m,z_m,qw,qx,qy,qz\n";
+        }
+    }
+
+    void add(const perception::PoseEstimate& pose)
+    {
+        const Eigen::Vector3d place = pose.odom_from_base.translation();
+        const Eigen::Quaterniond turn{pose.odom_from_base.linear()};
+        this->out << std::format(
+            "{},{:.5f},{:.5f},{:.5f},{:.7f},{:.7f},{:.7f},{:.7f}\n",
+            pose.stamp_ns,
+            place.x(),
+            place.y(),
+            place.z(),
+            turn.w(),
+            turn.x(),
+            turn.y(),
+            turn.z());
+    }
+
+protected:
+    std::ofstream out;
+};
+
 struct Options
 {
     std::string recording;
@@ -120,6 +153,7 @@ struct Options
     std::string params_file;
     std::string trace_file;
     std::string grid_file;
+    std::string poses_file;
 };
 
 /* What a run says about the code, for eval/replay.py. */
@@ -158,6 +192,10 @@ Options parseOptions(int argc, char** argv)
         {
             options.grid_file = value;
         }
+        else if (name == "--poses")
+        {
+            options.poses_file = value;
+        }
         else
         {
             throw std::invalid_argument{"there is no option " + name};
@@ -192,8 +230,9 @@ perception::PerceptionParams loadPerceptionParams(const std::string& file)
     return params;
 }
 
-Result replay(const std::string& recording, perception::Pipeline& pipeline)
+Result replay(const Options& options, perception::Pipeline& pipeline)
 {
+    PoseFile poses{options.poses_file};
     Result result;
     LinkMeter meter;
     int64_t first_ns = 0;
@@ -201,7 +240,7 @@ Result replay(const std::string& recording, perception::Pipeline& pipeline)
     Eigen::Vector3d last_place = Eigen::Vector3d::Zero();
 
     rosbag2_cpp::Reader reader;
-    reader.open(recording);
+    reader.open(options.recording);
 
     while (reader.has_next())
     {
@@ -211,18 +250,19 @@ Result replay(const std::string& recording, perception::Pipeline& pipeline)
 
         meter.take(topic, data, message->recv_timestamp);
 
-        if (topic == topics::MOTOR_STATES)
+        if (topic == topics::LIDAR_IMU)
         {
-            pipeline.addMotors(fromMsg(read<MotorStatesMsg>(data)));
-        }
-        else if (topic == topics::LIDAR_IMU)
-        {
-            pipeline.addOrientation(fromMsg(read<ImuMsg>(data).orientation));
+            pipeline.addImu(fromMsg(read<ImuMsg>(data)));
         }
         else if (topic == topics::LIDAR_SCAN)
         {
             const lidar::Scan scan = fromMsg(read<LidarScanMsg>(data));
             pipeline.addScan(scan);
+
+            if (pipeline.pose().is_tracking)
+            {
+                poses.add(pipeline.pose());
+            }
 
             const Eigen::Vector3d place =
                 pipeline.pose().odom_from_base.translation();
@@ -287,7 +327,7 @@ void run(const Options& options)
     }
 
     const auto began = std::chrono::steady_clock::now();
-    const Result result = replay(options.recording, pipeline);
+    const Result result = replay(options, pipeline);
     const std::chrono::duration<double> took =
         std::chrono::steady_clock::now() - began;
     profile::stopTrace();
