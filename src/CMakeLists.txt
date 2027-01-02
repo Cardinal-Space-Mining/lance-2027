@@ -118,6 +118,7 @@ lance_library(perception
         perception/odometry/odometry.cpp perception/odometry/orientation_track.cpp
         perception/pipeline.cpp perception/odometry/registration.cpp
         perception/odometry/search.cpp perception/odometry/surfaces.cpp
+        perception/alignment/alignment.cpp perception/alignment/boards.cpp
     USES lance_lidar nanoflann::nanoflann)
 lance_library(autonomy
     SOURCES autonomy/mission.cpp autonomy/tasks.cpp

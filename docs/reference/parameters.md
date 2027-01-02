@@ -25,6 +25,11 @@ Defaults live next to the code that uses them. Another value goes into `config/t
 | perception | `odometry.keyframe_distance_m` | 0.4 | 0.1 to 5 | A scan is kept when no other was kept this close |
 | perception | `odometry.keyframe_fit` | 0.6 | 0 to 1 | Or when less than this share of it lies on the map |
 | perception | `odometry.num_keyframes_matched` | 8 | 1 to 50 | So many of the kept scans, the closest, are matched with |
+| perception | `alignment.max_range_m` | 1.75 | 0.5 to 5 | Reflections further away than this aren't from the boards |
+| perception | `alignment.num_agreeing` | 10 | 1 to 100 | So many scans have to agree on where the boards are |
+| perception | `alignment.max_spread_m` | 0.015 | 0.001 to 0.2 | They agree if their corners are this close |
+| perception | `alignment.max_spread_rad` | 0.015 | 0.001 to 0.2 | And turned by less than this |
+| perception | `alignment.leaving_distance_m` | 1 | 0.1 to 10 | Having driven so far from where it found the boards, it keeps what it found |
 | perception | `map_range_m` | 4 | 1 to 15 | Returns further away than this aren't mapped |
 | perception | `grid_resolution_m` | 0.05 | 0.02 to 0.2 | Side of a cell of the terrain grid |
 | perception | `grid_size_m` | 12 | 5 to 40 | Side of the terrain grid, with the start in its middle |

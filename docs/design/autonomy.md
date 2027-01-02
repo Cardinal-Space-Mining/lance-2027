@@ -10,7 +10,7 @@ KSC recordings and with motor heat; the 2027 autonomy plan; and what broke in 20
 
 | Part | Does | Comes from |
 | --- | --- | --- |
-| **Where am I** (`perception`) | LiDAR odometry with IMU; the boards at the start give the place in the arena; again whenever they come into view | 2026's, as it is. On KSC recordings Brandon's map marks 8 % of seen ground as rock with this pose, 33 % with his own |
+| **Where am I** (`perception`) | LiDAR odometry with IMU; the boards at the start give the place in the arena, once; again only if the odometry had to start over | 2026's, as it is. On KSC recordings Brandon's map marks 8 % of seen ground as rock with this pose, 33 % with his own |
 | **What is the ground like** (`perception`) | Height per 5 cm. Rocks: 5.5 cm above what is around them. Craters: below it, kept down to more than 10 cm, from 0.02 m² (28 of 35 found instead of none). Steep ground | Brandon's rules, on the map we have |
 | **What did I do to it** (`autonomy` tells `perception`) | Where it dug, dumped and drove, height means something else: spoil is no rock, its own trench no crater, its own berm is an obstacle it can't see because the mast is in the way | Both |
 | **What do the rules miss** (`rock_layer`) | A small network adds low rocks | Brandon's. Optional, see below |

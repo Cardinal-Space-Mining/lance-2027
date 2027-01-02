@@ -2,6 +2,7 @@
 
 #include "lidar/bench_scan.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <limits>
@@ -27,6 +28,14 @@ constexpr std::array<Stone, 4> STONES{
 };
 
 constexpr float WALL_HEIGHT_M = 0.6f;
+
+/* The reflective boards, standing flat against the walls of the start corner. */
+bool isOnBoard(const Eigen::Vector3f& place)
+{
+    constexpr float WIDTH_M = 0.7f;
+    return place.z() > 0.1f && std::min(place.x(), place.y()) < 0.01f &&
+           std::max(place.x(), place.y()) < WIDTH_M;
+}
 
 }  // namespace
 
@@ -94,6 +103,8 @@ Scan makeBenchScan(
         {
             scan.range_mm[beam] = static_cast<uint16_t>(nearest_m * 1000.f);
             scan.intensity[beam] = 30000;
+            scan.flags[beam] =
+                isOnBoard(from + nearest_m * ray) ? FLAG_REFLECTOR : 0;
         }
     }
 
