@@ -22,41 +22,17 @@ Eigen::Isometry3d hangingLidar(double x_m, double z_m, double tilt_rad)
     return mount;
 }
 
-// --- Motors, with lance-2026's gains -----------------------------------------
+// Without a limit Phoenix stops at 16 V, and a track at 80:1 needs 18.4
+constexpr MotorType KRAKEN{.controller = Controller::TalonFx, .max_v = 25.};
 
-constexpr MotorType KRAKEN_X44{
-    .controller = Controller::TalonFx,
-    .p_v_per_rps = 0.4,
-    .i_v_per_turn = 0.05,
-    .d_v_per_rpss = 0.0001,
-    .feedforward_v_per_rps = 0.10,
-    .deadband_share = 0.05,
-    .max_v = 25.};
-
-constexpr MotorType KRAKEN_X60{
-    .controller = Controller::TalonFx,
-    .p_v_per_rps = 0.4,
-    .i_v_per_turn = 0.05,
-    .d_v_per_rpss = 0.0001,
-    .feedforward_v_per_rps = 0.12,
-    .deadband_share = 0.05,
-    .max_v = 25.};
-
-// LANCE-2's are rated for 12 V, and were never given more than this. At KSC 15.6 V
-// moved them by 0.125 of their way a second down, and by 0.106 up with soil in
-// the hopper
+// Overdriven on purpose, but never by more than this
 constexpr MotorType LIFT_ACTUATOR_12V{
     .controller = Controller::TalonFxs,
-    .feedforward_v_per_rps = 125.,
-    .deadband_share = 0.05,
     .max_v = 16.,
     .max_sensor_v = 3.};
 
-// LANCE-3's aren't chosen yet. Taken to be as fast at 24 V as the others at 12
 constexpr MotorType LIFT_ACTUATOR_24V{
     .controller = Controller::TalonFxs,
-    .feedforward_v_per_rps = 250.,
-    .deadband_share = 0.05,
     .max_v = 25.,
     .max_sensor_v = 3.};
 
@@ -93,28 +69,59 @@ const RobotModel LANCE2{
     .lidar_mount = [] { return hangingLidar(0.5156, 0.5691, 0.349066); },
 
     .motors{{
-        {.type = KRAKEN_X44,
+        // X44
+        {.type = KRAKEN,
          .can_id = 1,
          .stator_limit_a = 120.,
-         .max_rps = 125.},
-        {.type = KRAKEN_X44,
+         .max_rps = 125.,
+         .speed{
+             .p_v_per_rps = 0.4,
+             .i_v_per_turn = 0.05,
+             .d_v_per_rpss = 0.0001,
+             .feedforward_v_per_rps = 0.10,
+             .deadband_share = 0.05}},
+        // X44
+        {.type = KRAKEN,
          .can_id = 0,
          .is_inverted = true,
          .stator_limit_a = 120.,
-         .max_rps = 125.},
-        {.type = KRAKEN_X60,
+         .max_rps = 125.,
+         .speed{
+             .p_v_per_rps = 0.4,
+             .i_v_per_turn = 0.05,
+             .d_v_per_rpss = 0.0001,
+             .feedforward_v_per_rps = 0.10,
+             .deadband_share = 0.05}},
+        // X60
+        {.type = KRAKEN,
          .can_id = 2,
          .stator_limit_a = 120.,
-         .max_rps = 175.},
-        {.type = KRAKEN_X44,
+         .max_rps = 175.,
+         .speed{
+             .p_v_per_rps = 0.4,
+             .i_v_per_turn = 0.05,
+             .d_v_per_rpss = 0.0001,
+             .feedforward_v_per_rps = 0.12,
+             .deadband_share = 0.05}},
+        // X44
+        {.type = KRAKEN,
          .can_id = 3,
          .is_inverted = true,
          .stator_limit_a = 120.,
-         .max_rps = 135.},
+         .max_rps = 135.,
+         .speed{
+             .p_v_per_rps = 0.4,
+             .i_v_per_turn = 0.05,
+             .d_v_per_rpss = 0.0001,
+             .feedforward_v_per_rps = 0.10,
+             .deadband_share = 0.05}},
+        // At KSC 15.6 V moved it by 0.125 of its way a second down, and by 0.106
+        // up with soil in the hopper
         {.type = LIFT_ACTUATOR_12V,
          .can_id = 4,
          .stator_limit_a = 20.,
-         .max_rps = 0.125},
+         .max_rps = 0.125,
+         .speed{.feedforward_v_per_rps = 125., .deadband_share = 0.05}},
     }}
 };
 
@@ -154,28 +161,59 @@ const RobotModel LANCE3{
     { return hangingLidar(0.6211, 0.5486, 0.349066); }, // CAD
 
     .motors{{
-        {.type = KRAKEN_X60,
+        // X60
+        {.type = KRAKEN,
          .can_id = 1,
          .stator_limit_a = 80.,
-         .max_rps = 157.5},
-        {.type = KRAKEN_X60,
+         .max_rps = 157.5,
+         .speed{
+             .p_v_per_rps = 0.4,
+             .i_v_per_turn = 0.05,
+             .d_v_per_rpss = 0.0001,
+             .feedforward_v_per_rps = 0.12,
+             .deadband_share = 0.05}},
+        // X60
+        {.type = KRAKEN,
          .can_id = 0,
          .is_inverted = true,
          .stator_limit_a = 80.,
-         .max_rps = 157.5},
-        {.type = KRAKEN_X60,
+         .max_rps = 157.5,
+         .speed{
+             .p_v_per_rps = 0.4,
+             .i_v_per_turn = 0.05,
+             .d_v_per_rpss = 0.0001,
+             .feedforward_v_per_rps = 0.12,
+             .deadband_share = 0.05}},
+        // X60
+        {.type = KRAKEN,
          .can_id = 2,
          .stator_limit_a = 120.,
-         .max_rps = 175.},
-        {.type = KRAKEN_X44,
+         .max_rps = 175.,
+         .speed{
+             .p_v_per_rps = 0.4,
+             .i_v_per_turn = 0.05,
+             .d_v_per_rpss = 0.0001,
+             .feedforward_v_per_rps = 0.12,
+             .deadband_share = 0.05}},
+        // X44
+        {.type = KRAKEN,
          .can_id = 3,
          .is_inverted = true,
          .stator_limit_a = 120.,
-         .max_rps = 135.},
+         .max_rps = 135.,
+         .speed{
+             .p_v_per_rps = 0.4,
+             .i_v_per_turn = 0.05,
+             .d_v_per_rpss = 0.0001,
+             .feedforward_v_per_rps = 0.10,
+             .deadband_share = 0.05}},
+        // Two, rated for 24 V and not chosen yet. Taken to be as fast at 24 V as
+        // LANCE-2's at 12
         {.type = LIFT_ACTUATOR_24V,
          .can_id = 4,
          .stator_limit_a = 20.,
-         .max_rps = 0.1},
+         .max_rps = 0.1,
+         .speed{.feedforward_v_per_rps = 250., .deadband_share = 0.05}},
     }}
 };
 
