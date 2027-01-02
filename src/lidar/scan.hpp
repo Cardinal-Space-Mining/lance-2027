@@ -3,9 +3,10 @@
 // One turn of the multiScan136, and the only code that knows its geometry.
 //
 // A scan is an image: 14 layers x 360 columns of distances. Every beam always
-// points the same way and comes at the same moment of the turn, so nothing but
-// the distance has to be stored, sent or recorded. Checked on KSC 2026 run 1:
-// directions never change; the 1 degree grid is met to 0.2 mrad.
+// points the same way and comes at the same moment of the turn, column 0 first,
+// so nothing but the distance has to be stored, sent or recorded. Checked on KSC
+// 2026 run 1 and on raw telegrams: directions never change, and the 1 degree
+// grid is met to 0.2 mrad.
 //
 // The two fine layers (0.125 degrees) are switched off in the sensor.
 
@@ -43,6 +44,14 @@ struct Scan
                !(this->flags[beam] & (FLAG_GHOST | FLAG_DUST));
     }
 };
+
+/* Where a layer points: every beam's elevation, and the azimuth of column 0. */
+struct LayerDirection
+{
+    float elevation_rad;
+    float first_azimuth_rad;
+};
+const LayerDirection& layerDirection(size_t layer);
 
 /* Unit vector of a beam, in the sensor's frame. */
 const Eigen::Vector3f& beamDirection(size_t beam);

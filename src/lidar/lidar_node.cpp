@@ -2,18 +2,18 @@
 
 // Publishes /lidar/scan (20 Hz) and /lidar/imu (100 Hz).
 
-#include <sensor_msgs/msg/imu.hpp>
+#include <memory>
 
+#include "common/log.hpp"
 #include "common/profile.hpp"
 #include "common/ros/convert.hpp"
 #include "common/ros/node_base.hpp"
 #include "lidar/bench_scan.hpp"
+#include "lidar/sick/driver.hpp"
 
 
 namespace lance
 {
-
-using ImuMsg = sensor_msgs::msg::Imu;
 
 struct LidarParams
 {
@@ -58,9 +58,16 @@ public:
         }
         else
         {
-            this->setStatus(
-                Health::Error,
-                "the SICK driver isn't ported yet (src/lidar/README.md)");
+            this->driver = std::make_unique<lidar::sick::Driver>(
+                this->params.address,
+                [this](const lidar::Scan& scan)
+                { this->scan_pub->publish(toMsg(scan)); },
+                [this](const lidar::ImuSample& sample)
+                { this->imu_pub->publish(toMsg(sample)); },
+                lidar::sick::Driver::Ports{});
+            this->timer = this->create_wall_timer(
+                std::chrono::milliseconds{200},
+                [this]() { this->watchSensor(); });
         }
     }
 
@@ -92,9 +99,6 @@ protected:
 
         for (int i = 0; i < 5; i++)
         {
-            ImuMsg imu;
-            imu.header.stamp = toStamp(now_ns + i * 10'000'000LL);
-            imu.header.frame_id = "lidar_link";
             // As the real one: how the sensor itself is turned
             const Eigen::Quaterniond turn{
                 Eigen::AngleAxisd{
@@ -103,12 +107,41 @@ protected:
                 *
                 this->robot.lidar_mount().linear()
             };
-            imu.orientation.w = turn.w();
-            imu.orientation.x = turn.x();
-            imu.orientation.y = turn.y();
-            imu.orientation.z = turn.z();
-            imu.linear_acceleration.z = 9.81;
-            this->imu_pub->publish(imu);
+            this->imu_pub->publish(toMsg(
+                lidar::ImuSample{
+                    .stamp_ns = now_ns + i * 10'000'000LL,
+                    .acceleration_mps2 =
+                        turn.inverse() * Eigen::Vector3d{0., 0., 9.81},
+                    .orientation = turn
+            }));
+        }
+    }
+
+    void watchSensor()
+    {
+        using Phase = lidar::sick::Driver::Phase;
+        const lidar::sick::Driver::State state = this->driver->state();
+        this->setStatus(
+            state.phase == Phase::Failed ? Health::Error
+            : state.problem.empty()      ? Health::Ok
+                                         : Health::Warning,
+            state.problem);
+
+        const auto& now = state.counts;
+        const auto& before = this->reported_counts;
+        if (now.lost_telegrams != before.lost_telegrams ||
+            now.missed_turns != before.missed_turns)
+        {
+            LOG_WARN_EVERY(
+                5.,
+                "lidar",
+                "since the start {} telegrams lost: {} of {} turns have gaps, "
+                "{} are missing",
+                now.lost_telegrams,
+                now.incomplete_turns,
+                now.turns,
+                now.missed_turns);
+            this->reported_counts = now;
         }
     }
 
@@ -119,6 +152,9 @@ protected:
     rclcpp::Publisher<ImuMsg>::SharedPtr imu_pub;
     rclcpp::Subscription<MotorStatesMsg>::SharedPtr motors_sub;
     rclcpp::TimerBase::SharedPtr timer;
+
+    lidar::sick::TurnAssembler::Counts reported_counts;
+    std::unique_ptr<lidar::sick::Driver> driver;  // last: it uses the others
 };
 
 }  // namespace lance
