@@ -67,14 +67,14 @@ template<typename Config>
 Config wantedConfig(const MotorSetup& setup)
 {
     using namespace phoenix::signals;
-    const MotorType& type = setup.type;
+    const SpeedControl& speed = setup.speed;
 
     Config config;
-    config.Slot0.kP = type.p_v_per_rps;
-    config.Slot0.kI = type.i_v_per_turn;
-    config.Slot0.kD = type.d_v_per_rpss;
-    config.Slot0.kV = type.feedforward_v_per_rps;
-    config.MotorOutput.DutyCycleNeutralDeadband = type.deadband_share;
+    config.Slot0.kP = speed.p_v_per_rps;
+    config.Slot0.kI = speed.i_v_per_turn;
+    config.Slot0.kD = speed.d_v_per_rpss;
+    config.Slot0.kV = speed.feedforward_v_per_rps;
+    config.MotorOutput.DutyCycleNeutralDeadband = speed.deadband_share;
     config.MotorOutput.NeutralMode = NeutralModeValue::Coast;
     config.MotorOutput.Inverted =
         setup.is_inverted ? InvertedValue::Clockwise_Positive
@@ -83,9 +83,10 @@ Config wantedConfig(const MotorSetup& setup)
         units::current::ampere_t{setup.stator_limit_a};
     config.CurrentLimits.StatorCurrentLimitEnable = true;
     config.CurrentLimits.SupplyCurrentLimitEnable = false;
-    // Without a number Phoenix stops at 16 V, and a track at 80:1 needs 18.4
-    config.Voltage.PeakForwardVoltage = units::voltage::volt_t{type.max_v};
-    config.Voltage.PeakReverseVoltage = units::voltage::volt_t{-type.max_v};
+    config.Voltage.PeakForwardVoltage =
+        units::voltage::volt_t{setup.type.max_v};
+    config.Voltage.PeakReverseVoltage =
+        units::voltage::volt_t{-setup.type.max_v};
 
     if constexpr (std::is_same_v<Config, configs::TalonFXSConfiguration>)
     {
@@ -292,7 +293,7 @@ public:
             const double volts =
                 command.mode == MotorMode::Voltage
                     ? command.value
-                    : command.value * this->setup.type.feedforward_v_per_rps;
+                    : command.value * this->setup.speed.feedforward_v_per_rps;
             this->talon().SetControl(
                 controls::VoltageOut{units::voltage::volt_t{volts}}
                     .WithEnableFOC(false)
