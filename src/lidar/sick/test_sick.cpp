@@ -4,6 +4,8 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
+#include <fstream>
 #include <functional>
 
 #include "lidar/sick/clock_estimator.hpp"
@@ -187,6 +189,103 @@ TEST(SickClock, FollowsDriftIgnoresDelaysAndNoticesARestart)
         static_cast<double>(clock.toHostNs(0, restarted_ns) - restarted_ns),
         0.,
         20'000.);
+}
+
+// The real sensor on 29 December 2026: tilted four ways, and lying still in
+// between. After 76 s its IMU corrected its accelerometer by itself.
+TEST(SickImu, LiesLevelAlthoughTheSensorSaysItLeans)
+{
+    struct Sample  // us, mm/s^2, 1e-4 rad/s, 0.01 C, 1e-4
+    {
+        uint32_t time_us;
+        int16_t acceleration[3], turn_rate[3], temperature, orientation[4];
+        int16_t padding;
+    };
+    constexpr size_t SAMPLE_BYTES = 26;
+
+    std::ifstream file{
+        std::string{TEST_DATA_DIR} + "/tilted_four_ways.imu",
+        std::ios::binary};
+    ImuCorrection correction;
+    correction.begin("23170008");
+    Eigen::Vector3d up_by_sensor{0., 0., 0.};
+    Eigen::Vector3d up_by_us{0., 0., 0.};
+    Eigen::Vector3d pull{0., 0., 0.};
+    Sample raw{};
+    size_t num_samples = 0;
+
+    while (file.read(reinterpret_cast<char*>(&raw), SAMPLE_BYTES))
+    {
+        const ImuReading reading{
+            .acceleration_mps2 =
+                Eigen::Vector3f{
+                                Eigen::Map<Eigen::Vector3<int16_t>>{raw.acceleration}
+                        .cast<float>()}
+                *
+                1e-3f,
+            .turn_rate_radps =
+                Eigen::Vector3f{
+                                Eigen::Map<Eigen::Vector3<int16_t>>{raw.turn_rate}
+                        .cast<float>()}
+                *
+                1e-4f,
+            .orientation =
+                Eigen::Quaternionf{
+                                static_cast<float>(raw.orientation[0]),
+                                static_cast<float>(raw.orientation[1]),
+                                static_cast<float>(raw.orientation[2]),
+                                static_cast<float>(raw.orientation[3])}
+                    .normalized(),
+            .sensor_time_us = raw.time_us
+        };
+        correction.setTemperature(raw.temperature * 0.01);
+        const ImuSample sample = correction.correct(
+            reading,
+            static_cast<uint64_t>(raw.time_us) * 1000);
+
+        num_samples++;
+        if (num_samples > 400 && num_samples <= 500)  // the first rest
+        {
+            const Eigen::Vector3d up = Eigen::Vector3d::UnitZ();
+            up_by_sensor += reading.orientation.cast<double>().conjugate() * up;
+            up_by_us += sample.orientation.conjugate() * up;
+            pull += sample.acceleration_mps2;
+        }
+    }
+
+    const auto angleDeg = [](const Eigen::Vector3d& a, const Eigen::Vector3d& b)
+    { return std::atan2(a.cross(b).norm(), a.dot(b)) * 180. / M_PI; };
+    EXPECT_GT(num_samples, 10'000u);
+    EXPECT_GT(angleDeg(up_by_sensor, pull), 2.);
+    EXPECT_LT(angleDeg(up_by_us, pull), 0.1);
+    EXPECT_NEAR(pull.norm() / 100., 9.8, 0.03);
+}
+
+// Telegrams arrive evenly, but single ones up to 8 ms late. What the sensor
+// writes into them strays by 3 ms.
+TEST(SickImu, TimesFollowTheSamplesNotTheNetwork)
+{
+    ImuTiming timing;
+    double worst_ms = 0.;
+
+    for (int i = 0; i < 1000; i++)
+    {
+        const double true_ms = 9.9 * i;
+        const double strayed_ms = true_ms + 5. + 1.5 * std::sin(i * 0.005);
+        const double late_ms = i % 3 == 0 ? 8. : 0.;
+        const uint64_t moment_ns = timing.momentNs(
+            static_cast<uint64_t>(strayed_ms * 1000.),
+            static_cast<uint64_t>((true_ms + 10.5 + late_ms) * 1e6));
+
+        if (i > 25)
+        {
+            worst_ms = std::max(
+                worst_ms,
+                std::abs(static_cast<double>(moment_ns) * 1e-6 - true_ms));
+        }
+    }
+
+    EXPECT_LT(worst_ms, 0.5);
 }
 
 TEST(SickSession, SetsEverythingAndSavesNothing)

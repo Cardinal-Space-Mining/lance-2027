@@ -161,6 +161,7 @@ std::string Driver::receiveUntilItEnds(Session& session)
     float temperature_c = 0.f;
 
     this->assembler.reset();
+    this->imu.begin(session.serialNumber());
 
     while (this->receiver.receive(telegrams, RECEIVE_TIMEOUT_MS) >= 0)
     {
@@ -210,6 +211,7 @@ std::string Driver::receiveUntilItEnds(Session& session)
 
             trouble = health.trouble;
             temperature_c = health.temperature_c;
+            this->imu.setTemperature(temperature_c);
             health_due_at = now + HEALTH_PERIOD;
         }
 
@@ -254,11 +256,7 @@ std::string_view Driver::handleImu(Bytes telegram, uint64_t received_ns)
         return problem;
     }
 
-    this->on_imu(
-        {.stamp_ns = static_cast<int64_t>(received_ns),
-         .acceleration_mps2 = reading.acceleration_mps2.cast<double>(),
-         .turn_rate_radps = reading.turn_rate_radps.cast<double>(),
-         .orientation = reading.orientation.cast<double>()});
+    this->on_imu(this->imu.correct(reading, received_ns));
     return "";
 }
 
