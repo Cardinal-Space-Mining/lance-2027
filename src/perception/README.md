@@ -25,14 +25,29 @@ From scans, IMU and motors to two answers: where the robot is ([`PoseEstimate`](
     stores the points and fits the surfaces that they are on.
   - Whoever needs it goes through it with `forEach()`: nobody gets a copy.
   - Beams that came back with nothing aren't used. In 2026 that was an option, and switched off.
-- **The terrain grid is a placeholder,** the lowest point of the map in each cell, not good enough to drive by. It is there so that every interface around it works, also on real
-  recordings.
+- **The terrain grid** ([terrain/](terrain/terrain.hpp)): what is a rock, a crater or too steep, 4 times a second, by Brandon's rules from the hands-free program, on our map.
+  - [`Terrain`](terrain/terrain.hpp) has the rules, [`ground_level`](terrain/ground_level.hpp) says how high the ground would be without rocks and holes, [`hollows`](terrain/hollows.hpp) finds places
+    that are lower than all their sides, [`cells`](terrain/cells.hpp) puts marked cells together.
+  - **At KSC,** with the rocks labelled by hand, in grids 5 s apart, by the rule of 2026: a rock counts as found if a third of what was seen of it is blocked, with the robot up to 3.5 m away.
+
+    | | Match 1 | Match 2 | 2026 | 2026's check by footprint |
+    | --- | ---: | ---: | ---: | ---: |
+    | Rocks found, of all looks | 93 % | 97 % | 47 and 30 % | 83 and 90 % |
+    | The crater found, of all looks | 100 % | 100 % | none (match 1) | not measured |
+    | False rocks, per m² of seen ground | 0.012 | 0.009 | not measured | not measured |
+    | False craters, per m² | 0 | 0.001 | none, as it finds none | not measured |
+    | Ground driven over in the next minute, called blocked | 0.4 % | 1.0 % | 1.6 and 2.0 % | not measured |
+
+    The one rock that is never found in match 1 is drawn half a metre beside its stone. False marks are counted 30 cm off the walls and not round the berm box. An update takes 11 ms on one
+    thread of the desktop, and [`eval/terrain.py`](../../eval/terrain.py) makes these numbers.
+  - **These aren't fresh recordings:** Brandon tuned the steps for rocks on match 2, and the rule for hollows was made with both craters in sight. What it does at UCF nobody has looked at.
+  - **Never seen stays unknown,** also in the middle of ground that was seen. Walls, the column and the robot's own heaps count as rocks: the grid doesn't know the arena.
+  - **The robot's own ground** is where its outline has been. Where it dug or dumped beside that, nobody tells perception yet, so a fresh heap behind it is a rock.
 
 ## To port
 
 | Folder | What | From cardinal-perception | How |
 | --- | --- | --- | --- |
-| `terrain/` | Height, steps, slope, rocks, craters, own traces | `traversibility_gen`, and Brandon's map rules (`autonomy/perception.py`) | Written new, on the grid |
 | `rock_layer/` | Adds rocks that the rules miss | Brandon's network | After its [card](../../models/rock_layer/model.yaml) is complete |
 
 **Not coming along:** tag detection (and with it OpenCV), the path planner, the mining query, the options that switch code on and off at build

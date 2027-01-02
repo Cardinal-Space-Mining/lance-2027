@@ -38,9 +38,12 @@ Defaults live next to the code that uses them. Another value goes into `config/t
 | perception | `map.replaced_depth_m` | 0.05 | 0 to 0.5 | A new surface removes what is up to this far behind it |
 | perception | `map.kept_range_m` | 9 | 2 to 50 | What is further ahead, behind or beside the robot is forgotten |
 | perception | `map.kept_height_m` | 1 | 0.3 to 20 | The same above and below it |
-| perception | `grid_resolution_m` | 0.05 | 0.02 to 0.2 | Side of a cell of the terrain grid |
-| perception | `grid_size_m` | 12 | 5 to 40 | Side of the terrain grid, with the start in its middle |
-| perception | `rock_step_m` | 0.055 | 0.02 to 0.2 | Higher than its surroundings by this much is a rock |
+| perception | `terrain.resolution_m` | 0.05 | 0.02 to 0.2 | Side of a cell |
+| perception | `terrain.size_m` | 16 | 5 to 40 | Side of the grid, with the start in its middle |
+| perception | `terrain.rock_step_m` | 0.055 | 0.02 to 0.2 | Higher than the ground around it by this much is a rock |
+| perception | `terrain.own_rock_step_m` | 0.11 | 0.02 to 0.3 | The same where the robot has driven |
+| perception | `terrain.crater_depth_m` | 0.04 | 0.01 to 0.2 | Lower than all sides by this much is a crater |
+| perception | `terrain.steepest_deg` | 25 | 5 to 45 | Steeper ground is blocked |
 | perception | `use_rock_layer` | false |  | Let the trained layer add rocks that the rules miss |
 
 *Made from the code by `pixi run docs`. Don't edit.*

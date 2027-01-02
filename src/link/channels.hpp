@@ -63,7 +63,7 @@ inline constexpr std::array<Channel, 9> CHANNELS{{
     {6, topics::AUTONOMY_STATE, "lance_msgs/msg/AutonomyState",
         Direction::Down, Encoding::Plain, 2., false, 15.},
     {7, topics::PERCEPTION_TERRAIN, "lance_msgs/msg/TerrainGrid",
-        Direction::Down, Encoding::Terrain, 1., false, 30.},
+        Direction::Down, Encoding::Terrain, 0.5, false, 30.},
     {8, topics::NODE_STATUS, "lance_msgs/msg/NodeStatus",
         Direction::Down, Encoding::Plain, 0., false, 5.},
     {20, topics::OPERATOR_INPUT, "lance_msgs/msg/OperatorInput",

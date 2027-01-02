@@ -24,9 +24,13 @@ inline constexpr uint8_t KIND_CRATER = 2;
 inline constexpr uint8_t KIND_STEEP = 4;
 inline constexpr uint8_t KIND_LEARNED = 8;
 inline constexpr uint8_t KIND_OWN = 16;
+inline constexpr uint8_t KIND_STEP_UP = 32;
+inline constexpr uint8_t KIND_STEP_DOWN = 64;
 
+/* Row by row, as in TerrainGrid.msg, which says what the numbers mean. */
 struct TerrainGrid
 {
+    int64_t stamp_ns{0};  // of the newest scan in it
     double resolution_m{0.05};
     double origin_x_m{0.};
     double origin_y_m{0.};
@@ -34,6 +38,7 @@ struct TerrainGrid
     size_t height{0};
 
     std::vector<int16_t> height_mm;
+    std::vector<uint8_t> num_hits;
     std::vector<uint8_t> cost;
     std::vector<uint8_t> kind;
 
@@ -42,6 +47,7 @@ struct TerrainGrid
         this->width = width;
         this->height = height;
         this->height_mm.assign(width * height, HEIGHT_UNKNOWN);
+        this->num_hits.assign(width * height, 0);
         this->cost.assign(width * height, COST_UNKNOWN);
         this->kind.assign(width * height, 0);
     }

@@ -270,12 +270,14 @@ PoseEstimateMsg toMsg(const perception::PoseEstimate& pose)
 perception::TerrainGrid fromMsg(const TerrainGridMsg& msg)
 {
     perception::TerrainGrid grid;
+    grid.stamp_ns = toNs(msg.header.stamp);
     grid.resolution_m = msg.resolution_m;
     grid.origin_x_m = msg.origin_x_m;
     grid.origin_y_m = msg.origin_y_m;
     grid.width = msg.width;
     grid.height = msg.height;
     grid.height_mm = msg.height_mm;
+    grid.num_hits = msg.num_hits;
     grid.cost = msg.cost;
     grid.kind = msg.kind;
     return grid;
@@ -284,6 +286,7 @@ perception::TerrainGrid fromMsg(const TerrainGridMsg& msg)
 TerrainGridMsg toMsg(const perception::TerrainGrid& grid)
 {
     TerrainGridMsg msg;
+    msg.header.stamp = toStamp(grid.stamp_ns);
     msg.header.frame_id = "odom";
     msg.resolution_m = toFloat(grid.resolution_m);
     msg.origin_x_m = toFloat(grid.origin_x_m);
@@ -291,6 +294,7 @@ TerrainGridMsg toMsg(const perception::TerrainGrid& grid)
     msg.width = static_cast<uint16_t>(grid.width);
     msg.height = static_cast<uint16_t>(grid.height);
     msg.height_mm = grid.height_mm;
+    msg.num_hits = grid.num_hits;
     msg.cost = grid.cost;
     msg.kind = grid.kind;
     return msg;
