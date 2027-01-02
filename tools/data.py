@@ -14,6 +14,7 @@ exactly one file, forever. To change a file, add a new entry.
 import argparse
 import hashlib
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -100,31 +101,46 @@ def get(names):
             part.rename(target)
 
 
+def write_entry(name, entry):
+    """Adds it to the catalog, or puts it in the place of the one that has no
+    file yet. The comments in there stay."""
+    text = yaml.safe_dump(
+        {name: entry}, sort_keys=False, allow_unicode=True, width=110)
+    block = ''.join(f'  {line}\n' for line in text.splitlines())
+    catalog = CATALOG.read_text().rstrip('\n') + '\n'
+    old = re.search(rf'^  {re.escape(name)}:\n(?:    .*\n)+', catalog, re.M)
+
+    if old:
+        catalog = catalog[:old.start()] + block + catalog[old.end():]
+    else:
+        catalog += '\n' + block
+
+    CATALOG.write_text(catalog)
+
+
 def add(arguments):
     file = Path(arguments.file)
     catalog = load()
-    if arguments.id in catalog['files']:
+    planned = catalog['files'].get(arguments.id, {})
+    if planned.get('sha256'):
         sys.exit(f'{arguments.id} exists. Files never change: choose a new id')
 
     entry = {
+        **planned,
         'about': arguments.about,
         'file': file.name,
         'mb': round(file.stat().st_size / 1e6, 1),
         'sha256': sha256(file),
         'url': None,
-        'sets': arguments.set or [],
+        'sets': arguments.set or planned.get('sets', []),
         'note': 'added here, still to upload'
     }
-    text = yaml.safe_dump(
-        {arguments.id: entry}, sort_keys=False, allow_unicode=True, width=110)
-
-    with open(CATALOG, 'a') as stream:
-        stream.write(
-            '\n' + ''.join(f'  {line}\n' for line in text.splitlines()))
+    write_entry(arguments.id, entry)
 
     target = path_of(arguments.id, entry)
     target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(file, target)
+    if not (target.exists() and target.samefile(file)):
+        shutil.copy2(file, target)
 
     repository, _, tag = catalog['upload_to'].partition('@')
     print(
