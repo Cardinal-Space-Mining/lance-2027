@@ -8,6 +8,7 @@
 #include <fstream>
 #include <functional>
 
+#include "lidar/ghost_filter.hpp"
 #include "lidar/sick/clock_estimator.hpp"
 #include "lidar/sick/driver.hpp"
 #include "lidar/sick/fake_sensor.hpp"
@@ -189,6 +190,29 @@ TEST(SickClock, FollowsDriftIgnoresDelaysAndNoticesARestart)
         static_cast<double>(clock.toHostNs(0, restarted_ns) - restarted_ns),
         0.,
         20'000.);
+}
+
+// The number is that of the classifier of lance-2026 for the same scans. These
+// are the first 30 of its 600 trees: enough to take every kind of input.
+TEST(GhostFilter, FindsTheSameGhostsAsIn2026)
+{
+    GhostFilter filter{
+        std::string{TEST_DATA_DIR} + "/ghost_filter_30_trees.txt"};
+    TurnAssembler assembler;
+    std::vector<size_t> num_ghosts;
+
+    for (const Segment& segment : recordedSegments())
+    {
+        if (auto scan = assembler.add(segment, 0))
+        {
+            filter.mark(*scan);
+            num_ghosts.push_back(
+                static_cast<size_t>(
+                    std::ranges::count(scan->flags, FLAG_GHOST)));
+        }
+    }
+
+    EXPECT_EQ(num_ghosts, (std::vector<size_t>{12, 12, 13, 14, 16}));
 }
 
 // The real sensor on 29 December 2026: tilted four ways, and lying still in

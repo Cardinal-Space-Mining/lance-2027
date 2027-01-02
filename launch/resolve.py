@@ -17,6 +17,8 @@ from pathlib import Path
 
 import yaml
 
+from tools import data
+
 ROOT = Path(__file__).resolve().parents[1]
 
 WORDS = {
@@ -65,6 +67,7 @@ class LaunchError(Exception):
 
 
 CONTAINER = 'src/motors/container/motors_container'
+GHOST_FILTER = 'ghost-filter-1'  # of data/catalog.yaml
 
 
 def load(name):
@@ -276,6 +279,8 @@ def values_for(name, is_ours, config, launch):
             launch['given'].get('robot_address') or find_robot_address())
     if name == 'lidar' and source == 'live':
         values['address'] = load('machines.yaml')['sensors']['lidar']
+        weights = data.load()['files'][GHOST_FILTER]
+        values['ghost_weights'] = str(data.path_of(GHOST_FILTER, weights))
 
     # Mission control's perception is tuned like the robot's
     tuned_as = name.removeprefix('station_')

@@ -26,9 +26,12 @@ corrects only the times. How it is measured: csm-dev `notebook/2026-12-lidar-imu
 It needs UDP ports 2115 and 2116. **On a Mac the firewall drops them** unless our program is allowed, again after every build that changed it: with the firewall off, or allowed in
 System Settings.
 
-## To port
+## Returns that are marked
 
-| What | From | Notes |
+Nothing is removed: a scan says what each return is taken for, and perception decides.
+
+| | What | How |
 | --- | --- | --- |
-| Ghost filter | multiscan-driver `src/ghost`, `artifact_filter` | Sets `FLAG_GHOST`. Card: [models/ghost_filter](../../models/ghost_filter/model.yaml) |
-| Dust | cardinal-perception | Brighter than 0.8 of full scale and closer than 1.7 m: sets `FLAG_DUST` |
+| `FLAG_GHOST` | Something between the near and the far side of an edge | [`ghost_filter`](ghost_filter.hpp): 600 trees, 7 ms a scan. Its [card](../../models/ghost_filter/model.yaml). Without the weights (`pixi run data get robot`) the node warns and goes on |
+| `FLAG_DUST` | Dust in the air | [`dust`](dust.hpp): closer than 1.7 m and brighter than 0.8 of full scale |
+| `FLAG_REFLECTOR` | A reflective board | The sensor says so |

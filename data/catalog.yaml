@@ -51,12 +51,12 @@ files:
 
   ghost-filter-1:
     about: Weights of the ghost filter that ran in lance-2026
-    file: ghost-filter-1.onnx
-    mb: null
-    sha256: null
+    file: ghost-filter-1.txt
+    mb: 1.3
+    sha256: 956f9e3f84b19323a4c48b165e9f08656c90ce358b10cbd63f68dc14f6e0bf11
     url: null
     sets: [robot]
-    note: to be exported from multiscan-driver/models/artifact_full
+    note: multiscan-driver 2d1c800, models/artifact_full.model.txt. Not uploaded yet
 
   rock-layer-1:
     about: Weights of Brandon's rock network (weights_real_t90)
