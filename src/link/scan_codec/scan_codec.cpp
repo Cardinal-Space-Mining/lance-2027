@@ -3,7 +3,7 @@
 #include "link/scan_codec/scan_codec.hpp"
 
 #include <algorithm>
-#include <iterator>
+#include <array>
 
 #include "link/scan_codec/scan_codec_model.hpp"
 #include "link/scan_codec/scan_codec_tables.hpp"
@@ -102,10 +102,12 @@ public:
              static_cast<uint16_t>(begins[symbol + 1] - begins[symbol])});
     }
 
-    std::vector<uint8_t> finish() const
+    /* Appends them to the bytes. */
+    void finish(std::vector<uint8_t>& bytes) const
     {
-        std::vector<uint8_t> reversed;
-        reversed.reserve(4096);
+        // A symbol takes two bytes at most, and x four at the end
+        std::array<uint8_t, 2 * 3 * NUM_BEAMS + 4> buffer;
+        uint8_t* first = buffer.data() + buffer.size();
         uint32_t x = LEAST_X;
 
         for (size_t i = this->symbols.size(); i-- > 0;)
@@ -113,7 +115,7 @@ public:
             const auto& [begin, share] = this->symbols[i];
             while (x >= (LEAST_X >> SHARE_BITS << 8) * share)
             {
-                reversed.push_back(static_cast<uint8_t>(x));
+                *--first = static_cast<uint8_t>(x);
                 x >>= 8;
             }
 
@@ -121,10 +123,10 @@ public:
         }
         for (const int shift : {24, 16, 8, 0})
         {
-            reversed.push_back(static_cast<uint8_t>(x >> shift));
+            *--first = static_cast<uint8_t>(x >> shift);
         }
 
-        return {reversed.rbegin(), reversed.rend()};
+        bytes.insert(bytes.end(), first, buffer.data() + buffer.size());
     }
 
 protected:
@@ -197,6 +199,9 @@ protected:
 
 class BitWriter
 {
+public:
+    BitWriter() { this->bytes.reserve(2 * NUM_BEAMS); }
+
 public:
     void add(uint32_t value, uint32_t num_bits)
     {
@@ -293,16 +298,20 @@ std::vector<uint8_t> encodeScan(const lidar::Scan& scan)
     } writer;
     describe(scan, writer);
 
-    const std::vector<uint8_t> coded = writer.symbols.finish();
-    const std::vector<uint8_t>& loose = writer.bits.finish();
     std::vector<uint8_t> bytes{
         FORMAT,
         static_cast<uint8_t>(STEP_MM),
         static_cast<uint8_t>(TABLES_VERSION),
         static_cast<uint8_t>(TABLES_VERSION >> 8),
-        static_cast<uint8_t>(coded.size()),
-        static_cast<uint8_t>(coded.size() >> 8)};
-    bytes.insert(bytes.end(), coded.begin(), coded.end());
+        0,
+        0};
+    writer.symbols.finish(bytes);
+
+    const size_t coded_bytes = bytes.size() - HEADER_BYTES;
+    bytes[4] = static_cast<uint8_t>(coded_bytes);
+    bytes[5] = static_cast<uint8_t>(coded_bytes >> 8);
+
+    const std::vector<uint8_t>& loose = writer.bits.finish();
     bytes.insert(bytes.end(), loose.begin(), loose.end());
     return bytes;
 }

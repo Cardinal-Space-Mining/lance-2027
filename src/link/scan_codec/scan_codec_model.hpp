@@ -10,8 +10,8 @@
 //     this layer         L   X
 //     the layer below    UL  U  UR      the whole layer is known
 //
-// Each layer begins at another azimuth, so U isn't the same column: below() is the
-// column that points closest to X.
+// Each layer begins at another azimuth, so U isn't the same column, but the one
+// that points closest to X: SHIFTS further.
 //
 // Anything changed here? Train new tables, and count FORMAT up.
 
@@ -46,15 +46,12 @@ constexpr uint32_t MOST_MM = 32767;
  * even one of them: always up would make every distance 0.5 mm too long. */
 constexpr uint16_t toSteps(uint32_t range_mm)
 {
-    if (range_mm == 0 || range_mm > MOST_MM)
-    {
-        return 0;
-    }
+    static_assert(STEP_MM == 2);
 
-    const uint32_t steps = (range_mm + 1) / STEP_MM;
-    const bool is_between = range_mm % STEP_MM == 1;
-    return static_cast<uint16_t>(
-        is_between && steps % 2 == 1 && steps > 1 ? steps - 1 : steps);
+    const uint32_t whole = range_mm / STEP_MM;
+    const uint32_t is_between_and_odd = range_mm & whole & 1u;
+    const uint32_t steps = whole + is_between_and_odd + (range_mm == 1);
+    return static_cast<uint16_t>(range_mm > MOST_MM ? 0 : steps);
 }
 
 constexpr uint16_t toMm(uint32_t steps)
@@ -122,27 +119,32 @@ struct Expectation
 };
 
 /* How many columns further the layer below points to the same side. */
-inline size_t below(size_t layer, size_t column)
+inline std::array<size_t, NUM_LAYERS> computeShifts()
 {
-    static const auto SHIFTS = []()
-    {
-        constexpr double TURN_RAD = 2. * std::numbers::pi;
-        std::array<size_t, NUM_LAYERS> shifts{};
-        for (size_t layer = 1; layer < NUM_LAYERS; layer++)
-        {
-            const double apart_rad = std::remainder(
-                lidar::layerDirection(layer).first_azimuth_rad -
-                    lidar::layerDirection(layer - 1).first_azimuth_rad,
-                TURN_RAD);
-            const long columns =
-                std::lround(apart_rad / TURN_RAD * double{NUM_COLUMNS});
-            shifts[layer] =
-                static_cast<size_t>(columns + long{NUM_COLUMNS}) % NUM_COLUMNS;
-        }
+    constexpr double TURN_RAD = 2. * std::numbers::pi;
+    std::array<size_t, NUM_LAYERS> shifts{};
 
-        return shifts;
-    }();
-    return (column + SHIFTS[layer]) % NUM_COLUMNS;
+    for (size_t layer = 1; layer < NUM_LAYERS; layer++)
+    {
+        const double apart_rad = std::remainder(
+            lidar::layerDirection(layer).first_azimuth_rad -
+                lidar::layerDirection(layer - 1).first_azimuth_rad,
+            TURN_RAD);
+        const long columns =
+            std::lround(apart_rad / TURN_RAD * double{NUM_COLUMNS});
+        shifts[layer] =
+            static_cast<size_t>(columns + long{NUM_COLUMNS}) % NUM_COLUMNS;
+    }
+
+    return shifts;
+}
+
+inline const std::array<size_t, NUM_LAYERS> SHIFTS = computeShifts();
+
+/* Which column further round, for columns up to a turn too far. */
+inline size_t within(size_t column)
+{
+    return column < NUM_COLUMNS ? column : column - NUM_COLUMNS;
 }
 
 inline uint32_t floorLog2(uint32_t value)
@@ -160,9 +162,9 @@ inline Expectation expect(const Known& known, size_t layer, size_t column)
     const bool has_left = column > 0;
     const bool has_below = layer > 0;
     const size_t row = has_below ? (layer - 1) * NUM_COLUMNS : 0;
-    const size_t u = has_below ? below(layer, column) : 0;
-    const size_t ul = (u + NUM_COLUMNS - 1) % NUM_COLUMNS;
-    const size_t ur = (u + 1) % NUM_COLUMNS;
+    const size_t u = within(column + SHIFTS[layer]);
+    const size_t ul = within(u + NUM_COLUMNS - 1);
+    const size_t ur = within(u + 1);
 
     const uint32_t L = at(known.steps, has_left, beam - 1);
     const uint32_t U = at(known.steps, has_below, row + u);
@@ -216,21 +218,34 @@ inline Expectation expect(const Known& known, size_t layer, size_t column)
     return expected;
 }
 
-/* Everything that is sent of a scan, in its order. The encoder writes it down,
- * the trainer counts it. */
-template<typename Listener>
-void describe(const lidar::Scan& scan, Listener& listener)
+inline Known toKnown(const lidar::Scan& scan)
 {
     Known known;
 
     for (size_t beam = 0; beam < NUM_BEAMS; beam++)
     {
-        const Expectation expected =
-            expect(known, beam / NUM_COLUMNS, beam % NUM_COLUMNS);
         const uint16_t steps =
             scan.isSolid(beam) ? toSteps(scan.range_mm[beam]) : 0;
-        const bool is_reflector =
+        known.steps[beam] = steps;
+        known.is_reflector[beam] =
             steps > 0 && (scan.flags[beam] & lidar::FLAG_REFLECTOR);
+    }
+
+    return known;
+}
+
+/* Everything that is sent of a scan, in its order. The encoder writes it down,
+ * the trainer counts it. */
+template<typename Listener>
+void describe(const lidar::Scan& scan, Listener& listener)
+{
+    Known known = toKnown(scan);
+
+    for (size_t beam = 0; beam < NUM_BEAMS; beam++)
+    {
+        const Expectation expected =
+            expect(known, beam / NUM_COLUMNS, beam % NUM_COLUMNS);
+        const uint16_t steps = known.steps[beam];
 
         listener.hasReturn(expected.return_case, steps > 0);
         if (steps == 0)
@@ -238,7 +253,8 @@ void describe(const lidar::Scan& scan, Listener& listener)
             continue;
         }
 
-        listener.isReflector(expected.reflector_case, is_reflector);
+        listener.isReflector(expected.reflector_case, known.is_reflector[beam]);
+
         if (expected.steps == 0)
         {
             listener.looseBits(steps, BITS_OF_STEPS);
@@ -255,8 +271,6 @@ void describe(const lidar::Scan& scan, Listener& listener)
             }
         }
 
-        known.steps[beam] = steps;
-        known.is_reflector[beam] = is_reflector;
         known.last = steps;
     }
 }
