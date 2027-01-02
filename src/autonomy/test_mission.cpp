@@ -136,4 +136,32 @@ TEST(Localize, GoesToTheBoardsAndIsDoneOnceItKnowsItsPlace)
     EXPECT_EQ(step.command.drive_speed_mps, 0.);
 }
 
+// In the simulator it dug itself in by turning, and went on turning.
+TEST(Recover, BacksOutAndGoesAheadIfItCannot)
+{
+    const RecoverParams params;
+    Recover task{30., LANCE2, params};
+    auto terrain = std::make_shared<perception::TerrainGrid>();
+    terrain->origin_m = {-4., -4.};
+    terrain->resize({160, 160});
+    terrain->cost.assign(terrain->numCells(), perception::COST_FREE);
+
+    Situation now{.robot = LANCE2, .arena = ALL_ARENAS[0]};
+    now.pose.is_tracking = true;
+    now.terrain = terrain;
+    Step step = task.step(now);
+    EXPECT_LT(step.command.drive_speed_mps, 0.);
+    EXPECT_EQ(step.command.turn_rate_radps, 0.);
+
+    for (; now.time_s < 4.5; now.time_s += 0.05)
+    {
+        step = task.step(now);  // and it doesn't move
+    }
+
+    EXPECT_GT(step.command.drive_speed_mps, 0.);
+
+    now.pose.odom_from_base.translation().x() = params.distance_m + 0.01;
+    EXPECT_EQ(task.step(now).progress, Progress::Done);
+}
+
 }  // namespace lance::autonomy

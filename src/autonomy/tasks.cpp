@@ -15,34 +15,16 @@ namespace lance::autonomy
 namespace
 {
 
-/* PLACEHOLDER: stands still, then fails. */
+/* PLACEHOLDER: stands still until its time is up. */
 class MissingTask : public Task
 {
 public:
     using Task::Task;
 
-    Step step(const Situation& now) override
+    Step step(const Situation&) override
     {
-        if (this->began_s < 0.)
-        {
-            this->began_s = now.time_s;
-        }
-
-        Step step;
-        step.stage = "placeholder";
-        step.reason = "this task isn't ported yet";
-
-        if (now.time_s - this->began_s > 2.)
-        {
-            step.progress = this->kind == TaskKind::Recover ? Progress::Done
-                                                            : Progress::Failed;
-        }
-
-        return step;
+        return {.stage = "placeholder", .reason = "this task isn't ported yet"};
     }
-
-protected:
-    double began_s{-1.};
 };
 
 /* Where to dig: as close to the middle of the zone as the robot fits, and best
@@ -195,7 +177,7 @@ public:
 
         // What the ground is like shows on the way
         Step step = this->navigator.step(now);
-        if (step.progress == Progress::Failed)
+        if (step.progress == Progress::Failed && !this->navigator.isStuck())
         {
             this->place_to_dig.avoid(*this->goal);
             this->goal.reset();
@@ -219,6 +201,7 @@ protected:
 void TaskParams::describe(ParamSet& set)
 {
     set.addGroup("localize", this->localize);
+    set.addGroup("recover", this->recover);
     set.addGroup("drive", this->drive);
 }
 
@@ -232,6 +215,11 @@ std::unique_ptr<Task> makeTask(
     {
         case TaskKind::Localize:
             return std::make_unique<Localize>(time_limit_s, params.localize);
+        case TaskKind::Recover:
+            return std::make_unique<Recover>(
+                time_limit_s,
+                robot,
+                params.recover);
         case TaskKind::DriveToDig:
             return std::make_unique<DriveToDig>(
                 time_limit_s,

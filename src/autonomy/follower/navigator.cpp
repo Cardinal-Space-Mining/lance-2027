@@ -63,6 +63,7 @@ void Navigator::goTo(const Pose2& goal_on_map)
 {
     this->goal_on_map = goal_on_map;
     this->follower.forgetPath();
+    this->stuck.forget();
 }
 
 Step Navigator::step(const Situation& now)
@@ -114,6 +115,13 @@ Step Navigator::step(const Situation& now)
             this->stand(step, "");
             step.progress = Progress::Done;
             break;
+    }
+
+    this->stuck.update(robot_at, now.time_s, step.command);
+    if (this->stuck.isStuck())
+    {
+        this->stand(step, "it is told to move and doesn't");
+        step.progress = Progress::Failed;
     }
 
     step.path = this->shownPath();

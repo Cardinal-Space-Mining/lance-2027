@@ -12,8 +12,9 @@ What the robot does by itself, in full autonomy and in the driver's assists. Des
 - [`follower/`](follower/navigator.hpp): driving along it. `Navigator` puts both together: **every task that has to get somewhere says `goTo(place)`** and returns what `step` says.
 - [`Localize`](localize.hpp): turns until the reflective boards are in sight, goes to where perception can measure them, and is done once it knows its place. Nothing in sight after a turn and a bit: it says so and fails,
   where lance-2026 turned for the rest of the match.
-- `tasks.cpp`: makes the tasks. `DriveToDig` goes as close to the middle of the zone as the robot fits, and elsewhere if there is no way, until digging chooses a strip. The others stand still and fail, which shows
-  the recoveries at work.
+- `tasks.cpp`: makes the tasks. `DriveToDig` goes as close to the middle of the zone as the robot fits, and elsewhere if there is no way, until digging chooses a strip. The others stand still until their time is up.
+- [`Recover`](recover.hpp): straight back out on its own tracks, or ahead if something is behind, half a metre. Never turning: that is how the robot dug itself in. [`StuckWatch`](follower/stuck.hpp) notices that it is told to move
+  and doesn't, after 4 s.
 
 ### How the planner works
 
@@ -48,7 +49,7 @@ odometry started over, and when the robot is more than 20 cm beside the path.
 | --- | --- | --- |
 | `dig.*` | Choosing a strip, digging it, getting a jammed chain free | `dig.py`, lance-2026 `mining_planner` |
 | `dump.*` | Choosing a spot, backing up to it, emptying | `dump.py`, lance-2026 `offload_controller` |
-| `recover.*` | Getting free, in order of how much it costs | `supervisor.py` |
+| `recover.*` | More ways out, in order of what they cost: a jammed chain, a rock under the belly | `supervisor.py` |
 
 The `.py` files are Brandon's, in [hands-free-autonomy](https://github.com/Cardinal-Space-Mining/hands-free-autonomy). They can run here unchanged first, in
 this node's place: `replace:=autonomy=...` ([prototypes](../../prototypes/README.md)).
