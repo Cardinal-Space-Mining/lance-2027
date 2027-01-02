@@ -23,17 +23,18 @@ It asks for 5 cm of room first, and if there is no such way, for one without.
 
 ### What was measured
 
-On 1 January 2027 at a desk, LANCE-2's outline, grids of 12 x 12 m at 5 cm from the first 4 minutes of both KSC runs (the map of `kfc-map`, with the placeholder rule for rocks), random places.
-Nothing of this has run on a robot or on soil.
+On 2 January 2027 at a desk, with LANCE-2's outline, on eight terrain grids from both whole KSC matches of 2026, between random places. Nothing of this has run on a robot or on soil.
 
 | | |
 | --- | --- |
-| Ways found between 400 random pairs of places | 381. Whether the other 19 are impossible wasn't checked |
+| Ways found between 400 random pairs of places | 394. Whether the other 6 are impossible wasn't checked |
 | Of these, touching something (checked apart, by the exact overlap of outline and cells) | 0 |
-| Time to plan | 20 to 30 ms in the middle, 207 at worst |
-| Worst on made-up grids, open over all 12 x 12 m | 0.4 s with a way, 1.6 s if it only fits without room, 1.8 s to find out that there is none |
-| Simulated robot, turns at 0.6, drives at 0.9, all 0.4 s late: farthest from the path | 3.4 cm. 8 of 381 drives touched something, by less than 1 cm, where the way had no room |
-| The same, 0.6 s late | 7.4 cm. 22 touched something, by up to 3 to 5 cm |
+| Time to plan | 21 to 46 ms in the middle, 149 at worst |
+| Worst on made-up grids, open over all 12 x 12 m | 0.4 s with a way, 1.6 s if it only fits without room, 1.8 s to find out that there is none (measured before the search got twice as fast) |
+| Simulated robot, turns at 0.6, drives at 0.9, all 0.4 s late: farthest from the path | 3.4 cm. 1 of 394 drives touched something, by less than 1 cm |
+| The same, 0.6 s late, on grids with the old rule for rocks | 7.4 cm. 22 of 381 touched something, by up to 3 to 5 cm |
+
+2026's planner took 2 to 6 ms, 15 times a second: for a point with a radius, without headings. This one plans when something changes, and looks along its path at every new grid.
 
 `Navigator` stands while it plans, when the pose is lost or older than 0.5 s, and when no grid came for 2 s. It plans anew when a new grid blocks the path, when the map moved the goal, when the
 odometry started over, and when the robot is more than 20 cm beside the path.

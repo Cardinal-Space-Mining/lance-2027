@@ -34,8 +34,8 @@ struct NavigatorTest : public testing::Test
     TerrainGrid& layTerrain()
     {
         auto grid = std::make_shared<TerrainGrid>();
-        grid->origin_x_m = grid->origin_y_m = -3.;
-        grid->resize(120, 120);
+        grid->origin_m = {-3., -3.};
+        grid->resize({120, 120});
         grid->cost.assign(grid->cost.size(), perception::COST_FREE);
         this->now.terrain = grid;
         return *grid;
@@ -149,7 +149,7 @@ TEST_F(NavigatorTest, PlansAnewWhenSomethingChanged)
 
     for (const double y_m : {-0.3, 0., 0.3})
     {
-        grid.cost[static_cast<size_t>(grid.cellAt(y_m, y_m))] =
+        grid.cost[static_cast<size_t>(grid.cellAt({y_m, y_m}))] =
             perception::COST_BLOCKED;
     }
 

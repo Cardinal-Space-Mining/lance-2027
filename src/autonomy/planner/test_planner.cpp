@@ -17,8 +17,10 @@ using perception::TerrainGrid;
 /* 6 x 6 m, with a wall across the middle and a gap in it. */
 TerrainGrid wallWithGap(double gap_m)
 {
-    TerrainGrid grid{.origin_x_m = -3., .origin_y_m = -3.};
-    grid.resize(120, 120);
+    TerrainGrid grid{
+        .origin_m = {-3., -3.}
+    };
+    grid.resize({120, 120});
     grid.cost.assign(grid.cost.size(), perception::COST_FREE);
 
     for (double y_m = -2.975; y_m < 3.; y_m += grid.resolution_m)
@@ -27,7 +29,7 @@ TerrainGrid wallWithGap(double gap_m)
         {
             if (std::abs(y_m) > gap_m / 2.)
             {
-                grid.cost[static_cast<size_t>(grid.cellAt(x_m, y_m))] =
+                grid.cost[static_cast<size_t>(grid.cellAt({x_m, y_m}))] =
                     COST_BLOCKED;
             }
         }
@@ -51,7 +53,7 @@ bool touchesSomething(const TerrainGrid& grid, const Pose2& pose)
                  y_m += STEP_M)
             {
                 const Pose2 point = compose(pose, {x_m, y_m});
-                const int64_t cell = grid.cellAt(point.x_m, point.y_m);
+                const int64_t cell = grid.cellAt({point.x_m, point.y_m});
                 if (cell < 0 ||
                     grid.cost[static_cast<size_t>(cell)] == COST_BLOCKED)
                 {

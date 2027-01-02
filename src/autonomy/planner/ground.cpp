@@ -20,10 +20,10 @@ Ground::Ground(
     double room_m,
     double clearance_m) :
     resolution_m{grid.resolution_m},
-    origin_x_m{grid.origin_x_m},
-    origin_y_m{grid.origin_y_m},
-    width{static_cast<int>(grid.width)},
-    height{static_cast<int>(grid.height)}
+    origin_x_m{grid.origin_m.x()},
+    origin_y_m{grid.origin_m.y()},
+    width{grid.size.x()},
+    height{grid.size.y()}
 {
     const Cell at = this->cellAt(robot_at);
     const Footprint under_robot =
