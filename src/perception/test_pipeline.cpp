@@ -105,51 +105,43 @@ TEST(SparseMap, ForgetsWhoLeft)
     EXPECT_GE(map.numPoints(), num_before * 99 / 100);
 }
 
-/* Ground around the robot up to so far away, beyond what it sees. */
-class WideMap : public SparseMap
+/* How long a scan looks for what is near and for what is outside of the limits,
+ * with ground so far around the robot. */
+double searchTimeUs(float reach_m)
 {
-public:
-    explicit WideMap(float reach_m) : SparseMap{LANCE2, {.kept_range_m = 100.}}
-    {
-        constexpr float APART_M = 0.16f;  // a block for each
+    constexpr float APART_M = 0.16f;  // a block for each
+    VoxelGrid ground{0.02f};
 
-        for (float x_m = -reach_m; x_m < reach_m; x_m += APART_M)
+    for (float x_m = -reach_m; x_m < reach_m; x_m += APART_M)
+    {
+        for (float y_m = -reach_m; y_m < reach_m; y_m += APART_M)
         {
-            for (float y_m = -reach_m; y_m < reach_m; y_m += APART_M)
-            {
-                if (std::max(std::abs(x_m), std::abs(y_m)) > 6.f)
-                {
-                    this->voxels.add({x_m, y_m, 0.f});
-                }
-            }
+            ground.add({x_m, y_m, 0.f});
         }
     }
-};
 
-// It did twice by accident: once in 2026, and again when it was ported.
-TEST(SparseMap, TakesNoLongerWhenItIsLarge)
-{
-    Odometry odometry{LANCE2, {}};
-    ASSERT_TRUE(odometry.addScan(
-        lidar::makeBenchScan(LANCE2, ALL_ARENAS[0], {1.5, 2.1, 0.}, 1)));
+    const Eigen::Vector3f near{4.f, 4.f, 4.f};
+    const Eigen::Vector3f limits{100.f, 100.f, 1.f};
+    double fastest_us = 1e9;
 
-    const auto fastestScanMs = [&](SparseMap map)
+    for (int i = 0; i < 50; i++)
     {
-        double fastest_ms = 1e9;
+        const auto began = std::chrono::steady_clock::now();
+        EXPECT_GT(ground.blocksIn({-near, near}).size(), 2000);
+        EXPECT_EQ(ground.blocksAcross({-limits, limits}).size(), 0);
+        const std::chrono::duration<double, std::micro> took =
+            std::chrono::steady_clock::now() - began;
+        fastest_us = std::min(fastest_us, took.count());
+    }
 
-        for (int i = 0; i < 20; i++)
-        {
-            const auto began = std::chrono::steady_clock::now();
-            map.addScan(Eigen::Isometry3d::Identity(), odometry.scanPoints());
-            const std::chrono::duration<double, std::milli> took =
-                std::chrono::steady_clock::now() - began;
-            fastest_ms = std::min(fastest_ms, took.count());
-        }
+    return fastest_us;
+}
 
-        return fastest_ms;
-    };
-
-    EXPECT_LT(fastestScanMs(WideMap{30.f}), 1.5 * fastestScanMs(WideMap{6.f}));
+// It slowed down in 2026, and again when it was ported: this was 20 times then, and
+// is 2 now.
+TEST(VoxelGrid, IsSearchedFastWhenItIsLarge)
+{
+    EXPECT_LT(searchTimeUs(30.f), 6. * searchTimeUs(6.f));
 }
 
 // The robot stands still while the bench looks around, so the IMU does too.

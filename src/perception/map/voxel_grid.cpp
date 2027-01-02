@@ -84,6 +84,7 @@ void VoxelGrid::clear()
 {
     this->num_voxels = 0;
     this->regions.clear();
+    this->region_at.clear();
     this->blocks.clear();
 }
 
@@ -126,7 +127,7 @@ VoxelGrid::Blocks VoxelGrid::allBlocks() const
     Blocks found;
     found.reserve(this->blocks.size());
 
-    for (const auto& [place, region] : this->regions)
+    for (const Region& region : this->regions)
     {
         found.insert(found.end(), region.blocks.begin(), region.blocks.end());
     }
@@ -164,20 +165,21 @@ VoxelGrid::Blocks VoxelGrid::blocksIn(const Box& box) const
 
 VoxelGrid::Blocks VoxelGrid::blocksAcross(const Box& box) const
 {
+    const Eigen::AlignedBox3i inside{
+        (box.min() / this->block_m).array().ceil().cast<int>(),
+        (box.max() / this->block_m).array().floor().cast<int>() - 1};
     Blocks found;
 
-    for (const auto& [place, region] : this->regions)
+    for (const Region& region : this->regions)
     {
-        if (box.contains(this->boxOf(region.places.min(), region.places.max())))
+        if (!inside.contains(region.extent))
         {
-            continue;
+            std::ranges::copy_if(
+                region.blocks,
+                std::back_inserter(found),
+                [&](const Block* block)
+                { return !inside.contains(block->place); });
         }
-
-        std::ranges::copy_if(
-            region.blocks,
-            std::back_inserter(found),
-            [&](const Block* block)
-            { return !box.contains(this->boxOf(block->place, block->place)); });
     }
 
     return found;
@@ -194,10 +196,11 @@ void VoxelGrid::forEachRegion(
     // A box can be so large that looking at all there are takes less
     if (sides.cast<double>().prod() > static_cast<double>(this->regions.size()))
     {
-        for (const auto& [place, region] : this->regions)
+        const Eigen::AlignedBox3i wanted{first, last};
+
+        for (const Region& region : this->regions)
         {
-            if ((place.array() >= first.array()).all() &&
-                (place.array() <= last.array()).all())
+            if (wanted.contains(region.place))
             {
                 see(region);
             }
@@ -213,22 +216,14 @@ void VoxelGrid::forEachRegion(
         {
             for (place.z() = first.z(); place.z() <= last.z(); place.z()++)
             {
-                const auto found = this->regions.find(place);
-                if (found != this->regions.end())
+                const auto found = this->region_at.find(place);
+                if (found != this->region_at.end())
                 {
-                    see(found->second);
+                    see(this->regions[found->second]);
                 }
             }
         }
     }
-}
-
-VoxelGrid::Box VoxelGrid::boxOf(const Vector3i& first, const Vector3i& last)
-    const
-{
-    return {
-        first.cast<float>() * this->block_m,
-        (last + Vector3i::Ones()).cast<float>() * this->block_m};
 }
 
 VoxelGrid::Block* VoxelGrid::findBlock(const Vector3i& place) const
@@ -243,8 +238,15 @@ VoxelGrid::Block* VoxelGrid::createBlock(const Vector3i& place)
     block = std::make_unique<Block>();
     block->place = place;
 
-    Region& region = this->regions[blockAt(place)];
-    region.places.extend(place);
+    const auto [at, is_new] =
+        this->region_at.try_emplace(blockAt(place), this->regions.size());
+    if (is_new)
+    {
+        this->regions.push_back({.place = at->first});
+    }
+
+    Region& region = this->regions[at->second];
+    region.extent.extend(place);
     region.blocks.insert(
         std::ranges::lower_bound(
             region.blocks,
@@ -257,18 +259,21 @@ VoxelGrid::Block* VoxelGrid::createBlock(const Vector3i& place)
 
 void VoxelGrid::removeBlock(const Vector3i& place)
 {
-    const auto found = this->regions.find(blockAt(place));
-    Blocks& in_region = found->second.blocks;
-    in_region.erase(
+    const auto at = this->region_at.find(blockAt(place));
+    Region& region = this->regions[at->second];
+    region.blocks.erase(
         std::ranges::lower_bound(
-            in_region,
+            region.blocks,
             alongCurve(place),
             {},
             alongCurveOf));
 
-    if (in_region.empty())
+    if (region.blocks.empty())  // the last one takes its place
     {
-        this->regions.erase(found);
+        this->region_at[this->regions.back().place] = at->second;
+        std::swap(region, this->regions.back());
+        this->regions.pop_back();
+        this->region_at.erase(at);
     }
 
     this->blocks.erase(place);

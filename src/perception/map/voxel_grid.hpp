@@ -116,12 +116,13 @@ protected:
     /* The blocks in a cube of 8 to a side. */
     struct Region
     {
+        Eigen::Vector3i place;  // in regions
         // Sorted along a curve that fills space. Going through them in this order
         // is a tenth faster, as their neighbours are still at hand
         Blocks blocks;
-        // What they take up, or took up once. The ground is flat: it is well
-        // within limits above and below that go through every cube
-        Eigen::AlignedBox3i places;
+        // From which to which there are any, or were once. The ground is flat: it
+        // is well within limits above and below that go through every region
+        Eigen::AlignedBox3i extent;
     };
 
 protected:
@@ -134,8 +135,6 @@ protected:
         const Eigen::Vector3i& first,
         const Eigen::Vector3i& last,
         See&& see) const;
-    /* What blocks from one place to another take up. */
-    Box boxOf(const Eigen::Vector3i& first, const Eigen::Vector3i& last) const;
     Voxel* findVoxel(const Eigen::Vector3i& cell) const;
     Voxel* findMergeable(
         const Eigen::Vector3f& point,
@@ -157,7 +156,9 @@ protected:
     size_t num_voxels{0};
     std::unordered_map<Eigen::Vector3i, std::unique_ptr<Block>, PlaceHash>
         blocks;
-    std::unordered_map<Eigen::Vector3i, Region, PlaceHash> regions;
+    // Every scan goes through all of them, so they are in one piece
+    std::vector<Region> regions;
+    std::unordered_map<Eigen::Vector3i, size_t, PlaceHash> region_at;
 };
 
 }  // namespace lance::perception
