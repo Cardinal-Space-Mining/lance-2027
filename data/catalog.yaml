@@ -12,24 +12,24 @@ upload_to: Cardinal-Space-Mining/lance-2027@data
 
 files:
   ksc-2026-run1:
-    about: KSC competition run 1, 20 May 2026. 93 L on the berm, by hand
+    about: KSC competition run 1, 20 May 2026, whole. 93 L on the berm, by hand
     file: ksc-2026-run1.mcap
-    mb: null
-    sha256: null
-    url: null
+    mb: 801.2
+    sha256: 644bb45588da433c7b7f018d44086030baa843721c7001f3da5785879a279633
+    url: https://github.com/Cardinal-Space-Mining/lance-2027/releases/download/data/ksc-2026-run1.mcap
     sets: [check, train]
     labels: labels/rocks/ksc-2026-run1.json
-    note: made by tools/convert_2026_bag.py
+    note: "converted by tools/convert_2026_bag.py, then complete_2026_recording: level, ghosts and dust marked"
 
   ksc-2026-run2:
-    about: KSC competition run 2, 21 May 2026. 123 L on the berm, by hand
+    about: KSC competition run 2, 21 May 2026, whole. 123 L on the berm, by hand
     file: ksc-2026-run2.mcap
-    mb: null
-    sha256: null
-    url: null
+    mb: 431.0
+    sha256: 6c17dd01e0910ec5f2f62b03c427dfd7d20730dfc73f32d38c99d4465fbc3c08
+    url: https://github.com/Cardinal-Space-Mining/lance-2027/releases/download/data/ksc-2026-run2.mcap
     sets: [check, train]
     labels: labels/rocks/ksc-2026-run2.json
-    note: made by tools/convert_2026_bag.py
+    note: "converted by tools/convert_2026_bag.py, then complete_2026_recording: level, ghosts and dust marked"
 
   ucf-2026-run1:
     about: UCF run 1, 14 May 2026. Another arena and another soil. Rocks not labelled yet
@@ -66,3 +66,13 @@ files:
     url: null
     sets: []
     note: to be exported from hands-free-autonomy; its training data isn't known yet
+
+  hand-2026-12:
+    about: The LiDAR carried through a room by hand, up to 3 m/s and 317 degrees a second, 102 to 130 s. Fast movement
+      for the odometry, which KSC doesn't have
+    file: hand-2026-12.mcap
+    mb: 69.2
+    sha256: df9e3e8ba84ffa0249eb56410e4a6f8e95c1178720e016fb43b1825b86687675
+    url: https://github.com/Cardinal-Space-Mining/lance-2027/releases/download/data/hand-2026-12.mcap
+    sets: [stress]
+    note: "31 December 2026, LANCE-2's multiScan. Without motors. On the floor before and after, 23 cm apart"
