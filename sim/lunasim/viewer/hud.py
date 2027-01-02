@@ -23,7 +23,7 @@ ZONES = (
     ('OFFLOAD', 'construction', (122, 193, 255)),
     ('BERM', 'berm', (255, 103, 86)),
 )
-KEYS = (
+DRIVING_KEYS = (
     ('W A S D', 'drive'),
     ('E', 'dig'),
     ('Q', 'unload'),
@@ -34,7 +34,8 @@ KEYS = (
     ('9 / 0', 'assisted mining / offload'),
     ('P', 'hopper limit in assisted mining'),
     ('H', 'cover'),
-    ('', ''),
+)
+VIEW_KEYS = (
     ('1  2  3  4', 'chase, overhead, robot camera, whole arena'),
     ('V', "next of the arena's cameras"),
     ('Drag, wheel', 'orbit, zoom; right drag pans'),
@@ -42,12 +43,14 @@ KEYS = (
     ('Tab', 'full screen'),
     ('L', "the LiDAR's points in the view"),
     ('Y', 'sound on / off'),
-    ('', ''),
+)
+RUN_KEYS = (
     ('Space', 'pause'),
     ('R', 'start over'),
     ('F1', 'these keys'),
     ('Escape', 'menu'),
 )
+KEYS = (*DRIVING_KEYS, ('', ''), *VIEW_KEYS, ('', ''), *RUN_KEYS)
 
 
 def blend(im, box, paint):

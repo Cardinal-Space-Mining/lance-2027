@@ -1,11 +1,14 @@
 """Serves the dashboard at http://localhost:8080, with what the code knows about
-the robots, arenas and controls as /config.json. Standard library only."""
+the robots, arenas and controls as /config.json, and the meshes of the 3D view
+as /models/NAME."""
 import argparse
 import functools
 import http.server
 import json
 import subprocess
 from pathlib import Path
+
+import models
 
 HERE = Path(__file__).resolve().parent
 
@@ -36,16 +39,24 @@ def table_to_html(markdown):
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     config = b'{}'
+    meshes = {}
 
     def do_GET(self):
-        if self.path.split('?')[0] == '/config.json':
-            self.send_response(200)
-            self.send_header('Content-Type', 'application/json')
-            self.end_headers()
-            self.wfile.write(self.config)
-            return
+        path = self.path.split('?')[0]
+        folder, _, name = path.rpartition('/')
 
-        super().do_GET()
+        if path == '/config.json':
+            self.answer(self.config, 'application/json')
+        elif folder == '/models' and name in self.meshes:
+            self.answer(self.meshes[name], 'application/octet-stream')
+        else:
+            super().do_GET()
+
+    def answer(self, body, kind):
+        self.send_response(200)
+        self.send_header('Content-Type', kind)
+        self.end_headers()
+        self.wfile.write(body)
 
     def end_headers(self):
         self.send_header('Cache-Control', 'no-cache')
@@ -58,13 +69,20 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--robot', default='lance2')
+    parser.add_argument('--arena', default='ksc')
     parser.add_argument('--source', default='live')
     parser.add_argument('--port', type=int, default=8080)
     parser.add_argument('--bridge-port', type=int, default=8765)
     arguments = parser.parse_args()
+    Handler.meshes = {
+        **models.robot_meshes(arguments.robot),
+        **models.arena_mesh(arguments.arena)}
     Handler.config = json.dumps(
         {
             'robot': arguments.robot,
+            'arena': arguments.arena,
+            'models': sorted(Handler.meshes),
+            'motion': models.motion(arguments.robot),
             'source': arguments.source,
             'bridge_port': arguments.bridge_port,
             'robots': json.loads(describe('robots')),

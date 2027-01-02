@@ -26,7 +26,8 @@ defaults: {role: all, robot: lance2, arena: ksc, source: bench, mode: test}
 # Programs by role, in the order of the data.
 # without: sources in which something else does its job.
 programs:
-  lidar: {roles: [all, robot], program: lidar_node, without: [sim, replay]}
+  # With the simulator it marks ghosts and dust in what that one's LiDAR sees
+  lidar: {roles: [all, robot], program: lidar_node, without: [replay]}
   motors: {roles: [all, robot], program: motor_node, without: [sim, replay]}
   perception: {roles: [all, robot], program: perception_node}
   autonomy: {roles: [all, robot], program: autonomy_node}
@@ -39,18 +40,33 @@ programs:
     topics:
       /perception/pose: /station/perception/pose
       /perception/terrain: /station/perception/terrain
+      /perception/surface: /station/perception/surface
       /perception/reset: /station/perception/reset
   controller: {roles: [all, station], program: joy/game_controller_node, without: [replay]}
   operator: {roles: [all, station], program: operator_node, without: [replay]}
   bridge: {roles: [all, station], program: foxglove_bridge/foxglove_bridge}
   dashboard: {roles: [all, station], command: [python3, dashboard/serve.py]}
-  simulator: {roles: [all, robot], command: [python3, -m, lunasim, bridge, --motors, talon], only: [sim]}
+  # Draws for Foxglove what it can't, while it is connected: tools/foxglove
+  foxglove: {roles: [all], program: foxglove_node}
+  station_foxglove:
+    roles: [station]
+    program: foxglove_node
+    topics:
+      /perception/pose: /station/perception/pose
+      /perception/terrain: /station/perception/terrain
+  simulator:
+    roles: [all, robot]
+    command: [python3, -m, lunasim, bridge]
+    only: [sim]
+    is_needed: yes  # the launch ends with it
+    # Simulated time goes on when these have answered
+    waits_for: [perception, control, autonomy]
   player: {roles: [all, station], command: [ros2, bag, play, --clock, '100', --disable-keyboard-controls, --progress-bar-update-rate, '0'], only: [replay]}
   recorder: {roles: [all, robot, station], command: [ros2, bag, record], without: [replay]}
 
 # Values that follow from the choices. Everything else is tuning.
 values:
-  lidar: {source: {live: sensor, bench: bench}}
+  lidar: {source: {live: sensor, sim: sim, bench: bench}}
   motors: {source: {live: can, bench: bench}}
   link: {side: {robot: robot, station: station}}
   bridge:
@@ -58,7 +74,8 @@ values:
     topic_whitelist: ['^/(?!debug/).*']
     client_topic_whitelist: ['^$']
     param_whitelist: ['^$']
-    service_whitelist: ['^/(station/)?perception/reset$']
+    # A replay may also be paused and made faster, from Foxglove
+    service_whitelist: ['^/(station/)?perception/reset$', '^/rosbag2_player/.*$']
     send_buffer_limit: 10000000
 
 modes:

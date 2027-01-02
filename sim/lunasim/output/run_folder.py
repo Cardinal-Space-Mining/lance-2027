@@ -36,7 +36,6 @@ class RunFolder:
             env_dir='env',
             device=cuda_backend.current().name if cuda_backend.current() else 'CPU',
             robot=parameters.ROBOT,
-            lance_config=str(parameters.LANCE_TF_PATH) if parameters.LANCE_TF_PATH else None,
             parameters=parameters.resolved(),
             parameters_overridden=parameters.overridden(),
             classes=CLASSES,

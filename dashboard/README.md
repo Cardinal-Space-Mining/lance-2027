@@ -11,8 +11,9 @@ The bridge is set up to let a page read, and change nothing ([launch.yaml](../co
 | [`pages.js`](pages.js) | **The plots along the bottom. To show another number, add a line here** |
 | `telemetry.js` | The newest message of every topic, and the last minute of every plotted number |
 | `bridge.js` | Connection and decoding |
-| `panels/` | One file each: `reality`, `range`, `plot`, `side`, `bar` |
+| `panels/` | One file each: `range`, `plot`, `side`, `bar`, and a folder for the 3D view, `reality/` |
 | `serve.py` | Serves the files, and what `describe` knows about robots and controls |
+| `models.py` | The CAD of robot and arena, from the simulator's |
 
 A panel is a function `panel(element, settings, telemetry)` that returns its `draw()`. Nothing more.
 
@@ -23,7 +24,23 @@ A panel is a function `panel(element, settings, telemetry)` that returns its `dr
 - The page computes nothing that should be recorded. Energy and score come from `operator_node`.
 - No controller here: a browser only hears it while its window is in front. `operator_node` reads it and sends `/station/view`.
 
-## To port
+## The 3D view
 
-`panels/reality.js` is a stand-in. The real view exists: csm-dev `notebook/2026-12-reality-view`, 460 lines on three.js, with the robot and arena as CAD, and
-[its plan](https://github.com/S1ink/csm-dev/blob/main/docs/plans/REALITY_VIEW.md). It needs `surface_patch` from cardinal-perception, which becomes part of `sparse_map`.
+![KSC match 2, replayed: the bed, its rocks in orange, the robot, the arena](ksc-2026-run2.jpg)
+
+[`panels/reality/`](panels/reality/index.js), on [three.js](https://threejs.org) 0.188, which lies in `vendor/` with its licence.
+
+- **The ground** is mission control's own map, 2 cm fine, from `/station/perception/surface`. Its shape is measured, the grain of the soil is made up. **Hatched is what nobody has seen,** and what
+  wasn't seen for a while turns cold and dull. Everything ends half a metre above the tracks: walls, people.
+- **Over it, what the robot thinks** (layer *Plan*): orange a rock, violet a crater, yellow too steep or costly, as in its own terrain grid, and in teal its route and where it wants to stand. Other layers: plain,
+  steps of 3 to 14 cm, and how old each part is.
+- **The robot** is LunaSIM's CAD, with tracks, scoops and hopper where the motors say they are. What is stalled glows red. LANCE-3 has no CAD there yet and is a box of its outline.
+- **The arena** appears once the boards were seen. In the simulator a red outline shows where the robot really is.
+
+| | Camera | Layer |
+| --- | --- | --- |
+| Controller | D-pad orbits and zooms, with Guide it pans. Right stick: back behind the robot, with Guide the next view | |
+| Mouse | Drag orbits, right drag pans, the wheel zooms | The buttons |
+| Keys | C: the next view (behind, above, whole arena) | L |
+
+54 to 56 % of one core for the whole page at 1920 × 1080 on the desktop, browser and graphics process together, with a KSC match playing. The driver's laptop hasn't shown it yet.

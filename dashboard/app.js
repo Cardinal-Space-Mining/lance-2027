@@ -6,7 +6,7 @@ import { PAGES } from './pages.js';
 import { bar } from './panels/bar.js';
 import { plot } from './panels/plot.js';
 import { range } from './panels/range.js';
-import { reality } from './panels/reality.js';
+import { reality } from './panels/reality/index.js';
 import { side } from './panels/side.js';
 import { Telemetry } from './telemetry.js';
 
@@ -21,7 +21,7 @@ const telemetry = new Telemetry(bridge);
 
 const fixed = [
     bar(byId('bar'), { source: config.source }, telemetry),
-    reality(byId('view'), { robot: config.robots[config.robot] }, telemetry),
+    reality(byId('view'), config, telemetry),
     side(byId('side'), {}, telemetry),
 ];
 let page = -1,

@@ -95,6 +95,7 @@ orca = { cmd = "./orca", cwd = "orca", description = "The page that runs the tea
 can = { cmd = "python tools/can/can_up.py", description = "Linux: bring the CAN adapters up, before source:=live" }
 launch = { cmd = "tools/in_workspace ros2 launch launch/lance.launch.py", description = "Run it: pixi run launch source:=bench" }
 replay = { cmd = "tools/capped python eval/replay.py", description = "Run a recording through the code, offline, and score it" }
+simulate = { cmd = "MEM=12G tools/capped python eval/simulate.py", description = "Autonomous missions in the simulator, scored: pixi run simulate 7 8 --minutes 5" }
 data = { cmd = "python tools/data.py", description = "Recordings, labels, weights: list, get, add" }
 drive = { cmd = "tools/in_workspace python tools/drive.py", description = "Drive a running launch by script: pixi run drive teleop forward:3 stop" }
 picture = { cmd = "node tools/picture.mjs", description = "Picture of a running launch's dashboard: pixi run picture out.png" }

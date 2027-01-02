@@ -91,6 +91,16 @@ class SettingsTest(unittest.TestCase):
         chosen = Settings(terrain={'rocks': 'tall'}, layout_set=by_hand)
         self.assertEqual(chosen.overrides, by_hand)
 
+    def test_robot_code_gets_only_what_it_is_set_up_for(self):
+        asked = Settings(mode='bed', venue='ksc', seed=3)
+        self.assertEqual(settings.modes(('ksc',)), settings.MODES)
+        self.assertEqual(settings.for_robot_code(asked, ('ksc', 'ucf_left')), asked)
+        confined = settings.for_robot_code(asked, ('ucf_left',))
+        self.assertEqual((confined.mode, confined.venue, confined.seed), ('arena', 'ucf_left', 3))
+        # It drives, so no script does.
+        watched = Settings(mode='test', scene='Dig', autoplay=True)
+        self.assertFalse(settings.for_robot_code(watched, ('ksc',)).autoplay)
+
     def test_each_mode_builds_its_arena(self):
         options = dict(cases=['humps'], bed='ksc26_run1', scene='Dump')
         arena, bed, test = (

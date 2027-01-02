@@ -82,11 +82,13 @@ class Drawing:
 
 class Launcher(tk.Frame):
     """Edits a copy of settings. start(settings) runs it; back(), when given,
-    returns to the run in progress."""
+    returns to the run in progress. venues, when given, are those that the robot code
+    which will drive is set up for. defaults are Settings for the button of that name."""
 
-    def __init__(self, parent, settings, views, start, back=None):
+    def __init__(self, parent, settings, views, start, back=None, venues=None, defaults=None):
         super().__init__(parent, bg=BG)
         self.settings, self.start_run = settings, start
+        self.venues, self.defaults = venues, defaults or config.Settings()
         self.position = None if settings.start is None else tuple(settings.start)
         self.drawing = self.waiting = None  # the arena being drawn, and the timer for it
         self.shown = self.last = None  # the arena on the plan, and the one before it
@@ -95,7 +97,7 @@ class Launcher(tk.Frame):
         head.pack(fill='x', padx=34, pady=(18, 8))
         text(head, 'LUNASIM', GOLD, 20, True).pack(side='left')
         text(head, 'Lunabotics competition simulator', MUTED, 11).pack(side='left', padx=14, pady=6)
-        modes = [(mode, *config.MODE_LABELS[mode]) for mode in config.MODES]
+        modes = [(mode, *config.MODE_LABELS[mode]) for mode in config.modes(venues)]
         self.mode = Tabs(self, modes, settings.mode, self.new_mode)
         self.mode.pack(fill='x', padx=(34, 24))
         self.build_foot(back)
@@ -182,7 +184,12 @@ class Launcher(tk.Frame):
         self.test_page(self.pages[TEST])
 
     def random_page(self, page):
-        self.venue = self.dropdown(page, 'Venue', config.VENUE_LABELS, self.new_scene)
+        venues = {
+            name: label
+            for name, label in config.VENUE_LABELS.items()
+            if self.venues is None or name in self.venues
+        }
+        self.venue = self.dropdown(page, 'Venue', venues, self.new_scene)
         self.terrain = {
             name: self.dropdown(
                 page,
@@ -214,13 +221,15 @@ class Launcher(tk.Frame):
         Button(self.file_row, 'Choose…', self.choose_file, 9).pack(side='left')
         self.file_name = text(self.file_row, '', INK, 9)
         self.file_name.pack(side='left', padx=8)
+        self.driver = self.row(page, 'Drive')
         self.autoplay = Choice(
-            self.row(page, 'Drive'),
+            self.driver,
             [(False, 'Drive it yourself'), (True, 'Watch the scripted drive')],
             False,
             self.watch,
         )
         self.autoplay.pack(side='left')
+        packed(self.driver, self.venues is None, fill='x', pady=2)
 
     def start_card(self, card):
         self.plan = tk.Canvas(card, width=PLAN[0], height=PLAN[1], bg=PANEL, highlightthickness=0)
@@ -259,7 +268,9 @@ class Launcher(tk.Frame):
         )
 
     def robot_card(self, card):
-        robots = {name: name.upper() for name in config.robots()}
+        # The robot code drives the robot that it was started for
+        names = config.robots() if self.venues is None else [config.loaded_robot()]
+        robots = {name: name.upper() for name in names}
         self.robot = self.dropdown(card, 'Profile', robots, hint='another restarts the program')
         self.load = Entry(self.row(card, 'In the hopper', f'kg, up to {config.MAX_LOAD_KG:.0f}'))
         self.load.pack(side='left')
@@ -285,6 +296,13 @@ class Launcher(tk.Frame):
         self.hint(self.last_rule, 'off: hot motors never cut out')
 
     def window_card(self, card, views):
+        self.watch = Choice(
+            self.row(card, 'Show the run'),
+            [(True, 'In a window'), (False, 'Headless')],
+            True,
+        )
+        self.watch.pack(side='left')
+        packed(self.watch.master, self.venues is not None, fill='x', pady=2)
         self.view = self.dropdown(card, 'Camera', dict(views))
         self.cloud = Switch(self.row(card, 'LiDAR'), 'Draw its points in the view', False)
         self.cloud.pack(side='left')
@@ -331,6 +349,7 @@ class Launcher(tk.Frame):
         self.detail.pick_value(s.detail)
         self.device.pick_value(s.cpu)
         self.volume.pick_value(s.volume)
+        self.watch.set(s.watch)
         self.position = None if s.start is None else tuple(s.start)
         self.show_mode()
         self.draw()
@@ -368,7 +387,7 @@ class Launcher(tk.Frame):
         return self.mode.value == TEST and self.autoplay.value
 
     def reset(self):
-        self.settings = config.Settings()
+        self.settings = self.defaults
         self.show()
 
     def collected(self, **numbers):
@@ -401,6 +420,7 @@ class Launcher(tk.Frame):
             cpu=self.device.value,
             volume=self.volume.value,
             panel=s.panel,
+            watch=self.watch.value,
             **numbers,
         )
 

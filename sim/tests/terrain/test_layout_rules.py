@@ -8,7 +8,6 @@ import unittest
 import numpy as np
 from scipy.spatial import ConvexHull
 
-from lunasim import parameters
 from lunasim.sim.rocks import inside as inside_polygon
 from lunasim.terrain import cases, layout, settings
 from lunasim.terrain.placing import circle_hits_rect
@@ -18,8 +17,6 @@ SEEDS = range(100)
 # Guidebook 2027 §11.3: boulders about 30-40 cm.
 BOULDER_DIAMETER_M = (0.30, 0.40)
 # lance's names for the generator's zones (lance/config/actions/shared.json).
-LANCE_ZONES = {'arena': 'bounds', 'mining': 'excavation', 'offload': 'berm',
-               'construction': 'construction'}  # fmt: skip
 
 
 def within(value, bounds):
@@ -240,20 +237,6 @@ class CasesTest(unittest.TestCase):
             self.assertTrue(1 <= len(arena.cases) <= 3)
             drawn += arena.cases
         self.assertGreater(len(set(drawn)), 8)
-
-
-class LanceZonesTest(unittest.TestCase):
-    def test_zones_match_shared_json(self):
-        shared = parameters.REPO_DIR.parent / 'lance' / 'config' / 'actions' / 'shared.json'
-        if not shared.is_file():
-            self.skipTest('no lance checkout next to LunaSIM')
-        zones = json.loads(shared.read_text())['pragma:constants']['zone']
-        for name in settings.names():
-            config = settings.load(name)
-            for lance_name, ours in LANCE_ZONES.items():
-                box = zones[name][lance_name]
-                rect = config['bounds'] if ours == 'bounds' else config['zones'][ours]
-                np.testing.assert_allclose(rect, [*box['min'][:2], *box['max'][:2]], err_msg=name)
 
 
 class FixedObstaclesTest(unittest.TestCase):
