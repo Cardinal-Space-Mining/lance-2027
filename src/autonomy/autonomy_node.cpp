@@ -29,10 +29,22 @@ using autonomy::TaskKind;
 class AutonomyNode : public NodeBase
 {
 public:
-    AutonomyNode() : NodeBase{"autonomy"}, mission{params, &autonomy::makeTask}
+    AutonomyNode() :
+        NodeBase{"autonomy"},
+        mission{
+            params,
+            [this](TaskKind kind, double time_limit_s)
+            {
+                return autonomy::makeTask(
+                    kind,
+                    time_limit_s,
+                    this->robot,
+                    this->drive_params);
+            }}
     {
         ParamSet set;
         this->params.describe(set);
+        set.addGroup("drive", this->drive_params);
         this->loadParams(set);
 
         this->state_pub = this->create_publisher<AutonomyStateMsg>(
@@ -134,6 +146,7 @@ protected:
 
 protected:
     autonomy::MissionParams params;
+    autonomy::DriveParams drive_params;
     autonomy::Mission mission;
     autonomy::Situation now_is{.robot = this->robot, .arena = this->arena};
 

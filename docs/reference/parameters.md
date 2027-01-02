@@ -9,6 +9,27 @@ Defaults live next to the code that uses them. Another value goes into `config/t
 | autonomy | `dig_limit_s` | 170 | 5 to 600 | Time limit: filling the hopper |
 | autonomy | `dump_limit_s` | 50 | 5 to 600 | Time limit: emptying it |
 | autonomy | `recover_limit_s` | 20 | 5 to 600 | Time limit: one attempt to get free |
+| autonomy | `drive.pace.speed_mps` | 0.35 | 0.05 to 0.6 | Driving along a path, away from obstacles |
+| autonomy | `drive.pace.turn_rate_radps` | 0.5 | 0.1 to 1.5 | Turning on the spot, as the ground sees it |
+| autonomy | `drive.planner.stop_s` | 1 | 0 to 10 | What a change between forwards, backwards and turning takes |
+| autonomy | `drive.planner.back_factor` | 1.25 | 1 to 5 | Driving backwards counts as this much longer |
+| autonomy | `drive.planner.room_m` | 0.05 | 0 to 0.3 | Kept between outline and obstacles, if there is a way with it |
+| autonomy | `drive.planner.clearance_m` | 0.15 | 0 to 0.5 | Closer to an obstacle than this costs extra, and is driven slowly |
+| autonomy | `drive.planner.near_cost_s_per_m` | 40 | 0 to 500 | Extra time on ground that is close to an obstacle |
+| autonomy | `drive.planner.rough_cost_s_per_m` | 5 | 0 to 500 | Extra time on ground that is nearly an obstacle itself |
+| autonomy | `drive.planner.unknown_cost_s_per_m` | 10 | 0 to 500 | Extra time on ground that is unknown, going forwards |
+| autonomy | `drive.planner.unknown_behind_cost_s_per_m` | 60 | 0 to 500 | Extra time on ground that is unknown, going backwards: the LiDAR faces forwards |
+| autonomy | `drive.follower.near_speed_mps` | 0.2 | 0.05 to 0.6 | Driving close to an obstacle |
+| autonomy | `drive.follower.turn_share` | 0.7 | 0.3 to 1 | How much of a turn of the tracks the robot makes on soil |
+| autonomy | `drive.follower.reaction_s` | 0.3 | 0 to 1 | How much earlier a bend is steered: pose, radio and motors are late |
+| autonomy | `drive.follower.line_gain_per_m2` | 8 | 0 to 50 | How hard it steers back to the path |
+| autonomy | `drive.follower.heading_gain_per_m` | 5 | 0 to 30 | How hard it steers back to the path's heading |
+| autonomy | `drive.follower.turn_gain_per_s` | 1.5 | 0.1 to 10 | Turning on the spot: turn rate for what is left to turn |
+| autonomy | `drive.follower.slowing_per_s` | 0.6 | 0.1 to 5 | Towards a stop: speed for what is left of the way |
+| autonomy | `drive.follower.max_off_line_m` | 0.2 | 0.05 to 1 | Farther beside the path than this, a new one is planned |
+| autonomy | `drive.follower.max_off_heading_rad` | 0.6 | 0.1 to 1.5 | The same for the heading |
+| autonomy | `drive.max_pose_age_s` | 0.5 | 0.1 to 5 | Stands still if the newest pose is older |
+| autonomy | `drive.max_terrain_age_s` | 2 | 0.5 to 30 | Stands still if no terrain grid came for this long |
 | control | `modes.operator_timeout_s` | 0.25 | 0.1 to 1 | Teleop: stop when nothing came from mission control for this long |
 | control | `modes.autonomy_timeout_s` | 0.3 | 0.1 to 1 | Stop when autonomy hasn't sent a command for this long |
 | control | `modes.link_loss_limit_s` | 60 | 1 to 900 | Autonomy: how long to go on without mission control |

@@ -15,7 +15,7 @@ KSC recordings and with motor heat; the 2027 autonomy plan; and what broke in 20
 | **What did I do to it** (`autonomy` tells `perception`) | Where it dug, dumped and drove, height means something else: spoil is no rock, its own trench no crater, its own berm is an obstacle it can't see because the mast is in the way | Both |
 | **What do the rules miss** (`rock_layer`) | A small network adds low rocks | Brandon's. Optional, see below |
 | **How do I get there** (`planner`) | Search over place and heading with the robot's real outline, forwards and backwards. Unknown ground costs, blocked ground never gives way | Brandon's |
-| **Driving it** (`follow_path`) | Slower near things, allows for motors that react late (half a second in 27 % of driving on 3 October) and tracks that slip more on worked ground | Brandon's |
+| **Driving it** (`follower`) | Slower near things, allows for motors that react late (half a second in 27 % of driving on 3 October) and tracks that slip more on worked ground | Brandon's |
 | **Digging, dumping** | Strips side by side, chain at full speed, 7.7 cm deep; jam: lift, back off, go on. Backs up to where the next load is missing | Brandon's recipes, 2026's zones |
 | **The order of it all** (`mission`) | Here already: tasks with time limits, recovery, taking over in mid-cycle | New, with Brandon's supervisor in mind |
 

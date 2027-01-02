@@ -37,7 +37,9 @@ jobs:
           sudo curl -fsSL -o /usr/share/keyrings/ctr-pubkey.gpg $site/ctr-pubkey.gpg
           sudo curl -fsSL -o /etc/apt/sources.list.d/ctr2026.list $site/ctr2026.list
           sudo apt-get update -qq && sudo apt-get install -qq phoenix6
+      # Nobody sees warnings in a build that works, and one of them was a bug
       - run: pixi run test
+        env: { CXXFLAGS: -Werror }
       - run: pixi run test-slow
         if: matrix.computer == 'ubuntu-24.04'
       - run: pixi run check

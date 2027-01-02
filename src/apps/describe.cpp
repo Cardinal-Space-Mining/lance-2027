@@ -14,6 +14,7 @@
 #include <iostream>
 #include <map>
 
+#include "autonomy/follower/navigator.hpp"
 #include "autonomy/mission.hpp"
 #include "control/modes.hpp"
 #include "control/motor_mapping.hpp"
@@ -113,6 +114,7 @@ void describeParams()
 {
     perception::PerceptionParams perception_params;
     autonomy::MissionParams mission_params;
+    autonomy::DriveParams drive_params;
     control::ModeParams mode_params;
     control::MappingParams mapping_params;
     control::StallParams stall_params;
@@ -120,6 +122,7 @@ void describeParams()
     std::map<std::string, ParamSet> nodes;
     perception_params.describe(nodes["perception"]);
     mission_params.describe(nodes["autonomy"]);
+    nodes["autonomy"].addGroup("drive", drive_params);
     nodes["control"].addGroup("modes", mode_params);
     nodes["control"].addGroup("mapping", mapping_params);
     nodes["control"].addGroup("stall", stall_params);
