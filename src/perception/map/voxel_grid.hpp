@@ -45,8 +45,6 @@ struct Voxel
     // made it unlikely
     uint8_t num_misses{0};
     uint8_t num_doubts{0};
-    bool is_gone{false};  // until VoxelGrid::removeGone()
-
     bool is_surface_outdated{true};
     Surface surface;  // ask VoxelGrid::surfaceAt()
 };
@@ -63,10 +61,10 @@ public:
         Eigen::Vector3i place;  // in blocks
         std::vector<Voxel> voxels;
 
-        // Where each cell's voxel is in there, and a row of bits along z for
-        // every x and y: whether there is one
-        std::array<uint16_t, BLOCK_SIDE * BLOCK_SIDE * BLOCK_SIDE> indices;
+        // A row of bits along z for every x and y: whether there is a voxel. And
+        // where in there it is
         std::array<uint8_t, BLOCK_SIDE * BLOCK_SIDE> used_rows{};
+        std::array<uint16_t, BLOCK_SIDE * BLOCK_SIDE * BLOCK_SIDE> indices;
     };
     using Blocks = std::vector<Block*>;
 
@@ -80,13 +78,21 @@ public:
     /* Counts towards the voxel it is in, or one very close beside it. */
     void add(const Eigen::Vector3f& point);
 
+    /* Those close to each other come close after each other here, and below. */
     Blocks allBlocks() const;
     /* Those that a box touches. */
     Blocks blocksIn(const Box& box) const;
     /* Those that aren't wholly inside. */
     Blocks blocksAcross(const Box& box) const;
 
-    void removeGone(const Blocks& blocks);
+    /* A voxel, by its block and its place in there. */
+    struct Location
+    {
+        Block* block;
+        size_t index;
+    };
+    /* In the order in which they are in their blocks. */
+    void remove(const std::vector<Location>& locations);
 
     const Surface& surfaceAt(Voxel& voxel) const
     {
@@ -105,8 +111,19 @@ protected:
         size_t operator()(const Eigen::Vector3i& place) const;
     };
 
+    struct ListedBlock
+    {
+        uint64_t along_curve;
+        Eigen::Vector3i place;
+        Block* block;
+    };
+
 protected:
     Block* findBlock(const Eigen::Vector3i& place) const;
+    Block* createBlock(const Eigen::Vector3i& place);
+    void removeBlock(const Eigen::Vector3i& place);
+    template<typename IsWanted>
+    Blocks blocksWhere(IsWanted&& is_wanted) const;
     Voxel* findVoxel(const Eigen::Vector3i& cell) const;
     Voxel* findMergeable(
         const Eigen::Vector3f& point,
@@ -128,6 +145,9 @@ protected:
     size_t num_voxels{0};
     std::unordered_map<Eigen::Vector3i, std::unique_ptr<Block>, PlaceHash>
         blocks;
+    // The same ones, sorted along a curve that fills space. Going through them in
+    // this order is a tenth faster, as their neighbours are still at hand
+    std::vector<ListedBlock> sorted_blocks;
 };
 
 }  // namespace lance::perception

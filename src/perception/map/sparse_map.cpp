@@ -180,45 +180,54 @@ void SparseMap::addScan(
 
 void SparseMap::forgetOutside(const VoxelGrid::Box& kept)
 {
-    const auto blocks = this->voxels.blocksAcross(kept);
-
-    for (VoxelGrid::Block* block : blocks)
-    {
-        for (Voxel& voxel : block->voxels)
-        {
-            voxel.is_gone = !kept.contains(voxel.point);
-        }
-    }
-
-    this->voxels.removeGone(blocks);
+    this->removeIf(
+        this->voxels.blocksAcross(kept),
+        [&](const Voxel& voxel) { return !kept.contains(voxel.point); });
 }
 
 void SparseMap::removeWhatIsGone(const Vector3f& lidar)
 {
     const Vector3f reach = Vector3f::Constant(this->range_m);
-    const auto blocks = this->voxels.blocksIn({lidar - reach, lidar + reach});
 
-    for (VoxelGrid::Block* block : blocks)
-    {
-        for (Voxel& voxel : block->voxels)
+    this->removeIf(
+        this->voxels.blocksIn({lidar - reach, lidar + reach}),
+        [&](Voxel& voxel)
         {
             const Vector3f place = voxel.point - lidar;
             const float range_m = place.norm();
-            if (range_m > 0.f && range_m <= this->range_m &&
-                this->isGone(voxel, {place, place / range_m, range_m}))
+            return range_m > 0.f && range_m <= this->range_m &&
+                   this->isGone(voxel, {place, place / range_m, range_m});
+        });
+}
+
+/* What one point loses, its neighbours are only told when all were asked. */
+template<typename IsGone>
+void SparseMap::removeIf(const VoxelGrid::Blocks& blocks, IsGone&& is_gone)
+{
+    this->gone.clear();
+
+    for (VoxelGrid::Block* block : blocks)
+    {
+        for (size_t index = 0; index < block->voxels.size(); index++)
+        {
+            if (is_gone(block->voxels[index]))
             {
-                voxel.is_gone = true;
+                this->gone.push_back({block, index});
             }
         }
     }
 
-    this->voxels.removeGone(blocks);
+    this->voxels.remove(this->gone);
 }
 
 
 // --- Evidence ----------------------------------------------------------------
 
-bool SparseMap::isGone(Voxel& voxel, const Target& target) const
+// The next two run for every beam near every point of the map, 100,000 points in
+// every scan. Left to itself GCC calls them one by one, which takes a tenth longer
+#define IN_THE_LOOP [[gnu::always_inline]] inline
+
+IN_THE_LOOP bool SparseMap::isGone(Voxel& voxel, const Target& target) const
 {
     constexpr int MOST_DOUBTS = 10;
     constexpr int MOST_MISSES = 12;
@@ -262,7 +271,7 @@ bool SparseMap::isItsTurn(const Voxel& voxel) const
            0;
 }
 
-void SparseMap::weigh(
+IN_THE_LOOP void SparseMap::weigh(
     const Beam& beam,
     const Target& target,
     Voxel& voxel,
@@ -322,6 +331,8 @@ void SparseMap::weigh(
         this->weighEnd(beam.length_m - crossing_m, std::abs(slope), evidence);
     }
 }
+
+#undef IN_THE_LOOP
 
 /* A beam that ends so far behind a surface, or before it if that is negative. */
 void SparseMap::weighEnd(float beyond_m, float incidence, Evidence& evidence)
