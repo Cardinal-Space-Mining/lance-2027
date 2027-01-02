@@ -58,6 +58,7 @@ programs:
     roles: [all, robot]
     command: [python3, -m, lunasim, bridge]
     only: [sim]
+    is_needed: yes  # the launch ends with it
     # Simulated time goes on when these have answered
     waits_for: [perception, control, autonomy]
   player: {roles: [all, station], command: [ros2, bag, play, --clock, '100', --disable-keyboard-controls, --progress-bar-update-rate, '0'], only: [replay]}

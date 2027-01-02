@@ -43,6 +43,7 @@ class Tick:
     hopper_kg: float
     intake_liters: float
     dumped_kg: float
+    blocked: bool  # something stood in the robot's way
     scan: scans.Scan | None
     imu: list[ImuReading]  # oldest first
     talons: dict  # talon.Status by motor, as the robot's program reads it
@@ -68,14 +69,18 @@ class SimSession:
         clean=False,
         camera_hz=0.0,
         camera_size=(640, 360),
+        arena=None,
     ):
         """camera_hz: how often the front camera takes a picture, 0 for never.
-        It does so at the end of a tick, so at most 20 times a second."""
-        plan = dict(load_plan(scenario))
-        options = dict(scene_options or {})
-        if start is not None:
-            options['start'] = list(start)
-        self.arena = Arena.from_plan(seed, plan, **options)
+        It does so at the end of a tick, so at most 20 times a second.
+        arena: one that is built already, instead of the seed's and the scenario's."""
+        if arena is None:
+            plan = dict(load_plan(scenario))
+            options = dict(scene_options or {})
+            if start is not None:
+                options['start'] = list(start)
+            arena = Arena.from_plan(seed, plan, **options)
+        self.arena, seed = arena, arena.seed
         if self.arena.match is None:
             self.arena.add_fiducial_boards()
         self.talons = TalonBank()
@@ -96,6 +101,7 @@ class SimSession:
             noisy=not clean,
         )
         self.num_ticks = 0
+        self.scanned = None  # the last sweep, as scene.scan gives it
         self.truth = Scorecard(self.arena, TICK_S)
 
     @property
@@ -122,6 +128,7 @@ class SimSession:
             hopper_kg=arena.hopper,
             intake_liters=arena.rig.bin.intake_l,
             dumped_kg=arena.rig.bin.discharged_kg - arena.rig.rear_spill_kg,
+            blocked=blocked,
             scan=self.sweep(scene, previous_pose) if self.lidar else None,
             imu=self.imu.update(arena.R, arena.base, TICK_S, drive_shares(arena)),
             talons=self.read_talons(),
@@ -137,7 +144,8 @@ class SimSession:
         return self.readings.read(reports, power.mean_a, power.battery.ohm, TICK_S)
 
     def sweep(self, scene, previous_pose):
-        return scans.as_image(scan(scene, previous_pose, self.lidar_rng, self.clean))
+        self.scanned = scan(scene, previous_pose, self.lidar_rng, self.clean)
+        return scans.as_image(self.scanned)
 
     def take_picture(self, scene):
         return camera(scene, self.camera_matrix, *self.camera_size, self.camera_rng, self.clean)

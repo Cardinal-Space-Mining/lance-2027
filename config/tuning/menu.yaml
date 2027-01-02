@@ -1,0 +1,4 @@
+# with:=menu, for source:=sim. LunaSIM's launch menu opens first: which arena, where the
+# robot starts, soil, sensors, battery, and whether to show the run in a window.
+
+simulator: {menu: yes}

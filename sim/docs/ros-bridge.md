@@ -15,6 +15,23 @@ An option `--lidar-errors heavy` is `simulator.lidar_errors=heavy` there, and on
 The bed, the robot and the crew are as at KSC by default: `--stones ksc`, `--tracks ksc`, a full battery, `--lidar-errors ksc` and `--boards ksc`. `--stones none --tracks clean --battery
 steady --lidar-errors none --boards exact` turns that off. When the battery dies the robot stops for good, but the LiDAR goes on, which on the robot would fall silent too.
 
+## Choosing the run in the launch menu
+
+```sh
+pixi run launch source:=sim with:=menu                    # choose, then Start
+pixi run launch source:=sim set:=simulator.last=yes       # the same again, without the menu
+```
+
+The [launch menu](driving.md#the-launch-menu) of `lunasim live` opens before anything happens: an arena from a seed or a bed of KSC 2026, the robot's start, soil, sensors, battery and rules. **Show the run** says how:
+
+- **In a window:** the live window, with its cameras, numbers and sound. The robot's program drives, so its keys for driving, pausing and starting over do nothing. Pictures take the time
+  that the simulation leaves. With the whole program on an RTX 3070 (2 January 2027) it drew 20 a second at 1268 × 720, and 99 % of the ticks came within 0.5 ms of their time.
+  Closing the window doesn't end the run.
+- **Headless:** the window closes, and it runs as without a menu.
+
+It offers the venue of `arena:=` and the robot of `robot:=`, and no other. Its choices are remembered in `~/.config/lunasim/bridge.json`, apart from those of `lunasim live`. They begin as at KSC, without a match clock:
+when one runs out, the robot stops for good. Options that the menu decides (`--seed`, `--stones`, ...) are refused beside it. Closing the menu ends the launch.
+
 ## Topics
 
 | | Topic | What |

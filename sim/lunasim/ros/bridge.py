@@ -12,10 +12,13 @@ computer makes a slower run, not another one. Control and autonomy get the time 
 once the one before has answered: with one clock for all it would be chance who hears whom in a
 tick, and the same seed would give another run each time.
 
-Options go through the launch: `set:=simulator.seed=12,simulator.layout=ksc26_run1`.
+Options go through the launch: `set:=simulator.seed=12,simulator.layout=ksc26_run1`. With
+--menu (`with:=menu`) LunaSIM's launch menu opens first, and what it is left with runs, in a
+window or headless. --last runs that again without the menu.
 """
 
 import argparse
+import dataclasses
 import json
 import resource
 import signal
@@ -37,6 +40,7 @@ from ..output.run_folder import SNAPSHOT_S, RunFolder
 from ..sensors import lidar_errors
 from ..sim import battery, boards, clogging, stones
 from ..terrain import layout
+from ..terrain import settings as layouts
 from . import messages
 from .messages import LidarScan, MotorStates
 from .session import TICK_S, SimSession
@@ -121,6 +125,9 @@ class Pace:
         self.num_ticks = 0
         self.reached = 1.0  # simulated seconds per second, lately
 
+    def next_due(self):
+        return self.due + self.tick_s if self.tick_s else 0.0
+
     def wait(self, answers):
         self.due = max(self.due + self.tick_s, time.monotonic() - CATCH_UP_S)
         answers.listen(0)
@@ -137,9 +144,11 @@ class Pace:
 
 
 class Simulator(Node):
-    def __init__(self, session, options):
+    def __init__(self, session, options, watcher=None):
+        """watcher: the window that shows the run (viewer/watch.py)."""
         super().__init__('simulator')
         self.session = session
+        self.watcher = watcher
         self.answers = Answers(self, options.wait_for)
         self.pace = Pace(options.rate)
         self.duration_s = options.duration
@@ -169,6 +178,7 @@ class Simulator(Node):
 
             # While the others work on this tick
             after = self.session.step()
+            self.show(after)
 
             if self.can_send_scan(tick):
                 self.answers.wait_for('perception', tick.sweep_start_s)
@@ -176,6 +186,16 @@ class Simulator(Node):
             self.tell_time(tick.time_s)
             self.obey(after.time_s)
             tick = after
+
+    def show(self, tick):
+        """Brings the window up to date, in the time that is left of the tick."""
+        if self.watcher is None:
+            return
+        self.watcher.observe(tick.blocked)
+        self.watcher.show(self.pace.next_due())
+        if self.watcher.closed:
+            self.watcher = None
+            self.get_logger().info('window closed: the simulation goes on without it')
 
     def tell_time(self, time_s):
         now = Clock(clock=messages.stamp(time_s))
@@ -252,6 +272,26 @@ def open_folder(session, options):
     )
 
 
+# What the launch menu decides, so that an option for it beside --menu or --last would
+# be lost: as argparse names them.
+IN_MENU = ('seed', 'scenario', 'start', 'set', 'cases', 'heading', 'tracks', 'stones', 'battery',
+           'boards', 'lidar_errors')  # fmt: skip
+
+
+def check_menu(options, parser):
+    """Refuse what doesn't go with --menu and --last."""
+    if not (options.menu or options.last):
+        if options.headless:
+            parser.error('--headless goes with --menu or --last: nothing else opens a window')
+        return
+    lost = [name for name in IN_MENU if getattr(options, name) != parser.get_default(name)]
+    if lost:
+        words = ', '.join('--' + name.replace('_', '-') for name in lost)
+        parser.error(f'the launch menu decides these: leave out {words}')
+    if options.layout and options.layout not in layouts.names():
+        parser.error('with --menu and --last, --layout is the venue that the robot code is for')
+
+
 def parse_arguments(argv):
     parser = argparse.ArgumentParser(
         prog='lunasim bridge',
@@ -303,6 +343,16 @@ def parse_arguments(argv):
         help='how often --record keeps the bed, in simulated seconds',
     )
     parser.add_argument('--cpu', action='store_true')
+    parser.add_argument(
+        '--menu',
+        action='store_true',
+        help='choose the arena and everything else about the run in the launch menu, and whether '
+        'to show it in a window. The menu offers the venue of --layout and no other',
+    )
+    parser.add_argument(
+        '--last', action='store_true', help='run what was chosen in the menu last, without it'
+    )
+    parser.add_argument('--headless', action='store_true', help='no window, whatever the menu says')
     layout.add_arguments(parser, start=False)
     layout.add_lidar_errors(parser)
     # A robot, a bed, a crew and a LiDAR as they were at KSC, unless asked otherwise.
@@ -310,6 +360,7 @@ def parse_arguments(argv):
                         boards=boards.KSC, lidar_errors=lidar_errors.KSC)  # fmt: skip
     options = parser.parse_args(argv)
     options.scene_options = layout.start_options(options, parser)
+    check_menu(options, parser)
     if options.rate < 0:
         parser.error('--rate must be 0 or more')
     if options.record and options.record.exists():
@@ -319,9 +370,32 @@ def parse_arguments(argv):
     return options
 
 
+def chosen(options):
+    """The arena and the window (or None) of the launch menu, or None if it was closed."""
+    from ..viewer import settings, watch  # needs Tk, which the rest doesn't
+
+    venues = (options.layout,) if options.layout else tuple(settings.VENUE_LABELS)
+    ask = watch.repeat if options.last else watch.choose
+    found = ask(venues, options.cpu, options.headless)
+    if not found:
+        return None
+    chosen_settings, arena, watcher = found
+    # As the options would have said it, for the record.
+    options.seed, options.chosen = arena.seed, dataclasses.asdict(chosen_settings)
+    return arena, watcher
+
+
 def main(argv=None):
     options = parse_arguments(sys.argv[1:] if argv is None else argv)
-    cuda_backend.configure(options.cpu)
+    arena = watcher = None
+    if options.menu or options.last:
+        found = chosen(options)
+        if not found:
+            print('The launch menu was closed: nothing to simulate')
+            return
+        arena, watcher = found
+    else:
+        cuda_backend.configure(options.cpu)
     session = SimSession(
         seed=options.seed,
         scenario=options.scenario,
@@ -329,9 +403,12 @@ def main(argv=None):
         scene_options=options.scene_options,
         lidar=options.lidar,
         clean=options.clean,
+        arena=arena,
     )
+    if watcher:
+        watcher.session = session
     rclpy.init(args=[])
-    simulator = Simulator(session, options)
+    simulator = Simulator(session, options, watcher)
     try:
         simulator.run()
     except (KeyboardInterrupt, ExternalShutdownException):
@@ -345,6 +422,8 @@ def main(argv=None):
         signal.signal(signal.SIGINT, signal.SIG_IGN)
         if simulator.folder:
             simulator.folder.close()
+        if simulator.watcher:
+            simulator.watcher.close()
         simulator.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()

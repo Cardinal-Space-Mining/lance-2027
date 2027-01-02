@@ -345,6 +345,7 @@ def describe_program(name, about, config, launch):
 
     if 'command' in about:
         entry['command'] = own_command(name, about, launch)
+        entry['is_needed'] = about.get('is_needed', False)
         return entry
 
     package, _, program = about['program'].rpartition('/')
