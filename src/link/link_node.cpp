@@ -196,13 +196,11 @@ protected:
     {
         PROFILE_SCOPE("link/send");
         link::Frame frame;
-        size_t plain_bytes = 0;
 
         for (auto& [id, outgoing] : this->outgoing)
         {
             for (link::Bytes& payload : outgoing.waiting)
             {
-                plain_bytes += payload.size();
                 frame.entries.push_back({id, std::move(payload)});
             }
 
@@ -214,7 +212,7 @@ protected:
         frame.echo_ns = this->other_side_ns;
 
         const link::Bytes bytes = link::pack(frame);
-        this->countFrame(frame, bytes.size(), plain_bytes);
+        this->countFrame(frame, bytes.size());
         this->frame_pub->put(zenoh::Bytes{std::vector<uint8_t>{bytes}});
         this->last_sent_ns = frame.sent_ns;
     }
@@ -232,11 +230,8 @@ protected:
             return;
         }
 
-        size_t plain_bytes = 0;
-
         for (const link::Entry& entry : frame->entries)
         {
-            plain_bytes += entry.payload.size();
             const auto publisher = this->publishers.find(entry.channel);
             if (publisher != this->publishers.end())
             {
@@ -265,25 +260,23 @@ protected:
         this->other_side_ns = frame->sent_ns;
         this->last_heard_ns = now_ns;
         this->in_kbit += static_cast<double>(bytes.size()) * 8e-3;
-        this->countEntries(*frame, bytes.size(), plain_bytes);
+        this->countEntries(*frame, bytes.size());
     }
 
-    void countFrame(const link::Frame& frame, size_t size, size_t plain_bytes)
+    void countFrame(const link::Frame& frame, size_t size)
     {
         std::scoped_lock lock{this->stats_mutex};
         this->out_kbit += static_cast<double>(size) * 8e-3;
-        this->countEntries(frame, size, plain_bytes);
+        this->countEntries(frame, size);
     }
 
-    /* A frame is compressed as a whole; each channel gets its share. */
-    void countEntries(const link::Frame& frame, size_t size, size_t plain_bytes)
+    void countEntries(const link::Frame& frame, size_t size)
     {
-        for (const link::Entry& entry : frame.entries)
+        const std::vector<double> shares = link::sharesOf(frame);
+        for (size_t i = 0; i < shares.size(); i++)
         {
-            this->kbit_per_channel[entry.channel] +=
-                static_cast<double>(size) * 8e-3 *
-                static_cast<double>(entry.payload.size()) /
-                static_cast<double>(std::max<size_t>(plain_bytes, 1));
+            this->kbit_per_channel[frame.entries[i].channel] +=
+                static_cast<double>(size) * 8e-3 * shares[i];
         }
     }
 

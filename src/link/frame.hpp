@@ -37,4 +37,9 @@ inline constexpr uint8_t FRAME_VERSION = 1;
 Bytes pack(const Frame& frame);
 std::optional<Frame> unpack(const uint8_t* data, size_t size);
 
+/* How much of a packed frame is due to each of its entries. It is compressed as a
+ * whole, so they share it by what each would need alone: a scan is dense already,
+ * and a grid shrinks to a tenth. */
+std::vector<double> sharesOf(const Frame& frame);
+
 }  // namespace lance::link

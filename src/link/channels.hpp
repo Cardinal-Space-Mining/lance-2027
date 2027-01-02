@@ -53,7 +53,7 @@ inline constexpr std::array<Channel, 9> CHANNELS{{
     {1, topics::LIDAR_SCAN, "lance_msgs/msg/LidarScan",
         Direction::Down, Encoding::Scan, 20., true, 600.},
     {2, topics::LIDAR_IMU, "sensor_msgs/msg/Imu",
-        Direction::Down, Encoding::Imu, 0., false, 20.},
+        Direction::Down, Encoding::Imu, 0., false, 25.},
     {3, topics::MOTOR_STATES, "lance_msgs/msg/MotorStates",
         Direction::Down, Encoding::Plain, 20., false, 30.},
     {4, topics::PERCEPTION_POSE, "lance_msgs/msg/PoseEstimate",
