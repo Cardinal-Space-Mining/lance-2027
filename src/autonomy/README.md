@@ -10,7 +10,10 @@ What the robot does by itself, in full autonomy and in the driver's assists. Des
 - [`Mission`](mission.hpp): the order of tasks, recovery after a failure, taking over from a driver in the middle of a cycle. Real and tested.
 - [`planner/`](planner/planner.hpp): a way from here to there, in place and heading, that the robot's whole outline fits through, or the answer that there is none.
 - [`follower/`](follower/navigator.hpp): driving along it. `Navigator` puts both together: **every task that has to get somewhere says `goTo(place)`** and returns what `step` says.
-- `tasks.cpp`: makes the tasks. `DriveToDig` goes to the middle of the zone, until digging chooses a strip. The others stand still and fail, which shows the recoveries at work.
+- [`Localize`](localize.hpp): turns until the reflective boards are in sight, goes to where perception can measure them, and is done once it knows its place. Nothing in sight after a turn and a bit: it says so and fails,
+  where lance-2026 turned for the rest of the match.
+- `tasks.cpp`: makes the tasks. `DriveToDig` goes as close to the middle of the zone as the robot fits, and elsewhere if there is no way, until digging chooses a strip. The others stand still and fail, which shows
+  the recoveries at work.
 
 ### How the planner works
 
@@ -43,7 +46,6 @@ odometry started over, and when the robot is more than 20 cm beside the path.
 
 | File | Task | From |
 | --- | --- | --- |
-| `localize.*` | Turning until the boards are seen | `start.py`, lance-2026 `localization_controller` |
 | `dig.*` | Choosing a strip, digging it, getting a jammed chain free | `dig.py`, lance-2026 `mining_planner` |
 | `dump.*` | Choosing a spot, backing up to it, emptying | `dump.py`, lance-2026 `offload_controller` |
 | `recover.*` | Getting free, in order of how much it costs | `supervisor.py` |

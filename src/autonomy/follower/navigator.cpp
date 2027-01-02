@@ -100,7 +100,7 @@ Step Navigator::step(const Situation& now)
 
     const Pose2 robot_at = toPose2(now.pose.odom_from_base);
 
-    switch (this->follower.step(robot_at, step.command))
+    switch (this->follower.step(robot_at, now.time_s, step.command))
     {
         case Following::OnTheWay:
             this->is_standing = false;

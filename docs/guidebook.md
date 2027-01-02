@@ -9,7 +9,7 @@ Lunabotics Guidebook 2026-2027, the edition in csm-dev `data/reference`. Only ru
 | 13.9.19 | Stop at once when told; maybe move afterwards | B stops; autonomy ends by itself with the clock | Clock: to do |
 | 13.7.1 | No GPS, no compass | Headings come from the LiDAR's IMU, the scans and the boards. **Ask SICK whether that IMU has a magnetometer:** its manual doesn't say | To confirm |
 | 13.7.2 | Targets only on the frame at the start | `alignment` uses those boards, once at the start; from then on odometry has to hold | Works on recordings |
-| 13.9.3 | Start place and direction are drawn by lot | `localize` turns until it sees the boards | To port |
+| 13.9.3 | Start place and direction are drawn by lot | `localize` turns until it sees the boards, and goes there | Works in the simulator |
 | 14.1.19, 17.1.4 | 4 Mbps at most on average; 30 points per Mbps; an arena camera counts 0.5 | [radio.md](design/radio.md) | Works, budget 0.74 |
 | 14.5.4 | No other connection to the robot during setup or run | ROS can't leave the computer; `link` is the only way | Works. Orca over SSH only before the run |
 | 15.1.8 | Every autonomy attempt is announced to the judge | The mode is the largest word on the screen | Works |

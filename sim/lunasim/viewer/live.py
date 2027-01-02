@@ -71,6 +71,9 @@ class Simulator:
     moving_frame = False
     adapted_mode = None  # the view mode Fidelity last judged
     menu = None  # the launch menu while it is open
+    settings_path = None  # where its settings are remembered; None is live.json
+    drives = True  # whether this window runs the simulation, or only shows it
+    help_keys = hud.KEYS
     camera = None  # the arena camera in use
     run = panel = pad = None
     sound = Sound(0)  # until there is a scene to hear
@@ -123,19 +126,22 @@ class Simulator:
         self.page.pack(fill='both', expand=True)
         bar = tk.Frame(self.page, bg=PANEL)
         bar.pack(side='top', fill='x')
-        Button(bar, '☰  Menu', self.open_menu, pady=7).pack(side='left', padx=(10, 14), pady=6)
+        if self.drives:
+            menu = Button(bar, '☰  Menu', self.open_menu, pady=7)
+            menu.pack(side='left', padx=(10, 14), pady=6)
         self.view_buttons = {}
         for name, title, key in VIEWS:
             button = Button(bar, f'{title}  {key}', lambda name=name: self.look(name), pady=7)
-            button.pack(side='left', padx=1)
+            button.pack(side='left', padx=1, pady=6)
             self.view_buttons[name] = button
         self.camera_menu = Menu(bar, 'Arena cameras  V', self.camera_items)
         self.camera_menu.config(pady=7)
         self.camera_menu.pack(side='left', padx=1)
         self.panel_button = Button(bar, 'Stats', self.toggle_panel, pady=7)
         self.panel_button.pack(side='right', padx=(1, 10))
-        Button(bar, 'Restart  R', self.restart, pady=7).pack(side='right', padx=1)
-        Button(bar, 'New terrain', self.new_terrain, pady=7).pack(side='right', padx=1)
+        if self.drives:
+            Button(bar, 'Restart  R', self.restart, pady=7).pack(side='right', padx=1)
+            Button(bar, 'New terrain', self.new_terrain, pady=7).pack(side='right', padx=1)
         Button(bar, 'Keys  F1', self.toggle_help, pady=7).pack(side='right', padx=(1, 14))
 
         foot = tk.Frame(self.page, bg=BG)
@@ -199,7 +205,7 @@ class Simulator:
         else:
             self.panel.pack_forget()
         self.panel_button.set(self.settings.panel)
-        config.save(self.settings)
+        config.save(self.settings, self.settings_path)
         self.changed_camera()
 
     def toggle_help(self):
@@ -273,7 +279,7 @@ class Simulator:
             config.apply_rules(self.a, self.settings)
             if name == 'timed' and self.a.match and self.a.match.finished:
                 self.say('Time is up: restart to drive on')
-        config.save(self.settings)
+        config.save(self.settings, self.settings_path)
         self.win.focus_set()
         self.dirty = True
 
@@ -739,7 +745,7 @@ class Simulator:
         sensors = self.settings.panel and not self.expanded and self.panel.shown_sensor == 'lidar'
         sweep = None
         if self.settings.cloud or sensors:
-            sweep = scan(Scene(self.a), previous, np.random.default_rng(self.frame))
+            sweep = self.sweep(previous)
         if self.settings.cloud:
             picture = hud.cloud(np.array(picture), self.shown, sweep, reported(sweep, self.a))
         im = Image.fromarray(picture)
@@ -754,6 +760,10 @@ class Simulator:
             self.update_panel(now, sweep, moving, level)
         self.update_info(now)
 
+    def sweep(self, previous):
+        """What the LiDAR sees now, from the pose before the last step."""
+        return scan(Scene(self.a), previous, np.random.default_rng(self.frame))
+
     def annotate(self, im):
         """Everything drawn over the picture."""
         a, now = self.a, time.monotonic()
@@ -767,7 +777,7 @@ class Simulator:
         if self.camera:
             hud.camera_name(im, self.camera.label)
         if self.help_shown:
-            hud.table(im, 'Keys', hud.KEYS, 470)
+            hud.table(im, 'Keys', self.help_keys, 470)
         elif a.match and a.match.finished:
             hud.table(im, 'Time', stats.summary(a, self.run), 420, 'R  start over      Esc  menu')
         elif now < self.message_until:
@@ -825,6 +835,11 @@ class Simulator:
             self.clock.reset(now)
             self.win.after(50, self.tick)
             return
+        self.take_turn(now)
+        self.win.after(5 if not self.paused or self.refine else 20, self.tick)
+
+    def take_turn(self, now):
+        """Take the input, step what is owed and draw what changed."""
         if self.win.focus_get() is not None:
             self.controls.sync(self.probe, self.manual and not self.paused)
         elif self.keys & CONTINUOUS_KEYS:
@@ -848,7 +863,6 @@ class Simulator:
             self.render(previous)
             if self.moving_frame:
                 self.adapt(time.perf_counter() - started)
-        self.win.after(5 if not self.paused or self.refine else 20, self.tick)
 
     def advance(self, now):
         """The physics steps owed since the last tick, with the input just
@@ -996,23 +1010,29 @@ def main(argv=None):
     if straight_in and settings.robot != config.loaded_robot():
         relaunch(settings.robot)
     try:
-        window = tk.Tk()
+        window = open_window()
     except tk.TclError as exc:
         raise SystemExit(
             f'lunasim live needs a desktop ({exc}). Open a terminal on the graphical '
             'desktop, or record headless with `lunasim run <output> --cpu`.'
         ) from None
+    if straight_in:
+        begin(window, settings)
+    else:
+        welcome(window, settings)
+    window.mainloop()
+
+
+def open_window():
+    """An empty window over most of the monitor."""
+    window = tk.Tk()
     window.title('LunaSIM')
     window.configure(bg=BG)
     x, y, width, height = monitor.current(window)
     across, down = int(width * 0.94), max(550, height - 120)
     window.geometry(f'{across}x{down}+{x + (width - across) // 2}+{y + 40}')
     window.minsize(min(PANEL_WIDTH + 720, width), min(580, height))
-    if straight_in:
-        begin(window, settings)
-    else:
-        welcome(window, settings)
-    window.mainloop()
+    return window
 
 
 def welcome(window, settings):

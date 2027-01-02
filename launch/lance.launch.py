@@ -6,7 +6,8 @@ import time
 from pathlib import Path
 
 from launch import LaunchDescription
-from launch.actions import ExecuteProcess, LogInfo, RegisterEventHandler
+from launch.actions import (
+    ExecuteProcess, LogInfo, RegisterEventHandler, Shutdown)
 from launch.event_handlers import OnProcessExit
 from launch_ros.actions import Node
 
@@ -23,6 +24,7 @@ def start_command(entry, started):
         cwd=str(ROOT),
         respawn=entry.get('in_container', False),
         respawn_delay=3.0,
+        on_exit=Shutdown() if entry.get('is_needed') else None,
         output='screen'
     )
 

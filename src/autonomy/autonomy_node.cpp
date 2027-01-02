@@ -39,12 +39,12 @@ public:
                     kind,
                     time_limit_s,
                     this->robot,
-                    this->drive_params);
+                    this->task_params);
             }}
     {
         ParamSet set;
         this->params.describe(set);
-        set.addGroup("drive", this->drive_params);
+        this->task_params.describe(set);
         this->loadParams(set);
 
         this->state_pub = this->create_publisher<AutonomyStateMsg>(
@@ -146,7 +146,7 @@ protected:
 
 protected:
     autonomy::MissionParams params;
-    autonomy::DriveParams drive_params;
+    autonomy::TaskParams task_params;
     autonomy::Mission mission;
     autonomy::Situation now_is{.robot = this->robot, .arena = this->arena};
 

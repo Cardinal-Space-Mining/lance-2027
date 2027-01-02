@@ -3,7 +3,7 @@
         "Arena layouts (docs/layouts.md). Began as csm-sim's.",
         "All rectangles are [xmin, ymin, xmax, ymax] in metres, in the arena frame: lance's 'map'.",
         "'frame' gives that frame's pose in the world of the venue's meshes, 'base_world'.",
-        "'bounds' is the bed. 'fixed_obstacles' are the venue's own; the seed's divider is added to them.",
+        "'bounds' (the bed) and the zones but 'start' and 'obstacle' come from arenas.json. 'fixed_obstacles' are the venue's own; the seed's divider is added to them.",
         "'keepout' stays clear of craters and rocks, 'flat' is level ground.",
         "The sizes of craters and the height of rocks come from lunasim/parameters.json.",
         "'long_detour' is what the detour case asks for: about one arena in ten has it anyway.",
@@ -57,20 +57,16 @@
     "layouts": {
         "ksc": {
             "description": "KSC Artemis Arena",
-            "source": "NASA Lunabotics Challenge Guidebook 2026-2027, Section 11 / Figure 9 (arena 6.88 x 5.0 m, berm center X=5.38 Y=0.9 from the arena wall, which is 0.16 m outside our zero, the inner face of the ducts: docs/calibration.md, The berm's box). The other zone bounds match lance/config/actions/shared.json (zone.ksc); column measured from artemis-arena-collision.stl; the divider is the seed's (divider.py).",
+            "source": "NASA Lunabotics Challenge Guidebook 2026-2027, Section 11 / Figure 9 (arena 6.88 x 5.0 m, berm center X=5.38 Y=0.9 from the arena wall, which is 0.16 m outside our zero, the inner face of the ducts: docs/calibration.md, The berm's box). Column measured from artemis-arena-collision.stl; the divider is the seed's (divider.py).",
             "base_world": "artemis_arena.world",
             "frame": {
                 "x": 0.0,
                 "y": 0.0,
                 "yaw_deg": 0.0
             },
-            "bounds": [0.0, 0.0, 6.88, 5.0],
             "zones": {
                 "start": [0.0, 0.0, 2.0, 2.0],
-                "excavation": [0.0, 0.0, 2.5, 5.0],
-                "obstacle": [2.5, 0.0, 6.88, 5.0],
-                "construction": [4.0, 0.0, 6.88, 1.5],
-                "berm": [4.12, 0.29, 6.32, 1.19]
+                "obstacle": [2.5, 0.0, 6.88, 5.0]
             },
             "fixed_obstacles": [
                 [3.24, 2.3, 3.6, 2.66]
@@ -98,20 +94,16 @@
         },
         "ucf_right": {
             "description": "UCF arena, right half (2025-2026 qualifier layout)",
-            "source": "Zone bounds from lance/config/actions/shared.json (zone.ucf_right); start zone approximated as 2 x 2 m at the origin. Arena walls and center divider come from ucf-arena.dae.",
+            "source": "Start zone approximated as 2 x 2 m at the origin. Arena walls and center divider come from ucf-arena.dae.",
             "base_world": "ucf_arena.world",
             "frame": {
                 "x": 0.04,
                 "y": 0.0,
                 "yaw_deg": 0.0
             },
-            "bounds": [0.0, 0.0, 4.57, 8.14],
             "zones": {
                 "start": [0.0, 0.0, 2.0, 2.0],
-                "excavation": [0.0, 0.0, 4.57, 4.0],
-                "obstacle": [0.0, 4.0, 4.57, 8.14],
-                "construction": [2.57, 5.54, 4.57, 8.14],
-                "berm": [3.12, 6.09, 4.02, 7.59]
+                "obstacle": [0.0, 4.0, 4.57, 8.14]
             },
             "obstacles": {
                 "obstacle": {
@@ -136,20 +128,16 @@
         },
         "ucf_left": {
             "description": "UCF arena, left half (2025-2026 qualifier layout)",
-            "source": "Zone bounds from lance/config/actions/shared.json (zone.ucf_left); start zone approximated as 2 x 2 m at the origin. Arena walls and center divider come from ucf-arena.dae.",
+            "source": "Start zone approximated as 2 x 2 m at the origin. Arena walls and center divider come from ucf-arena.dae.",
             "base_world": "ucf_arena.world",
             "frame": {
                 "x": -0.04,
                 "y": 0.0,
                 "yaw_deg": 90.0
             },
-            "bounds": [0.0, 0.0, 8.14, 4.57],
             "zones": {
                 "start": [0.0, 0.0, 2.0, 2.0],
-                "excavation": [0.0, 0.0, 4.0, 4.57],
-                "obstacle": [4.0, 0.0, 8.14, 4.57],
-                "construction": [5.54, 2.57, 8.14, 4.57],
-                "berm": [6.09, 3.12, 7.59, 4.02]
+                "obstacle": [4.0, 0.0, 8.14, 4.57]
             },
             "obstacles": {
                 "obstacle": {

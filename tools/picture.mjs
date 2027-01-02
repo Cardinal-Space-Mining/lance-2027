@@ -1,6 +1,10 @@
 // Takes a picture of the dashboard of a running launch, without opening a window:
 //
 //   pixi run picture OUT.png [--slot N] [--wait SECONDS] [--page PAGES_ON]
+//                            [--keys KEYS]
+//
+// --keys presses some on the page: c for the next camera, l for the next layer.
+// Errors on the page are printed.
 //
 // For agents, to see what they changed, and for pull requests. Needs Chrome,
 // Chromium, Brave or Edge, or its path in BROWSER_BINARY. It uses a profile of its
@@ -17,7 +21,7 @@ const option = (name, fallback) =>
 const output = words[0];
 if (!output || output.startsWith('--')) {
     console.error(
-        'pixi run picture OUT.png [--slot N] [--wait SECONDS] [--page PAGES_ON]',
+        'pixi run picture OUT.png [--slot N] [--wait SECONDS] [--page PAGES_ON] [--keys KEYS]',
     );
     process.exit(2);
 }
@@ -52,7 +56,12 @@ try {
 const profile = mkdtempSync(join(tmpdir(), 'lance-picture-'));
 const browser = spawn(binary, [
     '--headless=new',
-    '--disable-gpu',
+    // The 3D view needs WebGL: on the graphics card, or slowly without one
+    '--ignore-gpu-blocklist',
+    '--enable-unsafe-swiftshader',
+    ...(process.platform === 'linux'
+        ? ['--use-angle=vulkan', '--enable-features=Vulkan']
+        : []),
     '--hide-scrollbars',
     '--no-first-run',
     '--password-store=basic',
@@ -102,6 +111,10 @@ const answers = new Map();
 socket.onmessage = ({ data }) => {
     const message = JSON.parse(data);
     answers.get(message.id)?.(message.result);
+    const { exceptionDetails: thrown, type, args } = message.params ?? {};
+    if (thrown) console.error(thrown.exception?.description ?? thrown.text);
+    if (type === 'error' || type === 'warning')
+        console.error(...args.map((part) => part.value ?? part.description));
 };
 const ask = (method, params = {}) =>
     new Promise((answer) => {
@@ -115,14 +128,15 @@ await ask('Emulation.setDeviceMetricsOverride', {
     deviceScaleFactor: 1,
     mobile: false,
 });
+await ask('Runtime.enable');
 await ask('Page.navigate', { url });
 await new Promise((later) => setTimeout(later, wait));
-for (let page = 0; page < Number(option('--page', 0)); page++) {
+const pages = 'y'.repeat(Number(option('--page', 0)));
+for (const key of pages + option('--keys', ''))
     await ask('Runtime.evaluate', {
-        expression: "dispatchEvent(new KeyboardEvent('keydown', { key: 'y' }))",
+        expression: `dispatchEvent(new KeyboardEvent('keydown', { key: '${key}' }))`,
     });
-}
-await new Promise((later) => setTimeout(later, 300));
+await new Promise((later) => setTimeout(later, 800));
 const { data } = await ask('Page.captureScreenshot');
 writeFileSync(output, Buffer.from(data, 'base64'));
 console.log(`${output}: the dashboard of slot ${slot}`);

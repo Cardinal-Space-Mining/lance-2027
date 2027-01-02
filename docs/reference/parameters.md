@@ -9,6 +9,10 @@ Defaults live next to the code that uses them. Another value goes into `config/t
 | autonomy | `dig_limit_s` | 170 | 5 to 600 | Time limit: filling the hopper |
 | autonomy | `dump_limit_s` | 50 | 5 to 600 | Time limit: emptying it |
 | autonomy | `recover_limit_s` | 20 | 5 to 600 | Time limit: one attempt to get free |
+| autonomy | `localize.look_rate_radps` | 0.6 | 0.1 to 1.4 | How fast it turns while it sees no boards |
+| autonomy | `localize.turn_rate_radps` | 0.3 | 0.1 to 1 | How fast it turns towards them, at most |
+| autonomy | `localize.speed_mps` | 0.12 | 0.03 to 0.3 | How fast it goes to them or backs off |
+| autonomy | `localize.distance_m` | 1.05 | 0.7 to 1.6 | From the robot to the middle of the boards, for measuring them |
 | autonomy | `drive.pace.speed_mps` | 0.35 | 0.05 to 0.6 | Driving along a path, away from obstacles |
 | autonomy | `drive.pace.turn_rate_radps` | 0.5 | 0.1 to 1.5 | Turning on the spot, as the ground sees it |
 | autonomy | `drive.planner.stop_s` | 1 | 0 to 10 | What a change between forwards, backwards and turning takes |
@@ -25,6 +29,7 @@ Defaults live next to the code that uses them. Another value goes into `config/t
 | autonomy | `drive.follower.line_gain_per_m2` | 8 | 0 to 50 | How hard it steers back to the path |
 | autonomy | `drive.follower.heading_gain_per_m` | 5 | 0 to 30 | How hard it steers back to the path's heading |
 | autonomy | `drive.follower.turn_gain_per_s` | 1.5 | 0.1 to 10 | Turning on the spot: turn rate for what is left to turn |
+| autonomy | `drive.follower.turn_push_radpss` | 0.3 | 0 to 2 | How fast a turn on the spot gets harder while the robot doesn't turn |
 | autonomy | `drive.follower.slowing_per_s` | 0.6 | 0.1 to 5 | Towards a stop: speed for what is left of the way |
 | autonomy | `drive.follower.max_off_line_m` | 0.2 | 0.05 to 1 | Farther beside the path than this, a new one is planned |
 | autonomy | `drive.follower.max_off_heading_rad` | 0.6 | 0.1 to 1.5 | The same for the heading |

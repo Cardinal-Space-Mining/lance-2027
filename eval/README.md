@@ -7,7 +7,7 @@ Is the robot getting better? Tests can't say that: they only know right and wron
 | `pixi run replay` | Recordings through the code, offline, beside the last accepted numbers | Seconds to a minute |
 | `pixi run replay --accept` | Makes today's numbers the baseline, in `baselines/`. Say why in the pull request | |
 | `python eval/terrain.py` (says how) | Rocks and craters found, and ground wrongly blocked, against the labels in `data/labels/rocks/` | A minute a match, after the replay |
-| `pixi run simulate` (to write) | Whole matches in LunaSIM on fixed seeds, headless: berm, cycles, contacts, heat, time | Minutes |
+| `pixi run simulate 7 8 --minutes 5` | Autonomous missions in LunaSIM, each seed another arena, without a screen: how far it got, soil dug, berm, cycles, contacts, standstill, energy, points. The same seed gives the same run | Half the simulated time, two at once |
 
 ## To add
 

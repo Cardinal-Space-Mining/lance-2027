@@ -1,507 +1,295 @@
-"""ROS 2 bridge: LunaSIM behind csm-sim's topic contract (LS-01, #2; LS-03, #4).
+"""LunaSIM in the place of the robot's LiDAR and motors: `pixi run launch source:=sim`.
 
-With --motors talon the bridge also stands in for phoenix-driver and lance's
-`motor_sim`: lance commands the five motors and reads their status and faults
-on the robot's own topics (talon.py):
+    publishes   /sim/scan: what the LiDAR sees, before lidar_node marks ghosts and dust in it
+                /lidar/imu, /motors/states, /status
+                /control/clock, /autonomy/clock, /clock: the time, to one after the other
+                /sim/truth/pose, /sim/truth/report: what really happened, for judging a run
+    subscribes  /motors/commands
 
-    subscribes  /lance/<motor>/ctrl, /lance/watchdog_status
-    publishes   /lance/<motor>/info (20 Hz), /lance/<motor>/faults (4 Hz)
+A tick is 50 ms: a step of the physics and a turn of the LiDAR. Simulated time goes on once the
+programs have answered the last tick (--wait-for), and not faster than --rate. So a slow
+computer makes a slower run, not another one. Control and autonomy get the time in turn, each
+once the one before has answered: with one clock for all it would be chance who hears whom in a
+tick, and the same seed would give another run each time.
 
-With --motors gazebo, the default, lance's `motor_sim` (preset
-`lance2_gz_sim`) runs its own unloaded motors and drives LunaSIM through the
-topics the Gazebo stack used:
-
-    publishes   /clock, /multiscan/lidar_scan, /multiscan/imu,
-                /left_track_odom, /right_track_odom, /gz_joint_states,
-                /tf (gz_map -> gz_base_link, ground truth), /tf_static (gz_map -> map),
-                /gz_trencher_load_nm, /gz_trencher_current_a, /gz_trencher_stalled,
-                /gz_trencher_dug_volume, /gz_hopper_mass, /gz_hopper_dumped_mass,
-                with --camera also /camera/image_raw and /camera/camera_info,
-                /sim/truth/... (1 Hz): what the run scored and hit, for judging it
-    subscribes  /cmd_vel, /trencher_vel, /hopper_belt_vel, /dump_cmd_vel
-
-Differences from Gazebo, on purpose:
-
-- /multiscan/lidar_scan is the driver's 52-byte layout (lidar_layout.py), not
-  Gazebo's x, y, z, reflective, so net_adapter must use its normal MS136 scan
-  adapter rather than the sim one (LS-04, lance-2026#94);
-- /gz_joint_states is published under that name directly, so no remapping.
-
-Pacing (--mode), one tick being 50 ms of physics and one LiDAR sweep:
-
-- realtime: sim time follows the wall clock (--rate scales it);
-- max: as fast as the host allows;
-- lockstep: after each tick, wait for one message on --lockstep-topic (for
-  example perception's output) so a run does not depend on host load.
-
-/clock advances in --clock-substeps steps within each tick, so sim-time timers
-in lance run evenly. Commands that arrive during a tick apply to the next one.
-
-Run with ROS sourced: `lunasim bridge --help`.
+Options go through the launch: `set:=simulator.seed=12,simulator.layout=ksc26_run1`. With
+--menu (`with:=menu`) LunaSIM's launch menu opens first, and what it is left with runs, in a
+window or headless. --last runs that again without the menu.
 """
 
 import argparse
-import array
+import dataclasses
 import json
-import math
+import resource
+import signal
 import sys
 import time
 from pathlib import Path
 
-import numpy as np
 import rclpy
-from builtin_interfaces.msg import Time
-from geometry_msgs.msg import TransformStamped, Twist
-from nav_msgs.msg import Odometry
+from lance_msgs.msg import AutonomyState, MotorCommands, NodeStatus, PoseEstimate
 from rclpy.executors import ExternalShutdownException, SingleThreadedExecutor
 from rclpy.node import Node
-from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
+from rclpy.qos import QoSProfile, ReliabilityPolicy
 from rosgraph_msgs.msg import Clock
-from scipy.spatial.transform import Rotation
-from sensor_msgs.msg import CameraInfo, Image, Imu, JointState, PointCloud2, PointField
-from std_msgs.msg import Bool, Float64, Int32, String
-from tf2_msgs.msg import TFMessage
+from sensor_msgs.msg import Imu
+from std_msgs.msg import String
 
 from ..gpu import cuda_backend
 from ..output.run_folder import SNAPSHOT_S, RunFolder
 from ..sensors import lidar_errors
 from ..sim import battery, boards, clogging, stones
 from ..terrain import layout
-from . import lidar_layout, robot_interface, talon
-from .session import CAMERA_ON_LIDAR, TICK_S, SimSession
+from ..terrain import settings as layouts
+from . import messages
+from .messages import LidarScan, MotorStates
+from .session import TICK_S, SimSession
 
-GZ_MAP_FRAME = 'gz_map'
-GZ_BASE_FRAME = 'gz_base_link'
-MAP_FRAME = 'map'
-LIDAR_FRAME = 'lidar_link'
-CAMERA_FRAME = 'camera_optical_frame'  # x right, y down, z forward
-ROBOT_NAMESPACE = '/lance'
-TRUTH_TICKS = round(1 / TICK_S)  # between messages on /sim/truth, 1 Hz
-FAULT_TICKS = 5  # between fault messages, 4 Hz as phoenix-driver's
+# The programs that can answer a tick, and with what. Perception does to a scan, with its stamp,
+# the others to the time.
+ANSWERS = {
+    'perception': ('/perception/pose', PoseEstimate),
+    'control': ('/motors/commands', MotorCommands),
+    'autonomy': ('/autonomy/state', AutonomyState),
+}
+IN_TURN = ('control', 'autonomy')
 
-POINT_FIELDS = [
-    PointField(
-        name=name,
-        offset=lidar_layout.POINT_DTYPE.fields[name][1],
-        datatype=PointField.UINT32
-        if lidar_layout.POINT_DTYPE.fields[name][0].kind == 'u'
-        else PointField.FLOAT32,
-        count=1,
-    )
-    for name in lidar_layout.FIELD_NAMES
-]
+PATIENCE_S = 2.0  # on the wall clock, with a program that doesn't answer
+CATCH_UP_S = 0.1  # the most that simulated time hurries after a hold-up
+TRUTH_TICKS = round(1 / TICK_S)  # between reports of what the run scored and hit
+
+# As src/common/ros/topics.hpp has them
+NEWEST = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
+EVERY = QoSProfile(depth=100, reliability=ReliabilityPolicy.BEST_EFFORT)
 
 
-def stamp(time_s):
-    nanoseconds = round(time_s * 1e9)
-    return Time(sec=nanoseconds // 1_000_000_000, nanosec=nanoseconds % 1_000_000_000)
+class Answers:
+    """The newest message of each program, and the patience to wait for it."""
+
+    def __init__(self, node, programs):
+        self.node = node
+        self.executor = SingleThreadedExecutor()
+        self.executor.add_node(node)
+        self.programs = programs
+        self.silent = set()  # those that were waited for in vain
+        self.newest = {}
+        for program in {*programs, 'control'}:
+            topic, kind = ANSWERS[program]
+            node.create_subscription(kind, topic, self.keeper(program), NEWEST)
+
+    def keeper(self, program):
+        def keep(message):
+            self.newest[program] = message
+            self.silent.discard(program)
+
+        return keep
+
+    def listen(self, seconds):
+        self.executor.spin_once(timeout_sec=max(0.0, seconds))
+
+    def wait_for_programs(self):
+        """Until all of them are there: the first tick is for everybody."""
+        said_at = time.monotonic()
+        while rclpy.ok():
+            missing = [p for p in self.programs if not self.node.count_publishers(ANSWERS[p][0])]
+            if not missing:
+                return
+            if time.monotonic() - said_at > 5:
+                said_at = time.monotonic()
+                self.node.get_logger().warning(f'waiting for {", ".join(missing)}')
+            self.listen(0.05)
+
+    def has_come(self, program, time_s):
+        """Whether its newest message belongs to time_s, or a later moment."""
+        message = self.newest.get(program)
+        return message and messages.seconds(message.header.stamp) > time_s - TICK_S / 2
+
+    def wait_for(self, program, time_s):
+        if program not in self.programs or program in self.silent:
+            return
+        gives_up_at = time.monotonic() + PATIENCE_S
+        while rclpy.ok() and not self.has_come(program, time_s):
+            if time.monotonic() > gives_up_at:
+                self.silent.add(program)
+                self.node.get_logger().warning(f'{program} is silent: going on without it')
+                return
+            self.listen(0.01)
 
 
-def float64(value):
-    return Float64(data=float(value))
+class Pace:
+    """Keeps simulated time from running ahead of the wall clock."""
 
-
-def set_transform(message, position, matrix):
-    x, y, z, w = map(float, Rotation.from_matrix(matrix).as_quat())
-    message.translation.x, message.translation.y, message.translation.z = map(float, position)
-    message.rotation.x, message.rotation.y, message.rotation.z = x, y, z
-    message.rotation.w = w
-
-
-class TalonTopics:
-    """The motors' topics as phoenix-driver has them, for a talon.TalonBank."""
-
-    def __init__(self, node, bank):
-        # From the workspace: only --motors talon needs it.
-        from phoenix_ros_driver.msg import TalonCtrl, TalonFaults, TalonInfo
-
-        self.Info, self.Faults = TalonInfo, TalonFaults
-        self.bank = bank
-        self.fed_until = 0.0  # on the wall clock, as the watchdog is
+    def __init__(self, rate):
+        self.tick_s = TICK_S / rate if rate else 0.0
+        self.due = self.second_began = time.monotonic()
         self.num_ticks = 0
-        newest = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
-        self.info_pubs, self.fault_pubs = {}, {}
-        for name in talon.MOTORS:
-            topic = f'{ROBOT_NAMESPACE}/{name}'
-            node.create_subscription(TalonCtrl, topic + '/ctrl', self.receiver(name), newest)
-            self.info_pubs[name] = node.create_publisher(
-                TalonInfo, topic + '/info', qos_profile_sensor_data
-            )
-            self.fault_pubs[name] = node.create_publisher(
-                TalonFaults, topic + '/faults', qos_profile_sensor_data
-            )
-        node.create_subscription(
-            Int32, ROBOT_NAMESPACE + '/watchdog_status', self.on_watchdog, qos_profile_sensor_data
-        )
+        self.reached = 1.0  # simulated seconds per second, lately
 
-    def receiver(self, name):
-        return lambda message: self.bank.receive(name, message.mode, message.value)
+    def next_due(self):
+        return self.due + self.tick_s if self.tick_s else 0.0
 
-    def on_watchdog(self, message):
-        """The robot may move for this long: thousandths of a millisecond,
-        negative when autonomous; under a millisecond disables it."""
-        feed_ms = abs(math.trunc(message.data / 1000))
-        self.fed_until = time.monotonic() + feed_ms / 1000 if feed_ms else 0.0
+    def wait(self, answers):
+        self.due = max(self.due + self.tick_s, time.monotonic() - CATCH_UP_S)
+        answers.listen(0)
+        while rclpy.ok() and (left_s := self.due - time.monotonic()) > 0:
+            answers.listen(left_s)
+        self.measure()
 
-    def check_enabled(self):
-        self.bank.enabled = time.monotonic() < self.fed_until
-
-    def publish(self, reports, header_stamp):
-        for name, report in reports.items():
-            self.info_pubs[name].publish(self.info(report, header_stamp))
-            if self.num_ticks % FAULT_TICKS == 0:
-                self.fault_pubs[name].publish(self.faults(report, header_stamp))
+    def measure(self):
         self.num_ticks += 1
-
-    def info(self, report, header_stamp):
-        message = self.Info()
-        message.header.stamp = header_stamp
-        for field in message.get_fields_and_field_types():
-            if field != 'header':
-                setattr(message, field, type(getattr(message, field))(getattr(report, field)))
-        return message
-
-    def faults(self, report, header_stamp):
-        message = self.Faults()
-        message.header.stamp = header_stamp
-        for prefix, bits in (('', report.faults), ('sticky_', report.sticky_faults)):
-            setattr(message, prefix + 'faults', bits)
-            setattr(message, prefix + 'device_temp_fault', bool(bits & talon.DEVICE_TEMP))
-            setattr(message, prefix + 'stator_current_limit_fault', bool(bits & talon.STATOR_LIMIT))
-        return message
+        took_s = time.monotonic() - self.second_began
+        if took_s >= 1:
+            self.reached = self.num_ticks * TICK_S / took_s
+            self.num_ticks, self.second_began = 0, time.monotonic()
 
 
-class LunaSimBridge(Node):
-    def __init__(self, session, options):
-        super().__init__('lunasim_bridge')
+class Simulator(Node):
+    def __init__(self, session, options, watcher=None):
+        """watcher: the window that shows the run (viewer/watch.py)."""
+        super().__init__('simulator')
         self.session = session
-        self.options = options
-        self.lockstep_count = 0
-        self.create_publishers()
-        self.create_subscriptions()
-        self.talons = TalonTopics(self, session.talons) if session.talons else None
-        self.publish_static_map()
-        self.folder = None
-        if options.record:
-            self.folder = RunFolder(
-                options.record,
-                session.arena,
-                session.truth,
-                options.seed,
-                options.snapshot_every,
-                {name: str(value) for name, value in vars(options).items()},
-            )
+        self.watcher = watcher
+        self.answers = Answers(self, options.wait_for)
+        self.pace = Pace(options.rate)
+        self.duration_s = options.duration
+        self.rate = options.rate
+        self.used_cpu_s = 0.0
+        self.folder = open_folder(session, options) if options.record else None
 
-    # --- Setup ---------------------------------------------------------------
-
-    def create_publishers(self):
-        reliable = QoSProfile(depth=5, reliability=ReliabilityPolicy.RELIABLE)
-        self.clock_pub = self.create_publisher(Clock, '/clock', reliable)
-        self.scan_pub = self.create_publisher(PointCloud2, '/multiscan/lidar_scan', reliable)
-        self.imu_pub = self.create_publisher(Imu, '/multiscan/imu', reliable)
-        self.left_odom_pub = self.create_publisher(Odometry, '/left_track_odom', reliable)
-        self.right_odom_pub = self.create_publisher(Odometry, '/right_track_odom', reliable)
-        self.joint_pub = self.create_publisher(
-            JointState, self.options.joint_states_topic, reliable
-        )
-        self.tf_pub = self.create_publisher(TFMessage, '/tf', reliable)
-        self.dug_pub = self.create_publisher(Float64, '/gz_trencher_dug_volume', reliable)
-        self.torque_pub = self.create_publisher(Float64, '/gz_trencher_load_nm', reliable)
-        self.current_pub = self.create_publisher(Float64, '/gz_trencher_current_a', reliable)
-        self.power_pubs = {
-            field: self.create_publisher(Float64, '/gz_' + field, reliable)
-            for field in (
-                'bus_voltage_v',
-                'trencher_temperature_c',
-                'trencher_speed_rps',
-                'left_current_a',
-                'right_current_a',
-                'left_temperature_c',
-                'right_temperature_c',
-            )
+        self.clock_pub = self.create_publisher(Clock, '/clock', 1)
+        self.clocks_in_turn = {
+            program: self.create_publisher(Clock, f'/{program}/clock', 1) for program in IN_TURN
         }
-        self.stall_pub = self.create_publisher(Bool, '/gz_trencher_stalled', reliable)
-        self.hopper_mass_pub = self.create_publisher(Float64, '/gz_hopper_mass', reliable)
-        self.dumped_pub = self.create_publisher(Float64, '/gz_hopper_dumped_mass', reliable)
-        self.truth_volume_pub = self.create_publisher(Float64, '/sim/truth/berm_volume_l', reliable)
-        self.truth_count_pubs = {
-            name: self.create_publisher(Int32, '/sim/truth/' + name, reliable)
-            for name in ('rock_contacts', 'crater_crossings', 'cycles_completed')
-        }
-        self.truth_pub = self.create_publisher(String, '/sim/truth/report', reliable)
-        if self.options.camera:
-            self.image_pub = self.create_publisher(Image, '/camera/image_raw', reliable)
-            self.camera_info_pub = self.create_publisher(
-                CameraInfo, '/camera/camera_info', reliable
-            )
-        static = QoSProfile(
-            depth=1,
-            reliability=ReliabilityPolicy.RELIABLE,
-            durability=DurabilityPolicy.TRANSIENT_LOCAL,
-        )
-        self.tf_static_pub = self.create_publisher(TFMessage, '/tf_static', static)
+        self.scan_pub = self.create_publisher(LidarScan, '/sim/scan', NEWEST)
+        self.imu_pub = self.create_publisher(Imu, '/lidar/imu', EVERY)
+        self.states_pub = self.create_publisher(MotorStates, '/motors/states', NEWEST)
+        self.pose_pub = self.create_publisher(PoseEstimate, '/sim/truth/pose', NEWEST)
+        self.report_pub = self.create_publisher(String, '/sim/truth/report', NEWEST)
+        self.status_pub = self.create_publisher(NodeStatus, '/status', EVERY)
+        self.create_timer(1.0, self.publish_status)
 
-    def create_subscriptions(self):
-        commands = self.session.commands
+    def run(self):
+        self.answers.wait_for_programs()
+        tick = self.session.step()
 
-        def on_twist(message):
-            commands.linear_mps = message.linear.x
-            commands.angular_radps = message.angular.z
+        while rclpy.ok() and not self.is_over():
+            self.publish(tick)
+            self.follow_truth()
 
-        def setter(name):
-            return lambda message: setattr(commands, name, message.data)
+            # While the others work on this tick
+            after = self.session.step()
+            self.show(after)
 
-        if not self.session.talons:
-            self.create_subscription(Twist, '/cmd_vel', on_twist, 10)
-            self.create_subscription(Float64, '/trencher_vel', setter('trencher_rps'), 10)
-            self.create_subscription(Float64, '/hopper_belt_vel', setter('hopper_belt_rps'), 10)
-            self.create_subscription(Float64, '/dump_cmd_vel', setter('hopper_joint_radps'), 10)
-        if self.options.mode == 'lockstep':
-            from rosidl_runtime_py.utilities import get_message
+            if self.can_send_scan(tick):
+                self.answers.wait_for('perception', tick.sweep_start_s)
+            self.pace.wait(self.answers)
+            self.tell_time(tick.time_s)
+            self.obey(after.time_s)
+            tick = after
 
-            # Best effort matches both kinds of publisher; a reliable
-            # subscription never hears a best-effort one (perception's outputs).
-            self.create_subscription(
-                get_message(self.options.lockstep_type),
-                self.options.lockstep_topic,
-                self.on_lockstep,
-                QoSProfile(depth=10, reliability=ReliabilityPolicy.BEST_EFFORT),
-                raw=True,
-            )
+    def show(self, tick):
+        """Brings the window up to date, in the time that is left of the tick."""
+        if self.watcher is None:
+            return
+        self.watcher.observe(tick.blocked)
+        self.watcher.show(self.pace.next_due())
+        if self.watcher.closed:
+            self.watcher = None
+            self.get_logger().info('window closed: the simulation goes on without it')
 
-    def on_lockstep(self, _message):
-        self.lockstep_count += 1
+    def tell_time(self, time_s):
+        now = Clock(clock=messages.stamp(time_s))
+        for program, clock_pub in self.clocks_in_turn.items():
+            clock_pub.publish(now)
+            self.answers.wait_for(program, time_s)
+        self.clock_pub.publish(now)
 
-    def publish_static_map(self):
-        """KSC's arena frame is lance's map frame (csm-sim layout `ksc`, frame 0, 0, 0)."""
-        transform = TransformStamped()
-        transform.header.frame_id = GZ_MAP_FRAME
-        transform.child_frame_id = MAP_FRAME
-        transform.transform.rotation.w = 1.0
-        transforms = [transform]
-        if self.options.camera:
-            transforms.append(self.camera_mount())
-        self.tf_static_pub.publish(TFMessage(transforms=transforms))
+    def is_over(self):
+        return self.duration_s and self.session.time_s > self.duration_s
 
-    @staticmethod
-    def camera_mount():
-        """Where the camera sits on the robot, from the LiDAR, which lance's own
-        frames have."""
-        transform = TransformStamped()
-        transform.header.frame_id = LIDAR_FRAME
-        transform.child_frame_id = CAMERA_FRAME
-        set_transform(transform.transform, *CAMERA_ON_LIDAR)
-        return transform
-
-    # --- Publishing ----------------------------------------------------------
-
-    def publish_clock(self, time_s):
-        self.clock_pub.publish(Clock(clock=stamp(time_s)))
-
-    def publish_tick(self, tick):
-        header_stamp = stamp(tick.time_s)
-        # The sweep's motion first, as it comes from the sensor.
+    def publish(self, tick):
+        self.states_pub.publish(messages.motor_states(tick))
         for reading in tick.imu:
-            self.imu_pub.publish(self.imu_message(reading))
-        if tick.lidar_points is not None and self.can_stamp_sweep(tick):
-            # By its first beam, as the driver stamps it: the pose of 50 ms ago.
-            sweep_stamp = stamp(tick.sweep_start_s)
-            self.scan_pub.publish(self.point_cloud(tick.lidar_points, sweep_stamp))
-        if tick.picture is not None:
-            self.publish_picture(tick.picture, header_stamp)
-        if self.talons:
-            self.talons.publish(tick.talons, header_stamp)
-        self.left_odom_pub.publish(
-            self.track_odometry(tick.left_travel_m, tick.left_speed_mps, header_stamp)
-        )
-        self.right_odom_pub.publish(
-            self.track_odometry(tick.right_travel_m, tick.right_speed_mps, header_stamp)
-        )
-        joints = JointState(
-            name=[robot_interface.HOPPER_JOINT_NAME],
-            position=[tick.hopper_joint_rad],
-            velocity=[tick.hopper_joint_radps],
-            effort=[0.0],
-        )
-        joints.header.stamp = header_stamp
-        self.joint_pub.publish(joints)
-        if self.options.ground_truth_tf:
-            self.tf_pub.publish(TFMessage(transforms=[self.ground_truth(tick, header_stamp)]))
-        self.dug_pub.publish(float64(tick.intake_liters))
-        self.torque_pub.publish(float64(tick.trencher_torque_nm))
-        self.current_pub.publish(float64(tick.trencher_current_a))
-        for field, publisher in self.power_pubs.items():
-            publisher.publish(float64(getattr(tick, field)))
-        self.stall_pub.publish(Bool(data=tick.trencher_stalled))
-        self.hopper_mass_pub.publish(float64(tick.hopper_kg))
-        self.dumped_pub.publish(float64(tick.dumped_kg))
+            self.imu_pub.publish(messages.imu(reading))
+        if self.can_send_scan(tick):
+            self.scan_pub.publish(messages.lidar_scan(tick.scan, tick.sweep_start_s))
+        self.pose_pub.publish(messages.true_pose(tick))
 
     @staticmethod
-    def can_stamp_sweep(tick):
-        """Not the first one, which starts at 0: ROS takes that for no time at all (perception
-        drops the scan), and the IMU has no sample from its start."""
-        return tick.sweep_start_s > 0
+    def can_send_scan(tick):
+        """Not the first one: its stamp would be 0, which is no time at all in ROS."""
+        return tick.scan is not None and tick.sweep_start_s > 0
 
-    def point_cloud(self, points, header_stamp):
-        message = PointCloud2(
-            height=1,
-            width=len(points),
-            fields=POINT_FIELDS,
-            is_bigendian=False,
-            point_step=lidar_layout.POINT_DTYPE.itemsize,
-            row_step=lidar_layout.POINT_DTYPE.itemsize * len(points),
-            data=points.tobytes(),
-            is_dense=True,
-        )
-        message.header.stamp = header_stamp
-        message.header.frame_id = LIDAR_FRAME
-        return message
-
-    def publish_picture(self, picture, header_stamp):
-        rgb = picture['rgb']
-        height, width, _ = rgb.shape
-        image = Image(height=height, width=width, encoding='rgb8', step=3 * width)
-        image.data = array.array('B', rgb.tobytes())
-        info = CameraInfo(height=height, width=width, distortion_model='plumb_bob')
-        info.d = [0.0] * 5
-        info.k = picture['K'].ravel().tolist()
-        info.r = np.eye(3).ravel().tolist()
-        info.p = np.column_stack([picture['K'], np.zeros(3)]).ravel().tolist()
-        for message in (image, info):
-            message.header.stamp = header_stamp
-            message.header.frame_id = CAMERA_FRAME
-        self.image_pub.publish(image)
-        self.camera_info_pub.publish(info)
-
-    def imu_message(self, reading):
-        message = Imu()
-        message.header.stamp = stamp(reading.time_s)
-        message.header.frame_id = LIDAR_FRAME
-        x, y, z, w = reading.orientation_xyzw
-        message.orientation.x, message.orientation.y = x, y
-        message.orientation.z, message.orientation.w = z, w
-        (message.angular_velocity.x, message.angular_velocity.y, message.angular_velocity.z) = map(
-            float, reading.angular_velocity_radps
-        )
-        (
-            message.linear_acceleration.x,
-            message.linear_acceleration.y,
-            message.linear_acceleration.z,
-        ) = map(float, reading.linear_acceleration_mps2)
-        return message
-
-    @staticmethod
-    def track_odometry(travel_m, speed_mps, header_stamp):
-        """motor_sim reads pose.position.x as track travel and twist.linear.x as speed."""
-        message = Odometry()
-        message.header.stamp = header_stamp
-        message.header.frame_id = GZ_MAP_FRAME
-        message.pose.pose.position.x = float(travel_m)
-        message.pose.pose.orientation.w = 1.0
-        message.twist.twist.linear.x = float(speed_mps)
-        return message
-
-    @staticmethod
-    def ground_truth(tick, header_stamp):
-        transform = TransformStamped()
-        transform.header.stamp = header_stamp
-        transform.header.frame_id = GZ_MAP_FRAME
-        transform.child_frame_id = GZ_BASE_FRAME
-        set_transform(transform.transform, tick.base_position_m, tick.base_rotation)
-        return transform
+    def obey(self, time_s):
+        """The newest command, if it still holds at time_s. Like the motor driver, the motors
+        stop when no fresh one comes."""
+        commands = self.answers.newest.get('control')
+        if not commands:
+            return
+        messages.obey(self.session.talons, commands)
+        valid_until_s = messages.seconds(commands.header.stamp) + commands.valid_for_ms / 1000
+        self.session.talons.enabled = time_s < valid_until_s
 
     def follow_truth(self):
         """Once a second, what the run has scored and hit so far."""
         if self.folder:
             self.folder.update()
-        if self.session.num_ticks % TRUTH_TICKS:
-            return
-        counts = self.session.truth.counts()
-        self.truth_volume_pub.publish(float64(counts['berm_volume_l']))
-        for name, publisher in self.truth_count_pubs.items():
-            publisher.publish(Int32(data=counts[name]))
-        self.truth_pub.publish(String(data=json.dumps(self.session.truth.report())))
+        if self.session.num_ticks % TRUTH_TICKS == 0:
+            self.report_pub.publish(String(data=json.dumps(self.session.truth.report())))
 
-    # --- Main loop -----------------------------------------------------------
+    def publish_status(self):
+        usage = resource.getrusage(resource.RUSAGE_SELF)
+        cpu_s = usage.ru_utime + usage.ru_stime
+        kilobytes = 1024 if sys.platform == 'darwin' else 1
+        message = NodeStatus(
+            node='simulator',
+            reason=self.problem(),
+            cpu_percent=100 * (cpu_s - self.used_cpu_s),
+            memory_mb=usage.ru_maxrss / kilobytes / 1000,
+        )
+        message.level = NodeStatus.LEVEL_WARNING if message.reason else NodeStatus.LEVEL_OK
+        message.header.stamp = messages.stamp(self.session.time_s)
+        self.status_pub.publish(message)
+        self.used_cpu_s = cpu_s
 
-    def run(self, executor):
-        options = self.options
-        wall_start = time.monotonic()
-        report_wall, report_sim = wall_start, 0.0
-        self.publish_clock(0.0)
-        self.wait_for_lockstep_peer(executor)
-        while rclpy.ok():
-            if options.duration and self.session.time_s >= options.duration - 1e-9:
-                break
-            self.advance_clock(executor, wall_start)
-            if self.talons:
-                self.talons.check_enabled()
-            tick = self.session.step()
-            self.publish_tick(tick)
-            self.follow_truth()
-            self.wait_for_lockstep(executor, tick)
-            if tick.time_s - report_sim >= 10.0:
-                now = time.monotonic()
-                self.get_logger().info(
-                    f'sim {tick.time_s:.0f} s, real-time factor '
-                    f'{(tick.time_s - report_sim) / (now - report_wall):.2f}, '
-                    f'hopper {tick.hopper_kg:.1f} kg'
-                )
-                report_wall, report_sim = now, tick.time_s
+    def problem(self):
+        if self.answers.silent:
+            return f'no answer from {", ".join(sorted(self.answers.silent))}'
+        if self.pace.reached < 0.9 * self.rate:
+            return f'slow: {self.pace.reached:.1f} s of simulation in a second'
+        return ''
 
-    def advance_clock(self, executor, wall_start):
-        """Publish /clock up to the end of the next tick, paced by the mode."""
-        substeps = self.options.clock_substeps
-        start_s = self.session.time_s
-        for step in range(1, substeps + 1):
-            time_s = start_s + TICK_S * step / substeps
-            if self.options.mode == 'realtime':
-                self.spin_until(executor, wall_start + time_s / self.options.rate)
-            else:
-                executor.spin_once(timeout_sec=0)
-            self.publish_clock(time_s)
 
-    def spin_until(self, executor, wall_deadline):
-        while rclpy.ok():
-            remaining = wall_deadline - time.monotonic()
-            if remaining <= 0:
-                return
-            executor.spin_once(timeout_sec=min(remaining, 0.01))
+def open_folder(session, options):
+    chosen = {name: str(value) for name, value in vars(options).items()}
+    return RunFolder(
+        options.record,
+        session.arena,
+        session.truth,
+        options.seed,
+        options.snapshot_every,
+        chosen,
+    )
 
-    def wait_for_lockstep_peer(self, executor):
-        """Hold the first tick until the node that acks is there, so its first
-        message is not lost to discovery: until it publishes the ack topic,
-        or subscribes to the LiDAR scan. The second matters because some
-        nodes (cardinal perception) create a publisher only when they first
-        publish, which they do only after a scan."""
-        if self.options.mode != 'lockstep':
-            return
-        topic = self.options.lockstep_topic
-        self.get_logger().info(f'waiting for a publisher on {topic} or a LiDAR subscriber')
-        while (
-            rclpy.ok()
-            and self.count_publishers(topic) == 0
-            and self.scan_pub.get_subscription_count() == 0
-        ):
-            executor.spin_once(timeout_sec=0.1)
-        self.spin_until(executor, time.monotonic() + 1.0)
 
-    def wait_for_lockstep(self, executor, tick):
-        if self.options.mode != 'lockstep' or not self.can_stamp_sweep(tick):
-            executor.spin_once(timeout_sec=0)
-            return
-        target = self.lockstep_count + 1
-        deadline = time.monotonic() + self.options.lockstep_timeout
-        while rclpy.ok() and self.lockstep_count < target:
-            if time.monotonic() > deadline:
-                self.get_logger().warning(
-                    f'no message on {self.options.lockstep_topic} within '
-                    f'{self.options.lockstep_timeout} s; continuing'
-                )
-                return
-            executor.spin_once(timeout_sec=0.01)
-        # Several acks may queue while waiting: one tick consumes one.
-        self.lockstep_count = target
+# What the launch menu decides, so that an option for it beside --menu or --last would
+# be lost: as argparse names them.
+IN_MENU = ('seed', 'scenario', 'start', 'set', 'cases', 'heading', 'tracks', 'stones', 'battery',
+           'boards', 'lidar_errors')  # fmt: skip
+
+
+def check_menu(options, parser):
+    """Refuse what doesn't go with --menu and --last."""
+    if not (options.menu or options.last):
+        if options.headless:
+            parser.error('--headless goes with --menu or --last: nothing else opens a window')
+        return
+    lost = [name for name in IN_MENU if getattr(options, name) != parser.get_default(name)]
+    if lost:
+        words = ', '.join('--' + name.replace('_', '-') for name in lost)
+        parser.error(f'the launch menu decides these: leave out {words}')
+    if options.layout and options.layout not in layouts.names():
+        parser.error('with --menu and --last, --layout is the venue that the robot code is for')
 
 
 def parse_arguments(argv):
@@ -514,7 +302,7 @@ def parse_arguments(argv):
     parser.add_argument(
         '--scenario',
         default='crossing.json',
-        help='plan whose terrain features and start pose are used',
+        help='plan whose ground and start are used, without a --layout',
     )
     parser.add_argument(
         '--start',
@@ -523,35 +311,23 @@ def parse_arguments(argv):
         metavar=('X', 'Y', 'YAW'),
         help='start pose in the arena frame (m, m, rad)',
     )
-    parser.add_argument('--mode', choices=('realtime', 'max', 'lockstep'), default='realtime')
-    parser.add_argument('--rate', type=float, default=1.0, help='real-time factor in realtime mode')
-    parser.add_argument('--lockstep-topic')
-    parser.add_argument('--lockstep-type', default='sensor_msgs/msg/PointCloud2')
-    parser.add_argument('--lockstep-timeout', type=float, default=5.0, help='seconds (wall)')
-    parser.add_argument('--clock-substeps', type=int, default=10)
-    parser.add_argument('--duration', type=float, default=0.0, help='sim seconds, 0 to run forever')
-    parser.add_argument('--joint-states-topic', default='/gz_joint_states')
-    parser.add_argument('--no-ground-truth-tf', dest='ground_truth_tf', action='store_false')
-    parser.add_argument('--no-lidar', dest='lidar', action='store_false')
     parser.add_argument(
-        '--camera',
+        '--rate',
         type=float,
-        default=0.0,
-        metavar='HZ',
-        help='take pictures with a front camera this often, at most 20 Hz. LANCE-2 has none yet: '
-        'it is the one planned above the LiDAR',
+        default=1.0,
+        help='simulated seconds in a second, at most; 0: as fast as it goes',
     )
     parser.add_argument(
-        '--camera-size', type=int, nargs=2, default=(640, 360), metavar=('WIDTH', 'HEIGHT')
+        '--wait-for',
+        nargs='*',
+        choices=ANSWERS,
+        default=[],
+        metavar='PROGRAM',
+        help=f'go on once these have answered a tick: {", ".join(ANSWERS)}',
     )
+    parser.add_argument('--duration', type=float, default=0.0, help='sim seconds, 0 to run forever')
+    parser.add_argument('--no-lidar', dest='lidar', action='store_false')
     parser.add_argument('--clean', action='store_true', help='no sensor noise or dropout')
-    parser.add_argument(
-        '--motors',
-        choices=('gazebo', 'talon'),
-        default='gazebo',
-        help="take motor commands from lance's motor_sim, or straight from lance as "
-        'phoenix-driver does, with the real loads, limits and faults',
-    )
     parser.add_argument(
         '--record',
         type=Path,
@@ -567,31 +343,59 @@ def parse_arguments(argv):
         help='how often --record keeps the bed, in simulated seconds',
     )
     parser.add_argument('--cpu', action='store_true')
+    parser.add_argument(
+        '--menu',
+        action='store_true',
+        help='choose the arena and everything else about the run in the launch menu, and whether '
+        'to show it in a window. The menu offers the venue of --layout and no other',
+    )
+    parser.add_argument(
+        '--last', action='store_true', help='run what was chosen in the menu last, without it'
+    )
+    parser.add_argument('--headless', action='store_true', help='no window, whatever the menu says')
     layout.add_arguments(parser, start=False)
     layout.add_lidar_errors(parser)
     # A robot, a bed, a crew and a LiDAR as they were at KSC, unless asked otherwise.
     parser.set_defaults(tracks=clogging.KSC, stones=stones.KSC, battery=battery.FULL,
                         boards=boards.KSC, lidar_errors=lidar_errors.KSC)  # fmt: skip
-    options, ros_arguments = parser.parse_known_args(argv)
+    options = parser.parse_args(argv)
     options.scene_options = layout.start_options(options, parser)
-    if options.mode == 'lockstep' and not options.lockstep_topic:
-        parser.error('--mode lockstep needs --lockstep-topic')
-    if options.rate <= 0 or options.clock_substeps < 1:
-        parser.error('--rate and --clock-substeps must be positive')
+    check_menu(options, parser)
+    if options.rate < 0:
+        parser.error('--rate must be 0 or more')
     if options.record and options.record.exists():
         parser.error('--record needs a new folder')
     if options.snapshot_every <= 0:
         parser.error('--snapshot-every must be positive')
-    if not 0 <= options.camera <= 1 / TICK_S:
-        parser.error('--camera takes 0 to 20 Hz')
-    if min(options.camera_size) < 1:
-        parser.error('--camera-size must be positive')
-    return options, ros_arguments
+    return options
+
+
+def chosen(options):
+    """The arena and the window (or None) of the launch menu, or None if it was closed."""
+    from ..viewer import settings, watch  # needs Tk, which the rest doesn't
+
+    venues = (options.layout,) if options.layout else tuple(settings.VENUE_LABELS)
+    ask = watch.repeat if options.last else watch.choose
+    found = ask(venues, options.cpu, options.headless)
+    if not found:
+        return None
+    chosen_settings, arena, watcher = found
+    # As the options would have said it, for the record.
+    options.seed, options.chosen = arena.seed, dataclasses.asdict(chosen_settings)
+    return arena, watcher
 
 
 def main(argv=None):
-    options, ros_arguments = parse_arguments(sys.argv[1:] if argv is None else argv)
-    cuda_backend.configure(options.cpu)
+    options = parse_arguments(sys.argv[1:] if argv is None else argv)
+    arena = watcher = None
+    if options.menu or options.last:
+        found = chosen(options)
+        if not found:
+            print('The launch menu was closed: nothing to simulate')
+            return
+        arena, watcher = found
+    else:
+        cuda_backend.configure(options.cpu)
     session = SimSession(
         seed=options.seed,
         scenario=options.scenario,
@@ -599,16 +403,14 @@ def main(argv=None):
         scene_options=options.scene_options,
         lidar=options.lidar,
         clean=options.clean,
-        talons=options.motors == 'talon',
-        camera_hz=options.camera,
-        camera_size=options.camera_size,
+        arena=arena,
     )
-    rclpy.init(args=['lunasim_bridge', *ros_arguments])
-    node = LunaSimBridge(session, options)
-    executor = SingleThreadedExecutor()
-    executor.add_node(node)
+    if watcher:
+        watcher.session = session
+    rclpy.init(args=[])
+    simulator = Simulator(session, options, watcher)
     try:
-        node.run(executor)
+        simulator.run()
     except (KeyboardInterrupt, ExternalShutdownException):
         pass  # Ctrl-C, or the launch it belongs to stops
     except RuntimeError:
@@ -616,10 +418,13 @@ def main(argv=None):
             raise
         # It stopped while a message was going out (rclpy's RCLError).
     finally:
-        if node.folder:
-            node.folder.close()
-        executor.shutdown()
-        node.destroy_node()
+        # Ctrl-C reaches it twice, from the terminal and from the launch
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
+        if simulator.folder:
+            simulator.folder.close()
+        if simulator.watcher:
+            simulator.watcher.close()
+        simulator.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()
 
