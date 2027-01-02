@@ -43,13 +43,14 @@ class Driver:
         self.inputs.publish(message)
 
     def write_down(self, state):
-        """A step for every task, with the last reason that it gave."""
+        """A step for every task: why it began, and the last reason it gave."""
         time_s = state.header.stamp.sec + state.header.stamp.nanosec * 1e-9
         task = TASKS[state.task]
 
         if not self.steps or self.steps[-1]['task'] != task:
             self.save()
-            self.steps.append({'task': task, 'from_s': round(time_s, 2)})
+            self.steps.append({
+                'task': task, 'why': state.reason, 'from_s': round(time_s, 2)})
 
         self.steps[-1]['to_s'] = round(time_s, 2)
         self.steps[-1]['reason'] = state.reason
