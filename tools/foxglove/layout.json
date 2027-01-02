@@ -1,0 +1,6018 @@
+{
+ "configById": {
+  "Indicator!d0ckl5": {
+   "path": "/control/state.mode",
+   "style": "background",
+   "fontSize": 36,
+   "fallbackColor": "#818181",
+   "fallbackLabel": "Unknown",
+   "rules": [
+    {
+     "operator": "=",
+     "rawValue": "0",
+     "color": "#818181",
+     "label": "Disabled"
+    },
+    {
+     "operator": "=",
+     "rawValue": "1",
+     "color": "#33ff00",
+     "label": "Teleop"
+    },
+    {
+     "operator": "=",
+     "rawValue": "2",
+     "color": "#5400ff",
+     "label": "Autonomy"
+    },
+    {
+     "operator": "=",
+     "rawValue": "3",
+     "color": "#ff0000",
+     "label": "Stopped"
+    }
+   ],
+   "foxglovePanelTitle": "Robot Status"
+  },
+  "String Panel.String !hwy4a1": {
+   "data": {
+    "label": "String Data",
+    "topic": "/foxglove/operation",
+    "visible": false
+   },
+   "appearance": {
+    "fontSize": 14,
+    "backgroundColor": "#27272b",
+    "fontColor": "#e1e1e4",
+    "fontFamily": "'Source Code Pro', 'Consolas', 'Courier New', monospace"
+   },
+   "foxglovePanelTitle": "Control Operation"
+  },
+  "Bar Display.Bar Display!24ijj1u": {
+   "topicField": "/control/state.hopper_load_kg",
+   "minValue": 0,
+   "maxValue": 50,
+   "barColor": "#0037ff",
+   "orientation": "horizontal",
+   "fillBehavior": "clamp",
+   "negateValue": false,
+   "foxglovePanelTitle": "Hopper Volume"
+  },
+  "Bar Display.Bar Display!ntalef": {
+   "topicField": "/station/stats.berm_l",
+   "minValue": 0,
+   "maxValue": 300,
+   "barColor": "#ff0084",
+   "orientation": "horizontal",
+   "fillBehavior": "clamp",
+   "negateValue": false,
+   "foxglovePanelTitle": "Offloaded Volume"
+  },
+  "Bar Display.Bar Display!308m91j": {
+   "topicField": "/motors/states.bus_voltage_v",
+   "minValue": 13,
+   "maxValue": 25.2,
+   "barColor": "#ffac00",
+   "orientation": "vertical",
+   "fillBehavior": "clamp",
+   "negateValue": false,
+   "foxglovePanelTitle": "Voltage"
+  },
+  "Bar Display.Bar Display!k9azda": {
+   "topicField": "/foxglove/supply_a.data",
+   "minValue": 0,
+   "maxValue": 20,
+   "barColor": "#ff3100",
+   "orientation": "vertical",
+   "fillBehavior": "clamp",
+   "negateValue": false,
+   "foxglovePanelTitle": "Current"
+  },
+  "3D!wl899f": {
+   "cameraState": {
+    "distance": 8.362406704342254,
+    "perspective": true,
+    "phi": 14.508947091182934,
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "targetOffset": [
+     -1.1928065650911588,
+     -1.6883042763734983,
+     2.465509156614783e-16
+    ],
+    "targetOrientation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "thetaOffset": 174.60242617510755,
+    "fovy": 45,
+    "near": 0.5,
+    "far": 5000
+   },
+   "followMode": "follow-pose",
+   "scene": {
+    "transforms": {
+     "visible": true,
+     "showLabel": false,
+     "enablePreloading": false
+    }
+   },
+   "transforms": {
+    "frame:gz_map": {
+     "visible": false
+    },
+    "frame:gz_base_link": {
+     "visible": false
+    }
+   },
+   "topics": {
+    "/foxglove/robot": {
+     "visible": true,
+     "displayMode": "collision",
+     "fallbackColor": "#5a5b5c"
+    },
+    "/foxglove/scan": {
+     "visible": false,
+     "colorField": "rgb",
+     "colorMode": "rgb",
+     "colorMap": "turbo",
+     "pointSize": 3
+    },
+    "/foxglove/map": {
+     "visible": true,
+     "colorField": "z",
+     "colorMode": "colormap",
+     "colorMap": "turbo",
+     "minValue": -0.3,
+     "maxValue": 0.5
+    },
+    "/foxglove/ground": {
+     "visible": false,
+     "colorField": "rgb",
+     "colorMode": "rgb",
+     "colorMap": "turbo",
+     "pointSize": 8,
+     "minValue": 10,
+     "maxValue": 100
+    },
+    "/foxglove/route": {
+     "visible": true,
+     "gradient": [
+      "#4c00ffff",
+      "#00ff40ff"
+     ],
+     "lineWidth": 0.1
+    },
+    "/foxglove/arena": {
+     "visible": true,
+     "namespaces": {
+      "arena": {
+       "visible": true
+      },
+      "zones": {
+       "visible": true
+      }
+     }
+    },
+    "/foxglove/thoughts": {
+     "visible": true,
+     "showOutlines": true,
+     "namespaces": {
+      "robot": {
+       "visible": true
+      },
+      "debug": {
+       "visible": true
+      }
+     }
+    },
+    "/foxglove/way": {
+     "visible": true
+    },
+    "/foxglove/truth": {
+     "visible": true
+    }
+   },
+   "layers": {
+    "grid": {
+     "visible": true,
+     "drawBehind": false,
+     "frameLocked": true,
+     "label": "Grid",
+     "instanceId": "e0548b0c-65ef-4673-8b13-751acd3a20d8",
+     "layerId": "foxglove.Grid",
+     "size": 10,
+     "divisions": 10,
+     "lineWidth": 1,
+     "color": "#248eff",
+     "position": [
+      5,
+      5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "frameId": "map"
+    }
+   },
+   "publish": {
+    "type": "point",
+    "poseTopic": "/move_base_simple/goal",
+    "pointTopic": "/clicked_point",
+    "poseEstimateTopic": "/initialpose",
+    "poseEstimateXDeviation": 0.5,
+    "poseEstimateYDeviation": 0.5,
+    "poseEstimateThetaDeviation": 0.26179939
+   },
+   "imageMode": {},
+   "followTf": "odom",
+   "synchronize": false
+  },
+  "StateTransitions!3uxfkpi": {
+   "paths": [
+    {
+     "value": "/foxglove/operation.data",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": []
+     }
+    },
+    {
+     "value": "/control/state.in_command",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": [
+       {
+        "value": "0",
+        "label": "Nobody"
+       },
+       {
+        "value": "1",
+        "label": "Operator"
+       },
+       {
+        "value": "2",
+        "label": "Autonomy"
+       }
+      ]
+     }
+    },
+    {
+     "value": "/control/state.mode",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": [
+       {
+        "value": "0",
+        "label": "Disabled"
+       },
+       {
+        "value": "1",
+        "label": "Teleop"
+       },
+       {
+        "value": "2",
+        "label": "Autonomy"
+       },
+       {
+        "value": "3",
+        "label": "Stopped"
+       }
+      ]
+     }
+    }
+   ],
+   "isSynced": true,
+   "showPoints": false,
+   "timeWindowMode": "automatic",
+   "foxglovePanelTitle": "Control Operations",
+   "xAxisDisplayMethod": "relative"
+  },
+  "Plot!1n7cgqb": {
+   "paths": [
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/commands.value[0]",
+     "enabled": true,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/commands.value[1]",
+     "enabled": true,
+     "color": "#f5774d"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/commands.value[4]",
+     "enabled": true,
+     "color": "#f7df71"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/commands.value[2]",
+     "enabled": true,
+     "color": "#5cd6a9"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/commands.value[3]",
+     "enabled": true,
+     "color": "#61cbff"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[4].position_turns",
+     "enabled": false,
+     "color": "#a395e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[0].velocity_rps",
+     "enabled": true,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[1].velocity_rps",
+     "enabled": true,
+     "color": "#f5774d"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[2].velocity_rps",
+     "enabled": true,
+     "color": "#5cd6a9"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[3].velocity_rps",
+     "enabled": true,
+     "color": "#61cbff"
+    }
+   ],
+   "showXAxisLabels": true,
+   "showYAxisLabels": true,
+   "showLegend": false,
+   "legendDisplay": "floating",
+   "showPlotValuesInLegend": true,
+   "isSynced": true,
+   "xAxisVal": "timestamp",
+   "sidebarDimension": 354,
+   "foxglovePanelTitle": "Motors"
+  },
+  "Plot!wy5z8y": {
+   "paths": [
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/control/state.hopper_load_kg",
+     "enabled": false,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/station/stats.berm_l",
+     "enabled": false,
+     "color": "#f5774d",
+     "id": "a57093ab-478e-49d1-89e2-e309eeaa7b1a"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[4].position_turns",
+     "enabled": true,
+     "color": "#f7df71",
+     "id": "16e08bc1-ef0b-448e-ab58-d608490c45fb"
+    }
+   ],
+   "showXAxisLabels": true,
+   "showYAxisLabels": true,
+   "showLegend": false,
+   "legendDisplay": "floating",
+   "showPlotValuesInLegend": true,
+   "isSynced": true,
+   "xAxisVal": "timestamp",
+   "sidebarDimension": 354
+  },
+  "Plot!3b2rqhx": {
+   "paths": [
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/station/link.round_trip_ms",
+     "enabled": true,
+     "color": "#4e98e2",
+     "id": "5118f7e4-5db1-4c21-bfcb-2e9c0b4ebd4a",
+     "showLine": true
+    }
+   ],
+   "showLegend": false,
+   "showYAxisLabels": true,
+   "showPlotValuesInLegend": true,
+   "isSynced": true,
+   "xAxisVal": "timestamp"
+  },
+  "StateTransitions!3qedham": {
+   "paths": [
+    {
+     "value": "/motors/states.motors[0].is_connected",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": []
+     }
+    },
+    {
+     "value": "/motors/states.motors[1].is_connected",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": []
+     }
+    },
+    {
+     "value": "/motors/states.motors[2].is_connected",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": []
+     }
+    },
+    {
+     "value": "/motors/states.motors[3].is_connected",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": []
+     }
+    },
+    {
+     "value": "/motors/states.motors[4].is_connected",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": []
+     }
+    },
+    {
+     "value": "/control/state.mode",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": [
+       {
+        "value": "0",
+        "label": "Disabled"
+       },
+       {
+        "value": "1",
+        "label": "Teleop"
+       },
+       {
+        "value": "2",
+        "label": "Autonomy"
+       },
+       {
+        "value": "3",
+        "label": "Stopped"
+       }
+      ]
+     }
+    }
+   ],
+   "isSynced": true,
+   "showPoints": false,
+   "foxglovePanelTitle": "Motor States"
+  },
+  "Indicator!7drqfm": {
+   "path": "/control/state.is_left_track_stalled",
+   "style": "background",
+   "fontSize": 36,
+   "fallbackColor": "#00ffc1",
+   "fallbackLabel": "LEFT",
+   "rules": [
+    {
+     "operator": "=",
+     "rawValue": "true",
+     "color": "#ff0074",
+     "label": "LEFT"
+    }
+   ],
+   "foxglovePanelTitle": "LEFT"
+  },
+  "Indicator!47zpgjq": {
+   "path": "/control/state.is_right_track_stalled",
+   "style": "background",
+   "fontSize": 36,
+   "fallbackColor": "#00ffc1",
+   "fallbackLabel": "RIGHT",
+   "rules": [
+    {
+     "operator": "=",
+     "rawValue": "true",
+     "color": "#ff0074",
+     "label": "RIGHT"
+    }
+   ],
+   "foxglovePanelTitle": "RIGHT"
+  },
+  "Indicator!4gxv35v": {
+   "path": "/control/state.is_trencher_stalled",
+   "style": "background",
+   "fontSize": 36,
+   "fallbackColor": "#00ffc1",
+   "fallbackLabel": "TRENCHER",
+   "rules": [
+    {
+     "operator": "=",
+     "rawValue": "true",
+     "color": "#ff0074",
+     "label": "TRENCHER"
+    }
+   ],
+   "foxglovePanelTitle": "TRENCHER"
+  },
+  "Image!16moxp": {
+   "cameraState": {
+    "distance": 20,
+    "perspective": true,
+    "phi": 60,
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "targetOffset": [
+     0,
+     0,
+     0
+    ],
+    "targetOrientation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "thetaOffset": 60,
+    "fovy": 45,
+    "near": 0.5,
+    "far": 5000
+   },
+   "followMode": "follow-pose",
+   "scene": {},
+   "transforms": {},
+   "topics": {
+    "/foxglove/way": {
+     "visible": true
+    },
+    "/foxglove/truth": {
+     "visible": true
+    }
+   },
+   "layers": {},
+   "publish": {
+    "type": "point",
+    "poseTopic": "/move_base_simple/goal",
+    "pointTopic": "/clicked_point",
+    "poseEstimateTopic": "/initialpose",
+    "poseEstimateXDeviation": 0.5,
+    "poseEstimateYDeviation": 0.5,
+    "poseEstimateThetaDeviation": 0.26179939
+   },
+   "synchronize": false,
+   "imageMode": {
+    "imageTopic": "/foxglove/range"
+   }
+  },
+  "Plot!1b7pzc1": {
+   "paths": [
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/commands.value[0]",
+     "enabled": true,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/commands.value[1]",
+     "enabled": true,
+     "color": "#f5774d"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/commands.value[4]",
+     "enabled": true,
+     "color": "#f7df71"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/commands.value[2]",
+     "enabled": true,
+     "color": "#5cd6a9"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/commands.value[3]",
+     "enabled": true,
+     "color": "#61cbff"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[4].position_turns",
+     "enabled": false,
+     "color": "#a395e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[0].velocity_rps",
+     "enabled": true,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[1].velocity_rps",
+     "enabled": true,
+     "color": "#f5774d"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[2].velocity_rps",
+     "enabled": true,
+     "color": "#5cd6a9"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[3].velocity_rps",
+     "enabled": true,
+     "color": "#61cbff"
+    }
+   ],
+   "showXAxisLabels": true,
+   "showYAxisLabels": true,
+   "showLegend": false,
+   "legendDisplay": "floating",
+   "showPlotValuesInLegend": true,
+   "isSynced": true,
+   "xAxisVal": "timestamp",
+   "sidebarDimension": 354,
+   "foxglovePanelTitle": "Motors"
+  },
+  "Plot!2fo05te": {
+   "paths": [
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/control/state.hopper_load_kg",
+     "enabled": false,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/station/stats.berm_l",
+     "enabled": false,
+     "color": "#f5774d",
+     "id": "a57093ab-478e-49d1-89e2-e309eeaa7b1a"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[4].position_turns",
+     "enabled": true,
+     "color": "#f7df71",
+     "id": "16e08bc1-ef0b-448e-ab58-d608490c45fb"
+    }
+   ],
+   "showXAxisLabels": true,
+   "showYAxisLabels": true,
+   "showLegend": false,
+   "legendDisplay": "floating",
+   "showPlotValuesInLegend": true,
+   "isSynced": true,
+   "xAxisVal": "timestamp",
+   "sidebarDimension": 354,
+   "foxglovePanelTitle": "Hopper Height"
+  },
+  "StateTransitions!5no8u2": {
+   "paths": [
+    {
+     "value": "/foxglove/operation.data",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": []
+     }
+    },
+    {
+     "value": "/control/state.in_command",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": [
+       {
+        "value": "0",
+        "label": "Nobody"
+       },
+       {
+        "value": "1",
+        "label": "Operator"
+       },
+       {
+        "value": "2",
+        "label": "Autonomy"
+       }
+      ]
+     }
+    }
+   ],
+   "isSynced": true,
+   "showPoints": false,
+   "timeWindowMode": "automatic",
+   "foxglovePanelTitle": "Control Operations",
+   "xAxisDisplayMethod": "relative"
+  },
+  "Plot!277s0du": {
+   "paths": [
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/station/link.round_trip_ms",
+     "enabled": true,
+     "color": "#4e98e2",
+     "id": "5118f7e4-5db1-4c21-bfcb-2e9c0b4ebd4a",
+     "showLine": true
+    }
+   ],
+   "showLegend": false,
+   "showYAxisLabels": true,
+   "showPlotValuesInLegend": true,
+   "isSynced": true,
+   "xAxisVal": "timestamp",
+   "foxglovePanelTitle": "Latency"
+  },
+  "Indicator!4dxmts7": {
+   "path": "/control/state.is_left_track_stalled",
+   "style": "background",
+   "fontSize": 36,
+   "fallbackColor": "#00ffc1",
+   "fallbackLabel": "LEFT",
+   "rules": [
+    {
+     "operator": "=",
+     "rawValue": "true",
+     "color": "#ff0074",
+     "label": "LEFT"
+    }
+   ],
+   "foxglovePanelTitle": "LEFT"
+  },
+  "Indicator!1cx8o2r": {
+   "path": "/control/state.is_right_track_stalled",
+   "style": "background",
+   "fontSize": 36,
+   "fallbackColor": "#00ffc1",
+   "fallbackLabel": "RIGHT",
+   "rules": [
+    {
+     "operator": "=",
+     "rawValue": "true",
+     "color": "#ff0074",
+     "label": "RIGHT"
+    }
+   ],
+   "foxglovePanelTitle": "RIGHT"
+  },
+  "Indicator!12gyjw0": {
+   "path": "/control/state.is_trencher_stalled",
+   "style": "background",
+   "fontSize": 36,
+   "fallbackColor": "#00ffc1",
+   "fallbackLabel": "TRENCHER",
+   "rules": [
+    {
+     "operator": "=",
+     "rawValue": "true",
+     "color": "#ff0074",
+     "label": "TRENCHER"
+    }
+   ],
+   "foxglovePanelTitle": "TRENCHER"
+  },
+  "3D!gpfbuy": {
+   "cameraState": {
+    "perspective": true,
+    "distance": 6.4706708994355635,
+    "phi": 28.426599247143088,
+    "thetaOffset": -25.363962437852685,
+    "targetOffset": [
+     0.9230161181357673,
+     -0.25764339185307555,
+     4.656048574652674e-16
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "targetOrientation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "fovy": 45,
+    "near": 0.5,
+    "far": 5000
+   },
+   "followMode": "follow-pose",
+   "scene": {
+    "transforms": {
+     "visible": true,
+     "showLabel": false,
+     "enablePreloading": false
+    },
+    "syncCamera": true
+   },
+   "transforms": {
+    "frame:gz_map": {
+     "visible": false
+    },
+    "frame:gz_base_link": {
+     "visible": false
+    }
+   },
+   "topics": {
+    "/foxglove/robot": {
+     "visible": true,
+     "displayMode": "collision",
+     "fallbackColor": "#5a5b5c",
+     "opacity": 0.75
+    },
+    "/foxglove/scan": {
+     "visible": false,
+     "colorField": "rgb",
+     "colorMode": "rgb",
+     "colorMap": "turbo",
+     "pointSize": 3
+    },
+    "/foxglove/map": {
+     "visible": true,
+     "colorField": "z",
+     "colorMode": "colormap",
+     "colorMap": "turbo",
+     "pointSize": 2,
+     "minValue": -0.3,
+     "maxValue": 0.5
+    },
+    "/foxglove/ground": {
+     "visible": false,
+     "colorField": "rgb",
+     "colorMode": "rgb",
+     "colorMap": "turbo",
+     "pointSize": 8,
+     "minValue": 10,
+     "maxValue": 100
+    },
+    "/foxglove/route": {
+     "visible": true,
+     "gradient": [
+      "#4c00ffff",
+      "#00ff40ff"
+     ],
+     "lineWidth": 0.1
+    },
+    "/foxglove/arena": {
+     "visible": false,
+     "namespaces": {
+      "arena": {
+       "visible": true
+      },
+      "zones": {
+       "visible": true
+      }
+     }
+    },
+    "/foxglove/thoughts": {
+     "visible": false,
+     "showOutlines": true,
+     "namespaces": {
+      "robot": {
+       "visible": true
+      },
+      "debug": {
+       "visible": true
+      }
+     }
+    },
+    "/foxglove/way": {
+     "visible": true
+    },
+    "/foxglove/truth": {
+     "visible": true
+    }
+   },
+   "layers": {
+    "grid": {
+     "visible": true,
+     "drawBehind": false,
+     "frameLocked": true,
+     "label": "Grid",
+     "instanceId": "e0548b0c-65ef-4673-8b13-751acd3a20d8",
+     "layerId": "foxglove.Grid",
+     "size": 10,
+     "divisions": 10,
+     "lineWidth": 1,
+     "color": "#248eff",
+     "position": [
+      5,
+      5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "frameId": "map"
+    }
+   },
+   "publish": {
+    "type": "point",
+    "poseTopic": "/move_base_simple/goal",
+    "pointTopic": "/clicked_point",
+    "poseEstimateTopic": "/initialpose",
+    "poseEstimateXDeviation": 0.5,
+    "poseEstimateYDeviation": 0.5,
+    "poseEstimateThetaDeviation": 0.26179939
+   },
+   "imageMode": {},
+   "followTf": "odom",
+   "synchronize": false
+  },
+  "3D!2251lla": {
+   "cameraState": {
+    "perspective": true,
+    "distance": 6.4706708994355635,
+    "phi": 28.426599247143088,
+    "thetaOffset": -25.363962437852685,
+    "targetOffset": [
+     0.9230161181357673,
+     -0.25764339185307555,
+     4.656048574652674e-16
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "targetOrientation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "fovy": 45,
+    "near": 0.5,
+    "far": 5000
+   },
+   "followMode": "follow-pose",
+   "scene": {
+    "transforms": {
+     "visible": true,
+     "showLabel": false,
+     "enablePreloading": false
+    },
+    "syncCamera": true
+   },
+   "transforms": {
+    "frame:gz_map": {
+     "visible": false
+    },
+    "frame:gz_base_link": {
+     "visible": false
+    }
+   },
+   "topics": {
+    "/foxglove/robot": {
+     "visible": true,
+     "displayMode": "collision",
+     "fallbackColor": "#5a5b5c",
+     "opacity": 0.75
+    },
+    "/foxglove/scan": {
+     "visible": false,
+     "colorField": "rgb",
+     "colorMode": "rgb",
+     "colorMap": "turbo",
+     "pointSize": 3
+    },
+    "/foxglove/map": {
+     "visible": false,
+     "colorField": "z",
+     "colorMode": "colormap",
+     "colorMap": "turbo",
+     "minValue": -0.3,
+     "maxValue": 0.5
+    },
+    "/foxglove/ground": {
+     "visible": true,
+     "colorField": "rgb",
+     "colorMode": "rgb",
+     "colorMap": "turbo",
+     "maxValue": 10,
+     "pointSize": 8,
+     "minValue": 0
+    },
+    "/foxglove/route": {
+     "visible": true,
+     "gradient": [
+      "#4c00ffff",
+      "#00ff40ff"
+     ],
+     "lineWidth": 0.1
+    },
+    "/foxglove/arena": {
+     "visible": false,
+     "namespaces": {
+      "arena": {
+       "visible": true
+      },
+      "zones": {
+       "visible": true
+      }
+     }
+    },
+    "/foxglove/thoughts": {
+     "visible": false,
+     "showOutlines": true,
+     "namespaces": {
+      "robot": {
+       "visible": true
+      },
+      "debug": {
+       "visible": true
+      }
+     }
+    },
+    "/foxglove/way": {
+     "visible": true
+    },
+    "/foxglove/truth": {
+     "visible": true
+    }
+   },
+   "layers": {
+    "grid": {
+     "visible": true,
+     "drawBehind": false,
+     "frameLocked": true,
+     "label": "Grid",
+     "instanceId": "e0548b0c-65ef-4673-8b13-751acd3a20d8",
+     "layerId": "foxglove.Grid",
+     "size": 10,
+     "divisions": 10,
+     "lineWidth": 1,
+     "color": "#248eff",
+     "position": [
+      5,
+      5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "frameId": "map"
+    }
+   },
+   "publish": {
+    "type": "point",
+    "poseTopic": "/move_base_simple/goal",
+    "pointTopic": "/clicked_point",
+    "poseEstimateTopic": "/initialpose",
+    "poseEstimateXDeviation": 0.5,
+    "poseEstimateYDeviation": 0.5,
+    "poseEstimateThetaDeviation": 0.26179939
+   },
+   "imageMode": {},
+   "followTf": "odom",
+   "synchronize": false
+  },
+  "3D!488i8et": {
+   "cameraState": {
+    "distance": 7.169718448145593,
+    "perspective": false,
+    "phi": 49.38094034141602,
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "targetOffset": [
+     -2.624021398191592,
+     -1.5833355618452796,
+     2.0970812475384813e-16
+    ],
+    "targetOrientation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "thetaOffset": -177.48599110647285,
+    "fovy": 45,
+    "near": 0.5,
+    "far": 5000
+   },
+   "followMode": "follow-pose",
+   "scene": {
+    "transforms": {
+     "visible": true,
+     "showLabel": false,
+     "enablePreloading": false
+    },
+    "syncCamera": false
+   },
+   "transforms": {
+    "frame:gz_map": {
+     "visible": false
+    },
+    "frame:gz_base_link": {
+     "visible": false
+    }
+   },
+   "topics": {
+    "/foxglove/robot": {
+     "visible": true,
+     "displayMode": "collision",
+     "fallbackColor": "#5a5b5c",
+     "opacity": 0.75
+    },
+    "/foxglove/scan": {
+     "visible": false,
+     "colorField": "rgb",
+     "colorMode": "rgb",
+     "colorMap": "turbo",
+     "pointSize": 3
+    },
+    "/foxglove/map": {
+     "visible": true,
+     "colorField": "z",
+     "colorMode": "colormap",
+     "colorMap": "turbo",
+     "explicitAlpha": 1,
+     "minValue": -0.3,
+     "stixelsEnabled": false,
+     "maxValue": 0.5
+    },
+    "/foxglove/ground": {
+     "visible": false,
+     "colorField": "rgb",
+     "colorMode": "rgb",
+     "colorMap": "turbo",
+     "pointSize": 8,
+     "minValue": 10,
+     "maxValue": 100
+    },
+    "/foxglove/route": {
+     "visible": true,
+     "gradient": [
+      "#4c00ffff",
+      "#00ff40ff"
+     ],
+     "lineWidth": 0.1
+    },
+    "/foxglove/arena": {
+     "visible": true,
+     "namespaces": {
+      "arena": {
+       "visible": true
+      },
+      "zones": {
+       "visible": true
+      }
+     }
+    },
+    "/foxglove/thoughts": {
+     "visible": true,
+     "showOutlines": true,
+     "namespaces": {
+      "robot": {
+       "visible": true
+      },
+      "debug": {
+       "visible": true
+      }
+     }
+    },
+    "/foxglove/way": {
+     "visible": true
+    },
+    "/foxglove/truth": {
+     "visible": true
+    }
+   },
+   "layers": {
+    "grid": {
+     "visible": true,
+     "drawBehind": false,
+     "frameLocked": true,
+     "label": "Grid",
+     "instanceId": "e0548b0c-65ef-4673-8b13-751acd3a20d8",
+     "layerId": "foxglove.Grid",
+     "size": 10,
+     "divisions": 10,
+     "lineWidth": 1,
+     "color": "#248eff",
+     "position": [
+      5,
+      5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "frameId": "map"
+    }
+   },
+   "publish": {
+    "type": "point",
+    "poseTopic": "/move_base_simple/goal",
+    "pointTopic": "/clicked_point",
+    "poseEstimateTopic": "/initialpose",
+    "poseEstimateXDeviation": 0.5,
+    "poseEstimateYDeviation": 0.5,
+    "poseEstimateThetaDeviation": 0.26179939
+   },
+   "imageMode": {},
+   "followTf": "odom",
+   "synchronize": false
+  },
+  "Indicator!388avlo": {
+   "path": "/control/state.mode",
+   "style": "background",
+   "fontSize": 36,
+   "fallbackColor": "#818181",
+   "fallbackLabel": "Unknown",
+   "rules": [
+    {
+     "operator": "=",
+     "rawValue": "0",
+     "color": "#818181",
+     "label": "Disabled"
+    },
+    {
+     "operator": "=",
+     "rawValue": "1",
+     "color": "#33ff00",
+     "label": "Teleop"
+    },
+    {
+     "operator": "=",
+     "rawValue": "2",
+     "color": "#5400ff",
+     "label": "Autonomy"
+    },
+    {
+     "operator": "=",
+     "rawValue": "3",
+     "color": "#ff0000",
+     "label": "Stopped"
+    }
+   ],
+   "foxglovePanelTitle": "Robot Status"
+  },
+  "String Panel.String !2djyixv": {
+   "data": {
+    "label": "String Data",
+    "topic": "/foxglove/operation",
+    "visible": false
+   },
+   "appearance": {
+    "fontSize": 20,
+    "backgroundColor": "#27272b",
+    "fontColor": "#e1e1e4",
+    "fontFamily": "'Source Code Pro', 'Consolas', 'Courier New', monospace"
+   },
+   "foxglovePanelTitle": "Control Operation"
+  },
+  "Bar Display.Bar Display!2qxw6sp": {
+   "topicField": "/control/state.hopper_load_kg",
+   "minValue": 0,
+   "maxValue": 50,
+   "barColor": "#0037ff",
+   "orientation": "horizontal",
+   "fillBehavior": "clamp",
+   "negateValue": false,
+   "foxglovePanelTitle": "Hopper Volume"
+  },
+  "Bar Display.Bar Display!ezv983": {
+   "topicField": "/station/stats.berm_l",
+   "minValue": 0,
+   "maxValue": 300,
+   "barColor": "#ff0084",
+   "orientation": "horizontal",
+   "fillBehavior": "clamp",
+   "negateValue": false,
+   "foxglovePanelTitle": "Offloaded Volume"
+  },
+  "Plot!3lan8qn": {
+   "paths": [
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/foxglove/power_w.data",
+     "enabled": true,
+     "color": "#8f36fc",
+     "id": "f5c51847-9612-4648-8b1d-57623eb069a7",
+     "label": "Watts"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/control/state.energy_used_wh",
+     "enabled": true,
+     "color": "#f5774d",
+     "yAxisId": "fffdbe5e-eae0-4b15-b13e-d70d1c419e6c",
+     "id": "e8b69b3c-e849-4edc-89a0-74d04975c5fc",
+     "label": "Watt Hours"
+    }
+   ],
+   "showLegend": false,
+   "foxglovePanelTitle": "Power / Energy",
+   "showPlotValuesInLegend": true,
+   "secondaryAxes": [
+    {
+     "id": "fffdbe5e-eae0-4b15-b13e-d70d1c419e6c",
+     "showGridLines": false
+    }
+   ],
+   "isSynced": true
+  },
+  "Bar Display.Bar Display!13c9as2": {
+   "topicField": "/foxglove/supply_a.data",
+   "minValue": 0,
+   "maxValue": 50,
+   "barColor": "#ff3100",
+   "orientation": "horizontal",
+   "fillBehavior": "clamp",
+   "negateValue": false,
+   "foxglovePanelTitle": "Total Current"
+  },
+  "Bar Display.Bar Display!q3mgn7": {
+   "topicField": "/motors/states.bus_voltage_v",
+   "minValue": 13,
+   "maxValue": 25.2,
+   "barColor": "#ffac00",
+   "orientation": "horizontal",
+   "fillBehavior": "clamp",
+   "negateValue": false,
+   "foxglovePanelTitle": "Battery Voltage"
+  },
+  "Indicator!wijq4n": {
+   "path": "/control/state.mode",
+   "style": "background",
+   "fontSize": 36,
+   "fallbackColor": "#818181",
+   "fallbackLabel": "Unknown",
+   "rules": [
+    {
+     "operator": "=",
+     "rawValue": "0",
+     "color": "#818181",
+     "label": "Disabled"
+    },
+    {
+     "operator": "=",
+     "rawValue": "1",
+     "color": "#33ff00",
+     "label": "Teleop"
+    },
+    {
+     "operator": "=",
+     "rawValue": "2",
+     "color": "#5400ff",
+     "label": "Autonomy"
+    },
+    {
+     "operator": "=",
+     "rawValue": "3",
+     "color": "#ff0000",
+     "label": "Stopped"
+    }
+   ],
+   "foxglovePanelTitle": "Robot Status"
+  },
+  "Bar Display.Bar Display!44w8b0o": {
+   "topicField": "/motors/states.bus_voltage_v",
+   "minValue": 13,
+   "maxValue": 16.8,
+   "barColor": "#ffac00",
+   "orientation": "vertical",
+   "fillBehavior": "clamp",
+   "negateValue": false,
+   "foxglovePanelTitle": "Voltage"
+  },
+  "Bar Display.Bar Display!1fnw7fc": {
+   "topicField": "/foxglove/supply_a.data",
+   "minValue": 0,
+   "maxValue": 20,
+   "barColor": "#ff3100",
+   "orientation": "vertical",
+   "fillBehavior": "clamp",
+   "negateValue": false,
+   "foxglovePanelTitle": "Current"
+  },
+  "StateTransitions!wlff2j": {
+   "paths": [
+    {
+     "value": "/foxglove/operation.data",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": []
+     }
+    }
+   ],
+   "isSynced": true
+  },
+  "3D!18yg16o": {
+   "cameraState": {
+    "distance": 7.944286369122111,
+    "perspective": true,
+    "phi": 28.755038667341154,
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "targetOffset": [
+     1.7049798406976029,
+     -3.4135073598208687,
+     6.268171149499778e-16
+    ],
+    "targetOrientation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "thetaOffset": -70.2012108308022,
+    "fovy": 45,
+    "near": 0.5,
+    "far": 5000
+   },
+   "followMode": "follow-pose",
+   "scene": {
+    "transforms": {
+     "showLabel": false,
+     "editable": false
+    },
+    "meshUpAxis": "z_up",
+    "enableStats": false,
+    "syncCamera": true
+   },
+   "transforms": {
+    "frame:frame_link": {
+     "visible": true
+    },
+    "frame:fwd_cam_link": {
+     "visible": false
+    },
+    "frame:left_cam_link": {
+     "visible": false
+    },
+    "frame:left_track_link": {
+     "visible": true
+    },
+    "frame:lidar_link_inv_rotated": {
+     "visible": false
+    },
+    "frame:rght_cam_link": {
+     "visible": false
+    },
+    "frame:right_track_link": {
+     "visible": true
+    },
+    "frame:collection_link": {
+     "rpyCoefficient": [
+      0,
+      14.999999999999998,
+      0
+     ]
+    },
+    "frame:map": {
+     "visible": true
+    }
+   },
+   "topics": {
+    "/foxglove/scan": {
+     "visible": true,
+     "pointSize": 3,
+     "colorField": "rgb",
+     "colorMode": "rgb",
+     "colorMap": "turbo"
+    },
+    "/foxglove/ground": {
+     "visible": true,
+     "colorField": "rgb",
+     "colorMode": "rgb",
+     "colorMap": "turbo",
+     "pointSize": 8,
+     "explicitAlpha": 1,
+     "minValue": 0,
+     "maxValue": 10
+    },
+    "/foxglove/robot": {
+     "visible": false,
+     "displayMode": "collision",
+     "fallbackColor": "#7e7e7e"
+    },
+    "/foxglove/map": {
+     "visible": false,
+     "colorField": "z",
+     "colorMode": "colormap",
+     "colorMap": "turbo",
+     "pointSize": 2,
+     "flatColor": "#ffffff2b",
+     "minValue": -0.3,
+     "maxValue": 0.5,
+     "explicitAlpha": 1
+    },
+    "/foxglove/route": {
+     "visible": true,
+     "gradient": [
+      "#6c00ffff",
+      "#00ff04ff"
+     ],
+     "lineWidth": 0.075,
+     "type": "line"
+    },
+    "/foxglove/arena": {
+     "visible": true,
+     "namespaces": {
+      "arena": {
+       "visible": true
+      },
+      "zones": {
+       "visible": true
+      }
+     },
+     "showOutlines": true,
+     "selectedIdVariable": ""
+    },
+    "/foxglove/way": {
+     "visible": true
+    },
+    "/foxglove/truth": {
+     "visible": true
+    }
+   },
+   "layers": {
+    "grid": {
+     "visible": false,
+     "frameLocked": true,
+     "label": "Grid",
+     "instanceId": "8e94af83-99c8-45a3-88b7-692c81af5f64",
+     "layerId": "foxglove.Grid",
+     "lineWidth": 1,
+     "color": "#248eff",
+     "position": [
+      20,
+      20,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "frameId": "map",
+     "size": 40,
+     "divisions": 40,
+     "drawBehind": true
+    }
+   },
+   "publish": {
+    "type": "point",
+    "poseTopic": "/move_base_simple/goal",
+    "pointTopic": "/clicked_point",
+    "poseEstimateTopic": "/initialpose",
+    "poseEstimateXDeviation": 0.5,
+    "poseEstimateYDeviation": 0.5,
+    "poseEstimateThetaDeviation": 0.26179939
+   },
+   "imageMode": {},
+   "followTf": "odom",
+   "foxglovePanelTitle": "Raw",
+   "synchronize": false
+  },
+  "3D!3qwg4qu": {
+   "cameraState": {
+    "distance": 7.944286369122111,
+    "perspective": true,
+    "phi": 28.755038667341154,
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "targetOffset": [
+     1.7049798406976029,
+     -3.4135073598208687,
+     6.268171149499778e-16
+    ],
+    "targetOrientation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "thetaOffset": -70.2012108308022,
+    "fovy": 45,
+    "near": 0.5,
+    "far": 5000
+   },
+   "followMode": "follow-pose",
+   "scene": {
+    "transforms": {
+     "showLabel": false,
+     "editable": false
+    },
+    "meshUpAxis": "z_up",
+    "enableStats": false,
+    "syncCamera": true
+   },
+   "transforms": {
+    "frame:frame_link": {
+     "visible": true
+    },
+    "frame:fwd_cam_link": {
+     "visible": false
+    },
+    "frame:left_cam_link": {
+     "visible": false
+    },
+    "frame:left_track_link": {
+     "visible": true
+    },
+    "frame:lidar_link_inv_rotated": {
+     "visible": false
+    },
+    "frame:rght_cam_link": {
+     "visible": false
+    },
+    "frame:right_track_link": {
+     "visible": true
+    },
+    "frame:collection_link": {
+     "rpyCoefficient": [
+      0,
+      14.999999999999998,
+      0
+     ]
+    }
+   },
+   "topics": {
+    "/foxglove/scan": {
+     "visible": false,
+     "colorField": "rgb",
+     "colorMode": "rgb",
+     "colorMap": "turbo",
+     "pointSize": 7,
+     "minValue": 0,
+     "maxValue": 1
+    },
+    "/foxglove/ground": {
+     "visible": true,
+     "colorField": "rgb",
+     "colorMode": "rgb",
+     "colorMap": "turbo",
+     "pointSize": 8,
+     "explicitAlpha": 1,
+     "minValue": 0,
+     "maxValue": 10
+    },
+    "/foxglove/robot": {
+     "visible": true,
+     "displayMode": "collision",
+     "fallbackColor": "#7e7e7e"
+    },
+    "/foxglove/map": {
+     "visible": false,
+     "colorField": "z",
+     "colorMode": "colormap",
+     "colorMap": "turbo",
+     "pointSize": 2,
+     "flatColor": "#ffffff2b",
+     "minValue": -0.3,
+     "maxValue": 0.5,
+     "explicitAlpha": 1
+    },
+    "/foxglove/route": {
+     "visible": false,
+     "gradient": [
+      "#6c00ffff",
+      "#00ff04ff"
+     ],
+     "lineWidth": 0.075,
+     "type": "line"
+    },
+    "/foxglove/arena": {
+     "visible": true,
+     "namespaces": {
+      "arena": {
+       "visible": true
+      }
+     }
+    },
+    "/foxglove/way": {
+     "visible": true
+    },
+    "/foxglove/truth": {
+     "visible": true
+    }
+   },
+   "layers": {
+    "grid": {
+     "visible": false,
+     "frameLocked": true,
+     "label": "Grid",
+     "instanceId": "8e94af83-99c8-45a3-88b7-692c81af5f64",
+     "layerId": "foxglove.Grid",
+     "size": 7,
+     "divisions": 7,
+     "lineWidth": 1,
+     "color": "#248eff",
+     "position": [
+      3.5,
+      3.5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "publish": {
+    "type": "point",
+    "poseTopic": "/move_base_simple/goal",
+    "pointTopic": "/clicked_point",
+    "poseEstimateTopic": "/initialpose",
+    "poseEstimateXDeviation": 0.5,
+    "poseEstimateYDeviation": 0.5,
+    "poseEstimateThetaDeviation": 0.26179939
+   },
+   "imageMode": {},
+   "followTf": "odom",
+   "foxglovePanelTitle": "Fiducial Detector",
+   "synchronize": false
+  },
+  "3D!hllzd3": {
+   "cameraState": {
+    "distance": 7.944286369122111,
+    "perspective": true,
+    "phi": 28.755038667341154,
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "targetOffset": [
+     1.7049798406976029,
+     -3.4135073598208687,
+     6.268171149499778e-16
+    ],
+    "targetOrientation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "thetaOffset": -70.2012108308022,
+    "fovy": 45,
+    "near": 0.5,
+    "far": 5000
+   },
+   "followMode": "follow-pose",
+   "scene": {
+    "transforms": {
+     "showLabel": false,
+     "editable": false
+    },
+    "meshUpAxis": "z_up",
+    "enableStats": false,
+    "syncCamera": true
+   },
+   "transforms": {
+    "frame:frame_link": {
+     "visible": true
+    },
+    "frame:fwd_cam_link": {
+     "visible": false
+    },
+    "frame:left_cam_link": {
+     "visible": false
+    },
+    "frame:left_track_link": {
+     "visible": true
+    },
+    "frame:lidar_link_inv_rotated": {
+     "visible": false
+    },
+    "frame:rght_cam_link": {
+     "visible": false
+    },
+    "frame:right_track_link": {
+     "visible": true
+    },
+    "frame:collection_link": {
+     "rpyCoefficient": [
+      0,
+      14.999999999999998,
+      0
+     ]
+    },
+    "frame:gz_base_link": {
+     "visible": false
+    }
+   },
+   "topics": {
+    "/foxglove/scan": {
+     "visible": false,
+     "colorField": "rgb",
+     "colorMode": "rgb",
+     "colorMap": "turbo",
+     "pointSize": 7,
+     "minValue": 0,
+     "maxValue": 1
+    },
+    "/foxglove/ground": {
+     "visible": true,
+     "colorField": "rgb",
+     "colorMode": "rgb",
+     "colorMap": "turbo",
+     "pointSize": 8,
+     "explicitAlpha": 1,
+     "minValue": 0,
+     "maxValue": 10
+    },
+    "/foxglove/robot": {
+     "visible": true,
+     "displayMode": "collision",
+     "fallbackColor": "#7e7e7e"
+    },
+    "/foxglove/map": {
+     "visible": true,
+     "colorField": "z",
+     "colorMode": "colormap",
+     "colorMap": "turbo",
+     "pointSize": 2,
+     "flatColor": "#ffffff2b",
+     "explicitAlpha": 1,
+     "minValue": -0.3,
+     "maxValue": 0.5
+    },
+    "/foxglove/route": {
+     "visible": true,
+     "gradient": [
+      "#6c00ffff",
+      "#00ff04ff"
+     ],
+     "lineWidth": 0.075,
+     "type": "line"
+    },
+    "/foxglove/arena": {
+     "visible": true,
+     "namespaces": {
+      "arena": {
+       "visible": true
+      },
+      "zones": {
+       "visible": false
+      }
+     }
+    },
+    "/foxglove/thoughts": {
+     "visible": true
+    },
+    "/foxglove/way": {
+     "visible": true
+    },
+    "/foxglove/truth": {
+     "visible": true
+    }
+   },
+   "layers": {
+    "grid": {
+     "visible": false,
+     "frameLocked": true,
+     "label": "Grid",
+     "instanceId": "8e94af83-99c8-45a3-88b7-692c81af5f64",
+     "layerId": "foxglove.Grid",
+     "size": 7,
+     "divisions": 7,
+     "lineWidth": 1,
+     "color": "#248eff",
+     "position": [
+      3.5,
+      3.5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "publish": {
+    "type": "point",
+    "poseTopic": "/move_base_simple/goal",
+    "pointTopic": "/clicked_point",
+    "poseEstimateTopic": "/initialpose",
+    "poseEstimateXDeviation": 0.5,
+    "poseEstimateYDeviation": 0.5,
+    "poseEstimateThetaDeviation": 0.26179939
+   },
+   "imageMode": {},
+   "followTf": "odom",
+   "foxglovePanelTitle": "Mapping",
+   "synchronize": false
+  },
+  "3D!q6dbn4": {
+   "cameraState": {
+    "distance": 7.944286369122111,
+    "perspective": true,
+    "phi": 28.755038667341154,
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "targetOffset": [
+     1.7049798406976029,
+     -3.4135073598208687,
+     6.268171149499778e-16
+    ],
+    "targetOrientation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "thetaOffset": -70.2012108308022,
+    "fovy": 45,
+    "near": 0.5,
+    "far": 5000
+   },
+   "followMode": "follow-pose",
+   "scene": {
+    "transforms": {
+     "showLabel": false,
+     "editable": false
+    },
+    "meshUpAxis": "z_up",
+    "enableStats": false,
+    "syncCamera": true
+   },
+   "transforms": {
+    "frame:frame_link": {
+     "visible": true
+    },
+    "frame:fwd_cam_link": {
+     "visible": false
+    },
+    "frame:left_cam_link": {
+     "visible": false
+    },
+    "frame:left_track_link": {
+     "visible": true
+    },
+    "frame:lidar_link_inv_rotated": {
+     "visible": false
+    },
+    "frame:rght_cam_link": {
+     "visible": false
+    },
+    "frame:right_track_link": {
+     "visible": true
+    },
+    "frame:collection_link": {
+     "rpyCoefficient": [
+      0,
+      14.999999999999998,
+      0
+     ]
+    }
+   },
+   "topics": {
+    "/foxglove/scan": {
+     "visible": false,
+     "colorField": "rgb",
+     "colorMode": "rgb",
+     "colorMap": "turbo",
+     "pointSize": 7,
+     "minValue": 0,
+     "maxValue": 1
+    },
+    "/foxglove/ground": {
+     "visible": true,
+     "colorField": "rgb",
+     "colorMode": "rgb",
+     "colorMap": "turbo",
+     "pointSize": 8,
+     "explicitAlpha": 1,
+     "minValue": 0,
+     "maxValue": 10
+    },
+    "/foxglove/robot": {
+     "visible": true,
+     "displayMode": "collision",
+     "fallbackColor": "#7e7e7e"
+    },
+    "/foxglove/map": {
+     "visible": false,
+     "colorField": "z",
+     "colorMode": "colormap",
+     "colorMap": "turbo",
+     "pointSize": 2,
+     "flatColor": "#ffffff2b",
+     "minValue": -0.3,
+     "maxValue": 0.5,
+     "explicitAlpha": 1
+    },
+    "/foxglove/route": {
+     "visible": true,
+     "gradient": [
+      "#6c00ffff",
+      "#00ff04ff"
+     ],
+     "lineWidth": 0.075,
+     "type": "line"
+    },
+    "/foxglove/arena": {
+     "visible": true
+    },
+    "/foxglove/way": {
+     "visible": true
+    },
+    "/foxglove/truth": {
+     "visible": true
+    }
+   },
+   "layers": {
+    "grid": {
+     "visible": false,
+     "frameLocked": true,
+     "label": "Grid",
+     "instanceId": "8e94af83-99c8-45a3-88b7-692c81af5f64",
+     "layerId": "foxglove.Grid",
+     "size": 7,
+     "divisions": 7,
+     "lineWidth": 1,
+     "color": "#248eff",
+     "position": [
+      3.5,
+      3.5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "publish": {
+    "type": "point",
+    "poseTopic": "/move_base_simple/goal",
+    "pointTopic": "/clicked_point",
+    "poseEstimateTopic": "/initialpose",
+    "poseEstimateXDeviation": 0.5,
+    "poseEstimateYDeviation": 0.5,
+    "poseEstimateThetaDeviation": 0.26179939
+   },
+   "imageMode": {},
+   "followTf": "odom",
+   "foxglovePanelTitle": "Traversibility",
+   "synchronize": false
+  },
+  "Plot!1cavv0y": {
+   "paths": [
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/profile{node==\"perception\"}.stages[:]{name==\"perception/odometry\"}.median_ms",
+     "enabled": true,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/profile{node==\"perception\"}.stages[:]{name==\"perception/map\"}.median_ms",
+     "enabled": true,
+     "color": "#f7df71"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/profile{node==\"perception\"}.stages[:]{name==\"perception/alignment\"}.median_ms",
+     "enabled": true,
+     "color": "#5cd6a9"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/profile{node==\"perception\"}.stages[:]{name==\"perception/terrain\"}.median_ms",
+     "enabled": true,
+     "color": "#61cbff"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/profile{node==\"autonomy\"}.stages[:]{name==\"autonomy/plan\"}.median_ms",
+     "enabled": true,
+     "color": "#a395e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/profile{node==\"perception\"}.stages[:]{name==\"perception/scan\"}.median_ms",
+     "enabled": true,
+     "color": "#ff00ee",
+     "id": "6937a9c5-81f3-4d43-aa84-a40de9837318"
+    }
+   ],
+   "showXAxisLabels": true,
+   "showYAxisLabels": true,
+   "showLegend": false,
+   "legendDisplay": "floating",
+   "showPlotValuesInLegend": true,
+   "isSynced": true,
+   "xAxisVal": "timestamp",
+   "sidebarDimension": 240
+  },
+  "Plot!12m61er": {
+   "paths": [
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/status{node==\"perception\"}.cpu_percent",
+     "enabled": true,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/status{node==\"perception\"}.memory_mb",
+     "enabled": true,
+     "color": "#f5774d"
+    }
+   ],
+   "showXAxisLabels": true,
+   "showYAxisLabels": true,
+   "showLegend": false,
+   "legendDisplay": "floating",
+   "showPlotValuesInLegend": true,
+   "isSynced": true,
+   "xAxisVal": "timestamp",
+   "sidebarDimension": 240
+  },
+  "CallService!1yalwf5": {
+   "requestPayload": "{}",
+   "layout": "vertical",
+   "timeoutSeconds": 10,
+   "serviceName": "/rosbag2_player/toggle_paused",
+   "editingMode": false,
+   "buttonText": "Toggle Paused",
+   "buttonColor": "#ffae00"
+  },
+  "CallService!37sete9": {
+   "requestPayload": "{\n  \"rate\": 1\n}",
+   "layout": "vertical",
+   "timeoutSeconds": 10,
+   "serviceName": "/rosbag2_player/set_rate",
+   "editingMode": false,
+   "buttonText": "Play 1X Speed",
+   "buttonColor": "#00ff36"
+  },
+  "CallService!51s1v6": {
+   "requestPayload": "{\n  \"rate\": 4\n}",
+   "layout": "vertical",
+   "timeoutSeconds": 10,
+   "serviceName": "/rosbag2_player/set_rate",
+   "editingMode": false,
+   "buttonText": "Play 4X Speed",
+   "buttonColor": "#00b2ff"
+  },
+  "Tab!144ul5y": {
+   "tabs": [
+    {
+     "title": "Replay",
+     "layout": {
+      "first": {
+       "first": {
+        "first": {
+         "first": "Image!16moxp",
+         "second": {
+          "first": "Plot!1b7pzc1",
+          "second": "Plot!2fo05te",
+          "direction": "column",
+          "splitPercentage": 62.15469613259669
+         },
+         "direction": "row",
+         "splitPercentage": 78.16424859047724
+        },
+        "second": {
+         "first": {
+          "first": "StateTransitions!5no8u2",
+          "second": "Plot!277s0du",
+          "direction": "column",
+          "splitPercentage": 51.05820105820107
+         },
+         "second": {
+          "first": "Indicator!4dxmts7",
+          "second": {
+           "first": "Indicator!1cx8o2r",
+           "second": "Indicator!12gyjw0",
+           "direction": "column",
+           "splitPercentage": 49.43181818181818
+          },
+          "direction": "column",
+          "splitPercentage": 32.046332046332026
+         },
+         "direction": "column",
+         "splitPercentage": 52.20994475138122
+        },
+        "direction": "row",
+        "splitPercentage": 85.99805173575665
+       },
+       "second": {
+        "first": "3D!gpfbuy",
+        "second": {
+         "first": "3D!2251lla",
+         "second": "3D!488i8et",
+         "direction": "row",
+         "splitPercentage": 48.935260509796954
+        },
+        "direction": "row",
+        "splitPercentage": 33.730192090847815
+       },
+       "direction": "column",
+       "splitPercentage": 57.76115681874844
+      },
+      "second": {
+       "first": "Indicator!388avlo",
+       "second": {
+        "first": "String Panel.String !2djyixv",
+        "second": {
+         "first": "Bar Display.Bar Display!2qxw6sp",
+         "second": {
+          "first": "Bar Display.Bar Display!ezv983",
+          "second": {
+           "first": "Plot!3lan8qn",
+           "second": {
+            "first": "Bar Display.Bar Display!13c9as2",
+            "second": "Bar Display.Bar Display!q3mgn7",
+            "direction": "column"
+           },
+           "direction": "column",
+           "splitPercentage": 53.63877636541415
+          },
+          "direction": "column",
+          "splitPercentage": 17.66532489936747
+         },
+         "direction": "column",
+         "splitPercentage": 25.702811244979923
+        },
+        "direction": "column",
+        "splitPercentage": 24.001558542762517
+       },
+       "direction": "column",
+       "splitPercentage": 12.605335327848415
+      },
+      "direction": "row",
+      "splitPercentage": 87.04137392661983
+     }
+    },
+    {
+     "title": "3D Dashboard",
+     "layout": {
+      "first": {
+       "first": {
+        "first": "Indicator!wijq4n",
+        "second": {
+         "first": {
+          "first": "Bar Display.Bar Display!44w8b0o",
+          "second": "Bar Display.Bar Display!1fnw7fc",
+          "direction": "row"
+         },
+         "second": "StateTransitions!wlff2j",
+         "direction": "column",
+         "splitPercentage": 69.91332320614781
+        },
+        "direction": "column",
+        "splitPercentage": 24.391214852476402
+       },
+       "second": {
+        "first": {
+         "first": "3D!18yg16o",
+         "second": "3D!3qwg4qu",
+         "direction": "row"
+        },
+        "second": {
+         "first": "3D!hllzd3",
+         "second": "3D!q6dbn4",
+         "direction": "row",
+         "splitPercentage": 50.169518637246114
+        },
+        "direction": "column",
+        "splitPercentage": 43.009495982468955
+       },
+       "direction": "row",
+       "splitPercentage": 14.48871348048478
+      },
+      "second": {
+       "first": "Plot!1cavv0y",
+       "second": {
+        "first": "Plot!12m61er",
+        "second": {
+         "first": "CallService!1yalwf5",
+         "second": {
+          "first": "CallService!37sete9",
+          "second": "CallService!51s1v6",
+          "direction": "column",
+          "splitPercentage": 40.74305990398662
+         },
+         "direction": "column",
+         "splitPercentage": 29.781620987835254
+        },
+        "direction": "column",
+        "splitPercentage": 51.7393215644408
+       },
+       "direction": "column",
+       "splitPercentage": 31.15264797507788
+      },
+      "direction": "row",
+      "splitPercentage": 82.39656518345043
+     }
+    }
+   ],
+   "activeTabIdx": 0
+  },
+  "CallService!2v3amib": {
+   "requestPayload": "{}",
+   "layout": "vertical",
+   "timeoutSeconds": 10,
+   "serviceName": "/rosbag2_player/toggle_paused",
+   "editingMode": false,
+   "buttonText": "Toggle Paused",
+   "buttonColor": "#ffae00"
+  },
+  "CallService!45s8s9h": {
+   "requestPayload": "{\n  \"rate\": 0.5\n}",
+   "layout": "vertical",
+   "timeoutSeconds": 10,
+   "serviceName": "/rosbag2_player/set_rate",
+   "editingMode": false,
+   "buttonText": "Play 0.5x Speed",
+   "buttonColor": "#d8ff00"
+  },
+  "CallService!47ii7bx": {
+   "requestPayload": "{\n  \"rate\": 1\n}",
+   "layout": "vertical",
+   "timeoutSeconds": 10,
+   "serviceName": "/rosbag2_player/set_rate",
+   "editingMode": false,
+   "buttonText": "Play 1x Speed",
+   "buttonColor": "#00ff36"
+  },
+  "CallService!3l1klp9": {
+   "requestPayload": "{\n  \"rate\": 2\n}",
+   "layout": "vertical",
+   "timeoutSeconds": 10,
+   "serviceName": "/rosbag2_player/set_rate",
+   "editingMode": false,
+   "buttonText": "Play 2x Speed",
+   "buttonColor": "#00ffa9"
+  },
+  "CallService!yrin9s": {
+   "requestPayload": "{\n  \"rate\": 4\n}",
+   "layout": "vertical",
+   "timeoutSeconds": 10,
+   "serviceName": "/rosbag2_player/set_rate",
+   "editingMode": false,
+   "buttonText": "Play 4x Speed",
+   "buttonColor": "#00b2ff"
+  },
+  "Plot!21olb3k": {
+   "paths": [
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/commands.value[0]",
+     "enabled": true,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/commands.value[1]",
+     "enabled": true,
+     "color": "#f5774d"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/commands.value[4]",
+     "enabled": true,
+     "color": "#f7df71"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/commands.value[2]",
+     "enabled": true,
+     "color": "#5cd6a9"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/commands.value[3]",
+     "enabled": true,
+     "color": "#61cbff"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[4].position_turns",
+     "enabled": true,
+     "color": "#a395e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[0].velocity_rps",
+     "enabled": true,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[1].velocity_rps",
+     "enabled": true,
+     "color": "#f5774d"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[2].velocity_rps",
+     "enabled": true,
+     "color": "#5cd6a9"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[3].velocity_rps",
+     "enabled": true,
+     "color": "#61cbff"
+    }
+   ],
+   "showXAxisLabels": true,
+   "showYAxisLabels": true,
+   "showLegend": true,
+   "legendDisplay": "floating",
+   "showPlotValuesInLegend": true,
+   "isSynced": true,
+   "xAxisVal": "timestamp",
+   "sidebarDimension": 354
+  },
+  "StateTransitions!3gtyevq": {
+   "paths": [
+    {
+     "value": "/foxglove/operation.data",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": []
+     }
+    },
+    {
+     "value": "/control/state.in_command",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": [
+       {
+        "value": "0",
+        "label": "Nobody"
+       },
+       {
+        "value": "1",
+        "label": "Operator"
+       },
+       {
+        "value": "2",
+        "label": "Autonomy"
+       }
+      ]
+     }
+    }
+   ],
+   "isSynced": true,
+   "showPoints": false
+  },
+  "Plot!3wqut14": {
+   "paths": [
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/control/state.hopper_load_kg",
+     "enabled": true,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[3].position_turns",
+     "enabled": true,
+     "color": "#5cd6a9"
+    }
+   ],
+   "showXAxisLabels": true,
+   "showYAxisLabels": true,
+   "showLegend": false,
+   "legendDisplay": "floating",
+   "showPlotValuesInLegend": true,
+   "isSynced": true,
+   "xAxisVal": "timestamp",
+   "sidebarDimension": 354
+  },
+  "StateTransitions!4ba7gtk": {
+   "paths": [
+    {
+     "value": "/motors/states.motors[0].is_connected",
+     "timestampMethod": "receiveTime"
+    },
+    {
+     "value": "/motors/states.motors[1].is_connected",
+     "timestampMethod": "receiveTime"
+    },
+    {
+     "value": "/motors/states.motors[2].is_connected",
+     "timestampMethod": "receiveTime"
+    },
+    {
+     "value": "/motors/states.motors[3].is_connected",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": []
+     }
+    },
+    {
+     "value": "/motors/states.motors[4].is_connected",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": []
+     }
+    },
+    {
+     "value": "/control/state.mode",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": [
+       {
+        "value": "0",
+        "label": "Disabled"
+       },
+       {
+        "value": "1",
+        "label": "Teleop"
+       },
+       {
+        "value": "2",
+        "label": "Autonomy"
+       },
+       {
+        "value": "3",
+        "label": "Stopped"
+       }
+      ]
+     }
+    }
+   ],
+   "isSynced": true,
+   "showPoints": false
+  },
+  "Plot!1eynys5": {
+   "paths": [
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[0].velocity_rps",
+     "enabled": true,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[0].stator_current_a",
+     "enabled": true,
+     "color": "#f7df71"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.bus_voltage_v",
+     "enabled": true,
+     "color": "#5cd6a9"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[0].supply_current_a",
+     "enabled": true,
+     "color": "#61cbff"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[0].temperature_c",
+     "enabled": true,
+     "color": "#a395e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[0].is_connected",
+     "enabled": false,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/commands.value[0]",
+     "enabled": true,
+     "color": "#a395e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[0].position_turns",
+     "enabled": false,
+     "color": "#cad660"
+    }
+   ],
+   "showXAxisLabels": true,
+   "showYAxisLabels": true,
+   "showLegend": false,
+   "legendDisplay": "floating",
+   "showPlotValuesInLegend": true,
+   "isSynced": true,
+   "xAxisVal": "timestamp",
+   "sidebarDimension": 240,
+   "foxglovePanelTitle": "Left Track"
+  },
+  "Plot!t3e0jl": {
+   "paths": [
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[2].velocity_rps",
+     "enabled": true,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[2].stator_current_a",
+     "enabled": true,
+     "color": "#f7df71"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.bus_voltage_v",
+     "enabled": true,
+     "color": "#5cd6a9"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[2].supply_current_a",
+     "enabled": true,
+     "color": "#61cbff"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[2].temperature_c",
+     "enabled": true,
+     "color": "#a395e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[2].is_connected",
+     "enabled": false,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/commands.value[2]",
+     "enabled": true,
+     "color": "#a395e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[2].position_turns",
+     "enabled": false,
+     "color": "#cad660"
+    }
+   ],
+   "showXAxisLabels": true,
+   "showYAxisLabels": true,
+   "showLegend": false,
+   "legendDisplay": "floating",
+   "showPlotValuesInLegend": true,
+   "isSynced": true,
+   "xAxisVal": "timestamp",
+   "sidebarDimension": 240,
+   "foxglovePanelTitle": "Trencher"
+  },
+  "Plot!2407nbh": {
+   "paths": [
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[1].velocity_rps",
+     "enabled": true,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[1].stator_current_a",
+     "enabled": true,
+     "color": "#f7df71"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.bus_voltage_v",
+     "enabled": true,
+     "color": "#5cd6a9"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[1].supply_current_a",
+     "enabled": true,
+     "color": "#61cbff"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[1].temperature_c",
+     "enabled": true,
+     "color": "#a395e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[1].is_connected",
+     "enabled": false,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/commands.value[1]",
+     "enabled": true,
+     "color": "#a395e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[1].position_turns",
+     "enabled": false,
+     "color": "#cad660"
+    }
+   ],
+   "showXAxisLabels": true,
+   "showYAxisLabels": true,
+   "showLegend": false,
+   "legendDisplay": "floating",
+   "showPlotValuesInLegend": true,
+   "isSynced": true,
+   "xAxisVal": "timestamp",
+   "sidebarDimension": 240,
+   "foxglovePanelTitle": "Right Track"
+  },
+  "Plot!1vc8w61": {
+   "paths": [
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[3].velocity_rps",
+     "enabled": true,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[3].stator_current_a",
+     "enabled": true,
+     "color": "#f7df71"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.bus_voltage_v",
+     "enabled": true,
+     "color": "#5cd6a9"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[3].supply_current_a",
+     "enabled": true,
+     "color": "#61cbff"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[3].temperature_c",
+     "enabled": true,
+     "color": "#a395e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[3].is_connected",
+     "enabled": false,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/commands.value[3]",
+     "enabled": true,
+     "color": "#a395e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[3].position_turns",
+     "enabled": false,
+     "color": "#cad660"
+    }
+   ],
+   "showXAxisLabels": true,
+   "showYAxisLabels": true,
+   "showLegend": false,
+   "legendDisplay": "floating",
+   "showPlotValuesInLegend": true,
+   "isSynced": true,
+   "xAxisVal": "timestamp",
+   "sidebarDimension": 240,
+   "foxglovePanelTitle": "Hopper Belt"
+  },
+  "Plot!b33rnj": {
+   "paths": [
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[4].velocity_rps",
+     "enabled": false,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[4].stator_current_a",
+     "enabled": false,
+     "color": "#f7df71"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.bus_voltage_v",
+     "enabled": false,
+     "color": "#5cd6a9"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[4].supply_current_a",
+     "enabled": false,
+     "color": "#61cbff"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[4].temperature_c",
+     "enabled": false,
+     "color": "#a395e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[4].is_connected",
+     "enabled": false,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/commands.value[4]",
+     "enabled": false,
+     "color": "#a395e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[4].position_turns",
+     "enabled": true,
+     "color": "#cad660",
+     "id": "0e0df571-e612-4c7f-8e9f-f2b2cd4586ea"
+    }
+   ],
+   "showXAxisLabels": true,
+   "showYAxisLabels": true,
+   "showLegend": false,
+   "legendDisplay": "floating",
+   "showPlotValuesInLegend": true,
+   "isSynced": true,
+   "xAxisVal": "timestamp",
+   "sidebarDimension": 240,
+   "foxglovePanelTitle": "Hopper Belt"
+  },
+  "StateTransitions!3h94y7n": {
+   "paths": [
+    {
+     "value": "/foxglove/faults/track_left.data",
+     "timestampMethod": "receiveTime"
+    },
+    {
+     "value": "/motors/states.motors[0].past_faults",
+     "timestampMethod": "receiveTime"
+    },
+    {
+     "value": "/motors/states.motors[0].is_connected",
+     "timestampMethod": "receiveTime"
+    },
+    {
+     "value": "/control/state.mode",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": [
+       {
+        "value": "0",
+        "label": "Disabled"
+       },
+       {
+        "value": "1",
+        "label": "Teleop"
+       },
+       {
+        "value": "2",
+        "label": "Autonomy"
+       },
+       {
+        "value": "3",
+        "label": "Stopped"
+       }
+      ]
+     }
+    }
+   ],
+   "isSynced": true,
+   "foxglovePanelTitle": "Left Track Faults"
+  },
+  "StateTransitions!3pvzg3k": {
+   "paths": [
+    {
+     "value": "/foxglove/faults/track_right.data",
+     "timestampMethod": "receiveTime"
+    },
+    {
+     "value": "/motors/states.motors[1].past_faults",
+     "timestampMethod": "receiveTime"
+    },
+    {
+     "value": "/motors/states.motors[1].is_connected",
+     "timestampMethod": "receiveTime"
+    },
+    {
+     "value": "/control/state.mode",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": [
+       {
+        "value": "0",
+        "label": "Disabled"
+       },
+       {
+        "value": "1",
+        "label": "Teleop"
+       },
+       {
+        "value": "2",
+        "label": "Autonomy"
+       },
+       {
+        "value": "3",
+        "label": "Stopped"
+       }
+      ]
+     }
+    }
+   ],
+   "isSynced": true,
+   "foxglovePanelTitle": "Right Track Faults"
+  },
+  "StateTransitions!3ipvfdb": {
+   "paths": [
+    {
+     "value": "/foxglove/faults/trencher.data",
+     "timestampMethod": "receiveTime"
+    },
+    {
+     "value": "/motors/states.motors[2].past_faults",
+     "timestampMethod": "receiveTime"
+    },
+    {
+     "value": "/motors/states.motors[2].is_connected",
+     "timestampMethod": "receiveTime"
+    },
+    {
+     "value": "/control/state.mode",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": [
+       {
+        "value": "0",
+        "label": "Disabled"
+       },
+       {
+        "value": "1",
+        "label": "Teleop"
+       },
+       {
+        "value": "2",
+        "label": "Autonomy"
+       },
+       {
+        "value": "3",
+        "label": "Stopped"
+       }
+      ]
+     }
+    }
+   ],
+   "isSynced": true,
+   "foxglovePanelTitle": "Trencher Faults"
+  },
+  "StateTransitions!137ehx1": {
+   "paths": [
+    {
+     "value": "/foxglove/faults/hopper_belt.data",
+     "timestampMethod": "receiveTime"
+    },
+    {
+     "value": "/motors/states.motors[3].past_faults",
+     "timestampMethod": "receiveTime"
+    },
+    {
+     "value": "/motors/states.motors[3].is_connected",
+     "timestampMethod": "receiveTime"
+    },
+    {
+     "value": "/control/state.mode",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": [
+       {
+        "value": "0",
+        "label": "Disabled"
+       },
+       {
+        "value": "1",
+        "label": "Teleop"
+       },
+       {
+        "value": "2",
+        "label": "Autonomy"
+       },
+       {
+        "value": "3",
+        "label": "Stopped"
+       }
+      ]
+     }
+    }
+   ],
+   "isSynced": true,
+   "foxglovePanelTitle": "Hopper Belt Faults"
+  },
+  "StateTransitions!2ih3nej": {
+   "paths": [
+    {
+     "value": "/foxglove/faults/track_left.data",
+     "timestampMethod": "receiveTime"
+    },
+    {
+     "value": "/motors/states.motors[0].is_connected",
+     "timestampMethod": "receiveTime"
+    }
+   ],
+   "isSynced": true,
+   "foxglovePanelTitle": "Left Track"
+  },
+  "StateTransitions!v7s4kj": {
+   "paths": [
+    {
+     "value": "/foxglove/faults/trencher.data",
+     "timestampMethod": "receiveTime"
+    },
+    {
+     "value": "/motors/states.motors[2].is_connected",
+     "timestampMethod": "receiveTime"
+    }
+   ],
+   "isSynced": true,
+   "foxglovePanelTitle": "Trencher"
+  },
+  "StateTransitions!4fihzwb": {
+   "paths": [
+    {
+     "value": "/foxglove/faults/track_right.data",
+     "timestampMethod": "receiveTime"
+    },
+    {
+     "value": "/motors/states.motors[1].is_connected",
+     "timestampMethod": "receiveTime"
+    }
+   ],
+   "isSynced": true,
+   "foxglovePanelTitle": "Right Track"
+  },
+  "StateTransitions!48jsvi2": {
+   "paths": [
+    {
+     "value": "/foxglove/faults/hopper_belt.data",
+     "timestampMethod": "receiveTime"
+    },
+    {
+     "value": "/motors/states.motors[3].is_connected",
+     "timestampMethod": "receiveTime"
+    }
+   ],
+   "isSynced": true,
+   "foxglovePanelTitle": "Hopper Belt"
+  },
+  "Plot!220pssw": {
+   "paths": [
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[0].velocity_rps",
+     "enabled": true,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[0].stator_current_a",
+     "enabled": true,
+     "color": "#f7df71"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.bus_voltage_v",
+     "enabled": true,
+     "color": "#5cd6a9"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[0].supply_current_a",
+     "enabled": true,
+     "color": "#61cbff"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[0].temperature_c",
+     "enabled": true,
+     "color": "#a395e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[0].is_connected",
+     "enabled": false,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/commands.value[0]",
+     "enabled": true,
+     "color": "#a395e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[0].position_turns",
+     "enabled": false,
+     "color": "#cad660"
+    }
+   ],
+   "showXAxisLabels": true,
+   "showYAxisLabels": true,
+   "showLegend": false,
+   "legendDisplay": "floating",
+   "showPlotValuesInLegend": true,
+   "isSynced": true,
+   "xAxisVal": "timestamp",
+   "sidebarDimension": 240,
+   "foxglovePanelTitle": "Left Track"
+  },
+  "StateTransitions!3og8faj": {
+   "paths": [
+    {
+     "value": "/foxglove/faults/track_left.data",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": []
+     }
+    },
+    {
+     "value": "/control/state.mode",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": [
+       {
+        "value": "0",
+        "label": "Disabled"
+       },
+       {
+        "value": "1",
+        "label": "Teleop"
+       },
+       {
+        "value": "2",
+        "label": "Autonomy"
+       },
+       {
+        "value": "3",
+        "label": "Stopped"
+       }
+      ]
+     }
+    },
+    {
+     "value": "/control/state.is_left_track_stalled",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": []
+     }
+    }
+   ],
+   "isSynced": true,
+   "xAxisDisplayMethod": "relative"
+  },
+  "Plot!2uj9iuw": {
+   "paths": [
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[1].velocity_rps",
+     "enabled": true,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[1].stator_current_a",
+     "enabled": true,
+     "color": "#f7df71"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.bus_voltage_v",
+     "enabled": true,
+     "color": "#5cd6a9"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[1].supply_current_a",
+     "enabled": true,
+     "color": "#61cbff"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[1].temperature_c",
+     "enabled": true,
+     "color": "#a395e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[1].is_connected",
+     "enabled": false,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/commands.value[1]",
+     "enabled": true,
+     "color": "#a395e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[1].position_turns",
+     "enabled": false,
+     "color": "#cad660"
+    }
+   ],
+   "showXAxisLabels": true,
+   "showYAxisLabels": true,
+   "showLegend": false,
+   "legendDisplay": "floating",
+   "showPlotValuesInLegend": true,
+   "isSynced": true,
+   "xAxisVal": "timestamp",
+   "sidebarDimension": 240,
+   "foxglovePanelTitle": "Right Track"
+  },
+  "StateTransitions!2k10969": {
+   "paths": [
+    {
+     "value": "/foxglove/faults/track_right.data",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": []
+     }
+    },
+    {
+     "value": "/control/state.mode",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": [
+       {
+        "value": "0",
+        "label": "Disabled"
+       },
+       {
+        "value": "1",
+        "label": "Teleop"
+       },
+       {
+        "value": "2",
+        "label": "Autonomy"
+       },
+       {
+        "value": "3",
+        "label": "Stopped"
+       }
+      ]
+     }
+    },
+    {
+     "value": "/control/state.is_right_track_stalled",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": []
+     }
+    }
+   ],
+   "isSynced": true,
+   "xAxisDisplayMethod": "relative"
+  },
+  "Plot!3gz329o": {
+   "paths": [
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[4].velocity_rps",
+     "enabled": false,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[4].stator_current_a",
+     "enabled": true,
+     "color": "#f7df71"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.bus_voltage_v",
+     "enabled": false,
+     "color": "#5cd6a9"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[4].supply_current_a",
+     "enabled": true,
+     "color": "#61cbff"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[4].temperature_c",
+     "enabled": false,
+     "color": "#a395e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/commands.value[4]",
+     "enabled": false,
+     "color": "#a395e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[4].position_turns",
+     "enabled": true,
+     "color": "#cad660"
+    }
+   ],
+   "showXAxisLabels": true,
+   "showYAxisLabels": true,
+   "showLegend": false,
+   "legendDisplay": "floating",
+   "showPlotValuesInLegend": true,
+   "isSynced": true,
+   "xAxisVal": "timestamp",
+   "sidebarDimension": 240,
+   "foxglovePanelTitle": "Left Actuator"
+  },
+  "StateTransitions!3kbmvvi": {
+   "paths": [
+    {
+     "value": "/foxglove/faults/hopper_actuator.data",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": []
+     }
+    },
+    {
+     "value": "/control/state.mode",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": [
+       {
+        "value": "0",
+        "label": "Disabled"
+       },
+       {
+        "value": "1",
+        "label": "Teleop"
+       },
+       {
+        "value": "2",
+        "label": "Autonomy"
+       },
+       {
+        "value": "3",
+        "label": "Stopped"
+       }
+      ]
+     }
+    },
+    {
+     "value": "/control/state.is_left_track_stalled",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": []
+     }
+    }
+   ],
+   "isSynced": true,
+   "xAxisDisplayMethod": "relative"
+  },
+  "StateTransitions!32ow4tq": {
+   "paths": [
+    {
+     "value": "/control/state.mode",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": [
+       {
+        "value": "0",
+        "label": "Disabled"
+       },
+       {
+        "value": "1",
+        "label": "Teleop"
+       },
+       {
+        "value": "2",
+        "label": "Autonomy"
+       },
+       {
+        "value": "3",
+        "label": "Stopped"
+       }
+      ]
+     }
+    },
+    {
+     "value": "/control/state.is_right_track_stalled",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": []
+     }
+    }
+   ],
+   "isSynced": true,
+   "xAxisDisplayMethod": "relative"
+  },
+  "StateTransitions!4b41qhx": {
+   "paths": [
+    {
+     "value": "/foxglove/faults/hopper_actuator.data",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": []
+     }
+    },
+    {
+     "value": "/motors/states.motors[4].is_connected",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": []
+     }
+    }
+   ],
+   "isSynced": true,
+   "foxglovePanelTitle": "Left Track",
+   "xAxisDisplayMethod": "relative"
+  },
+  "StateTransitions!2gz1qrw": {
+   "paths": [
+    {
+     "value": "/foxglove/faults/trencher.data",
+     "timestampMethod": "receiveTime"
+    },
+    {
+     "value": "/motors/states.motors[2].is_connected",
+     "timestampMethod": "receiveTime"
+    }
+   ],
+   "isSynced": true,
+   "foxglovePanelTitle": "Trencher"
+  },
+  "StateTransitions!2i9a4zr": {
+   "paths": [
+    {
+     "value": "/foxglove/faults/hopper_belt.data",
+     "timestampMethod": "receiveTime"
+    },
+    {
+     "value": "/motors/states.motors[3].is_connected",
+     "timestampMethod": "receiveTime"
+    }
+   ],
+   "isSynced": true,
+   "foxglovePanelTitle": "Hopper Belt"
+  },
+  "Tab!2epsaom": {
+   "activeTabIdx": 0,
+   "tabs": [
+    {
+     "title": "TalonFX Info",
+     "layout": {
+      "first": {
+       "first": "Plot!1eynys5",
+       "second": "Plot!t3e0jl",
+       "direction": "column",
+       "splitPercentage": 50
+      },
+      "second": {
+       "first": "Plot!2407nbh",
+       "second": {
+        "first": "Plot!1vc8w61",
+        "second": "Plot!b33rnj",
+        "direction": "row"
+       },
+       "direction": "column"
+      },
+      "direction": "row"
+     }
+    },
+    {
+     "title": "TalonFX Faults",
+     "layout": {
+      "first": {
+       "first": "StateTransitions!3h94y7n",
+       "second": "StateTransitions!3pvzg3k",
+       "direction": "row",
+       "splitPercentage": 49.741546018043984
+      },
+      "second": {
+       "first": "StateTransitions!3ipvfdb",
+       "second": "StateTransitions!137ehx1",
+       "direction": "row",
+       "splitPercentage": 49.741546018043984
+      },
+      "direction": "column"
+     }
+    },
+    {
+     "title": "TalonFX HARD Faults",
+     "layout": {
+      "first": {
+       "first": "StateTransitions!2ih3nej",
+       "second": "StateTransitions!v7s4kj",
+       "direction": "column"
+      },
+      "second": {
+       "first": "StateTransitions!4fihzwb",
+       "second": "StateTransitions!48jsvi2",
+       "direction": "column"
+      },
+      "direction": "row",
+      "splitPercentage": 49.81504315659679
+     }
+    },
+    {
+     "title": "Tracks Debug",
+     "layout": {
+      "first": {
+       "first": "Plot!220pssw",
+       "second": "StateTransitions!3og8faj",
+       "direction": "column",
+       "splitPercentage": 61.69934640522876
+      },
+      "second": {
+       "first": "Plot!2uj9iuw",
+       "second": "StateTransitions!2k10969",
+       "direction": "column",
+       "splitPercentage": 61.96078431372549
+      },
+      "direction": "row"
+     }
+    },
+    {
+     "title": "Hopper Debug",
+     "layout": {
+      "first": {
+       "first": "Plot!3gz329o",
+       "second": "StateTransitions!3kbmvvi",
+       "direction": "column",
+       "splitPercentage": 63.921568627450974
+      },
+      "second": "StateTransitions!32ow4tq",
+      "direction": "row"
+     }
+    },
+    {
+     "title": "Hopper Faults",
+     "layout": {
+      "first": {
+       "first": "StateTransitions!4b41qhx",
+       "second": "StateTransitions!2gz1qrw",
+       "direction": "column"
+      },
+      "second": "StateTransitions!2i9a4zr",
+      "direction": "row",
+      "splitPercentage": 49.89594172736733
+     }
+    }
+   ]
+  },
+  "Indicator!1frn35q": {
+   "path": "/control/state.mode",
+   "style": "background",
+   "fontSize": 36,
+   "fallbackColor": "#ff0000",
+   "fallbackLabel": "Disabled",
+   "rules": [
+    {
+     "operator": "=",
+     "rawValue": "0",
+     "color": "#818181",
+     "label": "Disabled"
+    },
+    {
+     "operator": "=",
+     "rawValue": "1",
+     "color": "#33ff00",
+     "label": "Teleop"
+    },
+    {
+     "operator": "=",
+     "rawValue": "2",
+     "color": "#5400ff",
+     "label": "Autonomy"
+    },
+    {
+     "operator": "=",
+     "rawValue": "3",
+     "color": "#ff0000",
+     "label": "Stopped"
+    }
+   ],
+   "foxglovePanelTitle": "Robot Status"
+  },
+  "Plot!3u5p8ya": {
+   "paths": [
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/foxglove/map.width",
+     "enabled": false,
+     "color": "#4e98e2",
+     "id": "d88f0415-edc9-4b74-8ed5-101c0e2c71e4"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/foxglove/ground.width",
+     "enabled": false,
+     "color": "#f5774d",
+     "id": "5be4b7ca-3290-4037-968e-2a3f8b5dc312"
+    }
+   ],
+   "showXAxisLabels": true,
+   "showYAxisLabels": true,
+   "showLegend": false,
+   "legendDisplay": "floating",
+   "showPlotValuesInLegend": true,
+   "isSynced": true,
+   "xAxisVal": "timestamp",
+   "sidebarDimension": 240
+  },
+  "StateTransitions!3xjnsj6": {
+   "paths": [
+    {
+     "value": "/foxglove/operation.data",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": []
+     }
+    }
+   ],
+   "isSynced": true
+  },
+  "3D!vf6rg": {
+   "cameraState": {
+    "perspective": true,
+    "distance": 6.4706708994355635,
+    "phi": 28.426599247143088,
+    "thetaOffset": -25.363962437852685,
+    "targetOffset": [
+     0.9230161181357673,
+     -0.25764339185307555,
+     4.656048574652674e-16
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "targetOrientation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "fovy": 45,
+    "near": 0.5,
+    "far": 5000
+   },
+   "followMode": "follow-pose",
+   "scene": {
+    "transforms": {
+     "showLabel": false,
+     "editable": false
+    },
+    "meshUpAxis": "z_up",
+    "enableStats": false,
+    "syncCamera": true
+   },
+   "transforms": {
+    "frame:frame_link": {
+     "visible": true
+    },
+    "frame:fwd_cam_link": {
+     "visible": false
+    },
+    "frame:left_cam_link": {
+     "visible": false
+    },
+    "frame:left_track_link": {
+     "visible": true
+    },
+    "frame:lidar_link_inv_rotated": {
+     "visible": false
+    },
+    "frame:rght_cam_link": {
+     "visible": false
+    },
+    "frame:right_track_link": {
+     "visible": true
+    },
+    "frame:collection_link": {
+     "rpyCoefficient": [
+      0,
+      14.999999999999998,
+      0
+     ]
+    }
+   },
+   "topics": {
+    "/foxglove/scan": {
+     "visible": true,
+     "colorField": "rgb",
+     "colorMode": "rgb",
+     "colorMap": "turbo",
+     "pointSize": 7,
+     "minValue": 0,
+     "maxValue": 1
+    },
+    "/foxglove/ground": {
+     "visible": true,
+     "colorField": "rgb",
+     "colorMode": "rgb",
+     "colorMap": "turbo",
+     "pointSize": 8,
+     "explicitAlpha": 1,
+     "minValue": 0,
+     "maxValue": 10
+    },
+    "/foxglove/robot": {
+     "visible": false,
+     "displayMode": "collision",
+     "fallbackColor": "#7e7e7e"
+    },
+    "/foxglove/map": {
+     "visible": false,
+     "colorField": "z",
+     "colorMode": "colormap",
+     "colorMap": "turbo",
+     "pointSize": 2,
+     "flatColor": "#ffffff2b",
+     "minValue": -0.3,
+     "maxValue": 0.5,
+     "explicitAlpha": 1
+    },
+    "/foxglove/route": {
+     "visible": true,
+     "gradient": [
+      "#6c00ffff",
+      "#00ff04ff"
+     ],
+     "lineWidth": 0.075,
+     "type": "line"
+    },
+    "/foxglove/arena": {
+     "visible": true
+    },
+    "/foxglove/way": {
+     "visible": true
+    },
+    "/foxglove/truth": {
+     "visible": true
+    }
+   },
+   "layers": {
+    "grid": {
+     "visible": false,
+     "frameLocked": true,
+     "label": "Grid",
+     "instanceId": "8e94af83-99c8-45a3-88b7-692c81af5f64",
+     "layerId": "foxglove.Grid",
+     "lineWidth": 1,
+     "color": "#248eff",
+     "position": [
+      20,
+      20,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "frameId": "map",
+     "size": 40,
+     "divisions": 40,
+     "drawBehind": true
+    }
+   },
+   "publish": {
+    "type": "point",
+    "poseTopic": "/move_base_simple/goal",
+    "pointTopic": "/clicked_point",
+    "poseEstimateTopic": "/initialpose",
+    "poseEstimateXDeviation": 0.5,
+    "poseEstimateYDeviation": 0.5,
+    "poseEstimateThetaDeviation": 0.26179939
+   },
+   "imageMode": {},
+   "followTf": "odom",
+   "synchronize": false
+  },
+  "3D!48fih02": {
+   "cameraState": {
+    "perspective": true,
+    "distance": 6.4706708994355635,
+    "phi": 28.426599247143088,
+    "thetaOffset": -25.363962437852685,
+    "targetOffset": [
+     0.9230161181357673,
+     -0.25764339185307555,
+     4.656048574652674e-16
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "targetOrientation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "fovy": 45,
+    "near": 0.5,
+    "far": 5000
+   },
+   "followMode": "follow-pose",
+   "scene": {
+    "transforms": {
+     "showLabel": false,
+     "editable": false
+    },
+    "meshUpAxis": "z_up",
+    "enableStats": false,
+    "syncCamera": true
+   },
+   "transforms": {
+    "frame:frame_link": {
+     "visible": true
+    },
+    "frame:fwd_cam_link": {
+     "visible": false
+    },
+    "frame:left_cam_link": {
+     "visible": false
+    },
+    "frame:left_track_link": {
+     "visible": true
+    },
+    "frame:lidar_link_inv_rotated": {
+     "visible": false
+    },
+    "frame:rght_cam_link": {
+     "visible": false
+    },
+    "frame:right_track_link": {
+     "visible": true
+    },
+    "frame:collection_link": {
+     "rpyCoefficient": [
+      0,
+      14.999999999999998,
+      0
+     ]
+    }
+   },
+   "topics": {
+    "/foxglove/scan": {
+     "visible": false,
+     "colorField": "rgb",
+     "colorMode": "rgb",
+     "colorMap": "turbo",
+     "pointSize": 7,
+     "minValue": 0,
+     "maxValue": 1
+    },
+    "/foxglove/ground": {
+     "visible": true,
+     "colorField": "rgb",
+     "colorMode": "rgb",
+     "colorMap": "turbo",
+     "pointSize": 8,
+     "explicitAlpha": 1,
+     "minValue": 0,
+     "maxValue": 10
+    },
+    "/foxglove/robot": {
+     "visible": true,
+     "displayMode": "collision",
+     "fallbackColor": "#7e7e7e"
+    },
+    "/foxglove/map": {
+     "visible": false,
+     "colorField": "z",
+     "colorMode": "colormap",
+     "colorMap": "turbo",
+     "pointSize": 2,
+     "flatColor": "#ffffff2b",
+     "minValue": -0.3,
+     "maxValue": 0.5,
+     "explicitAlpha": 1
+    },
+    "/foxglove/route": {
+     "visible": false,
+     "gradient": [
+      "#6c00ffff",
+      "#00ff04ff"
+     ],
+     "lineWidth": 0.075,
+     "type": "line"
+    },
+    "/foxglove/way": {
+     "visible": true
+    },
+    "/foxglove/truth": {
+     "visible": true
+    }
+   },
+   "layers": {
+    "grid": {
+     "visible": false,
+     "frameLocked": true,
+     "label": "Grid",
+     "instanceId": "8e94af83-99c8-45a3-88b7-692c81af5f64",
+     "layerId": "foxglove.Grid",
+     "size": 7,
+     "divisions": 7,
+     "lineWidth": 1,
+     "color": "#248eff",
+     "position": [
+      3.5,
+      3.5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "publish": {
+    "type": "point",
+    "poseTopic": "/move_base_simple/goal",
+    "pointTopic": "/clicked_point",
+    "poseEstimateTopic": "/initialpose",
+    "poseEstimateXDeviation": 0.5,
+    "poseEstimateYDeviation": 0.5,
+    "poseEstimateThetaDeviation": 0.26179939
+   },
+   "imageMode": {},
+   "followTf": "odom",
+   "synchronize": false
+  },
+  "3D!3arw002": {
+   "cameraState": {
+    "perspective": true,
+    "distance": 6.4706708994355635,
+    "phi": 28.426599247143088,
+    "thetaOffset": -25.363962437852685,
+    "targetOffset": [
+     0.9230161181357673,
+     -0.25764339185307555,
+     4.656048574652674e-16
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "targetOrientation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "fovy": 45,
+    "near": 0.5,
+    "far": 5000
+   },
+   "followMode": "follow-pose",
+   "scene": {
+    "transforms": {
+     "showLabel": false,
+     "editable": false
+    },
+    "meshUpAxis": "z_up",
+    "enableStats": false,
+    "syncCamera": true
+   },
+   "transforms": {
+    "frame:frame_link": {
+     "visible": true
+    },
+    "frame:fwd_cam_link": {
+     "visible": false
+    },
+    "frame:left_cam_link": {
+     "visible": false
+    },
+    "frame:left_track_link": {
+     "visible": true
+    },
+    "frame:lidar_link_inv_rotated": {
+     "visible": false
+    },
+    "frame:rght_cam_link": {
+     "visible": false
+    },
+    "frame:right_track_link": {
+     "visible": true
+    },
+    "frame:collection_link": {
+     "rpyCoefficient": [
+      0,
+      14.999999999999998,
+      0
+     ]
+    }
+   },
+   "topics": {
+    "/foxglove/scan": {
+     "visible": false,
+     "colorField": "rgb",
+     "colorMode": "rgb",
+     "colorMap": "turbo",
+     "pointSize": 7,
+     "minValue": 0,
+     "maxValue": 1
+    },
+    "/foxglove/ground": {
+     "visible": true,
+     "colorField": "rgb",
+     "colorMode": "rgb",
+     "colorMap": "turbo",
+     "pointSize": 8,
+     "explicitAlpha": 1,
+     "minValue": 0,
+     "maxValue": 10
+    },
+    "/foxglove/robot": {
+     "visible": true,
+     "displayMode": "collision",
+     "fallbackColor": "#7e7e7e"
+    },
+    "/foxglove/map": {
+     "visible": true,
+     "colorField": "z",
+     "colorMode": "colormap",
+     "colorMap": "turbo",
+     "pointSize": 2,
+     "flatColor": "#ffffff2b",
+     "explicitAlpha": 1,
+     "minValue": -0.3,
+     "maxValue": 0.5
+    },
+    "/foxglove/route": {
+     "visible": true,
+     "gradient": [
+      "#6c00ffff",
+      "#00ff04ff"
+     ],
+     "lineWidth": 0.075,
+     "type": "line"
+    },
+    "/foxglove/arena": {
+     "visible": false
+    },
+    "/foxglove/way": {
+     "visible": true
+    },
+    "/foxglove/truth": {
+     "visible": true
+    }
+   },
+   "layers": {
+    "grid": {
+     "visible": true,
+     "frameLocked": true,
+     "label": "Grid",
+     "instanceId": "8e94af83-99c8-45a3-88b7-692c81af5f64",
+     "layerId": "foxglove.Grid",
+     "size": 7,
+     "divisions": 7,
+     "lineWidth": 1,
+     "color": "#248eff",
+     "position": [
+      3.5,
+      3.5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "frameId": "map"
+    },
+    "08cf4c8c-b75f-47f0-9e9a-3a26454e1667": {
+     "visible": false,
+     "drawBehind": false,
+     "instanceId": "08cf4c8c-b75f-47f0-9e9a-3a26454e1667",
+     "layerId": "foxglove.Grid",
+     "size": 10,
+     "divisions": 100,
+     "color": "#248eff",
+     "position": [
+      1.5,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      90,
+      0
+     ],
+     "order": 1,
+     "frameId": "map",
+     "lineWidth": 1
+    }
+   },
+   "publish": {
+    "type": "point",
+    "poseTopic": "/move_base_simple/goal",
+    "pointTopic": "/clicked_point",
+    "poseEstimateTopic": "/initialpose",
+    "poseEstimateXDeviation": 0.5,
+    "poseEstimateYDeviation": 0.5,
+    "poseEstimateThetaDeviation": 0.26179939
+   },
+   "imageMode": {},
+   "followTf": "odom",
+   "synchronize": false
+  },
+  "3D!21u9evc": {
+   "cameraState": {
+    "perspective": true,
+    "distance": 6.4706708994355635,
+    "phi": 28.426599247143088,
+    "thetaOffset": -25.363962437852685,
+    "targetOffset": [
+     0.9230161181357673,
+     -0.25764339185307555,
+     4.656048574652674e-16
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "targetOrientation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "fovy": 45,
+    "near": 0.5,
+    "far": 5000
+   },
+   "followMode": "follow-pose",
+   "scene": {
+    "transforms": {
+     "showLabel": false,
+     "editable": false
+    },
+    "meshUpAxis": "z_up",
+    "enableStats": false,
+    "syncCamera": true
+   },
+   "transforms": {
+    "frame:frame_link": {
+     "visible": true
+    },
+    "frame:fwd_cam_link": {
+     "visible": false
+    },
+    "frame:left_cam_link": {
+     "visible": false
+    },
+    "frame:left_track_link": {
+     "visible": true
+    },
+    "frame:lidar_link_inv_rotated": {
+     "visible": false
+    },
+    "frame:rght_cam_link": {
+     "visible": false
+    },
+    "frame:right_track_link": {
+     "visible": true
+    },
+    "frame:collection_link": {
+     "rpyCoefficient": [
+      0,
+      14.999999999999998,
+      0
+     ]
+    }
+   },
+   "topics": {
+    "/foxglove/scan": {
+     "visible": false,
+     "colorField": "rgb",
+     "colorMode": "rgb",
+     "colorMap": "turbo",
+     "pointSize": 7,
+     "minValue": 0,
+     "maxValue": 1
+    },
+    "/foxglove/ground": {
+     "visible": true,
+     "colorField": "rgb",
+     "colorMode": "rgb",
+     "colorMap": "turbo",
+     "pointSize": 8,
+     "explicitAlpha": 1,
+     "minValue": 0,
+     "maxValue": 10
+    },
+    "/foxglove/robot": {
+     "visible": true,
+     "displayMode": "collision",
+     "fallbackColor": "#7e7e7e"
+    },
+    "/foxglove/map": {
+     "visible": false,
+     "colorField": "z",
+     "colorMode": "colormap",
+     "colorMap": "turbo",
+     "pointSize": 2,
+     "flatColor": "#ffffff2b",
+     "minValue": -0.3,
+     "maxValue": 0.5,
+     "explicitAlpha": 1
+    },
+    "/foxglove/route": {
+     "visible": true,
+     "gradient": [
+      "#6c00ffff",
+      "#00ff04ff"
+     ],
+     "lineWidth": 0.075,
+     "type": "line"
+    },
+    "/foxglove/way": {
+     "visible": true
+    },
+    "/foxglove/truth": {
+     "visible": true
+    }
+   },
+   "layers": {
+    "grid": {
+     "visible": false,
+     "frameLocked": true,
+     "label": "Grid",
+     "instanceId": "8e94af83-99c8-45a3-88b7-692c81af5f64",
+     "layerId": "foxglove.Grid",
+     "size": 7,
+     "divisions": 7,
+     "lineWidth": 1,
+     "color": "#248eff",
+     "position": [
+      3.5,
+      3.5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "publish": {
+    "type": "point",
+    "poseTopic": "/move_base_simple/goal",
+    "pointTopic": "/clicked_point",
+    "poseEstimateTopic": "/initialpose",
+    "poseEstimateXDeviation": 0.5,
+    "poseEstimateYDeviation": 0.5,
+    "poseEstimateThetaDeviation": 0.26179939
+   },
+   "imageMode": {},
+   "followTf": "odom",
+   "synchronize": false
+  },
+  "Plot!1g85zgv": {
+   "paths": [
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/profile{node==\"perception\"}.stages[:]{name==\"perception/odometry\"}.median_ms",
+     "enabled": true,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/profile{node==\"perception\"}.stages[:]{name==\"perception/map\"}.median_ms",
+     "enabled": true,
+     "color": "#f7df71"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/profile{node==\"perception\"}.stages[:]{name==\"perception/alignment\"}.median_ms",
+     "enabled": true,
+     "color": "#5cd6a9"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/profile{node==\"perception\"}.stages[:]{name==\"perception/terrain\"}.median_ms",
+     "enabled": true,
+     "color": "#61cbff"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/profile{node==\"autonomy\"}.stages[:]{name==\"autonomy/plan\"}.median_ms",
+     "enabled": true,
+     "color": "#a395e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/profile{node==\"perception\"}.stages[:]{name==\"perception/scan\"}.median_ms",
+     "enabled": true,
+     "color": "#ff00ee",
+     "id": "6937a9c5-81f3-4d43-aa84-a40de9837318"
+    }
+   ],
+   "showXAxisLabels": true,
+   "showYAxisLabels": true,
+   "showLegend": false,
+   "legendDisplay": "floating",
+   "showPlotValuesInLegend": true,
+   "isSynced": true,
+   "xAxisVal": "timestamp",
+   "sidebarDimension": 240
+  },
+  "Plot!29hfy31": {
+   "paths": [
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/status{node==\"perception\"}.cpu_percent",
+     "enabled": true,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/status{node==\"perception\"}.memory_mb",
+     "enabled": true,
+     "color": "#f5774d"
+    }
+   ],
+   "showXAxisLabels": true,
+   "showYAxisLabels": true,
+   "showLegend": false,
+   "legendDisplay": "floating",
+   "showPlotValuesInLegend": true,
+   "isSynced": true,
+   "xAxisVal": "timestamp",
+   "sidebarDimension": 240
+  },
+  "CallService!1csq7ck": {
+   "requestPayload": "{}",
+   "layout": "vertical",
+   "timeoutSeconds": 10,
+   "serviceName": "/rosbag2_player/toggle_paused"
+  },
+  "3D!3bd7eia": {
+   "cameraState": {
+    "perspective": true,
+    "distance": 8.362406704296454,
+    "phi": 23.830881161961717,
+    "thetaOffset": 24.056636436889217,
+    "targetOffset": [
+     -0.4747752578667915,
+     -0.7882296088504539,
+     -4.162360579477591e-17
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "targetOrientation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "fovy": 45,
+    "near": 0.5,
+    "far": 5000
+   },
+   "followMode": "follow-pose",
+   "scene": {
+    "transforms": {
+     "showLabel": false
+    }
+   },
+   "transforms": {
+    "frame:fwd_cam_link": {
+     "visible": false
+    },
+    "frame:left_cam_link": {
+     "visible": false
+    },
+    "frame:frame_link": {
+     "visible": true
+    },
+    "frame:left_track_link": {
+     "visible": false
+    },
+    "frame:lidar_link_inv_rotated": {
+     "visible": false
+    },
+    "frame:rght_cam_link": {
+     "visible": false
+    },
+    "frame:right_track_link": {
+     "visible": false
+    }
+   },
+   "topics": {
+    "/foxglove/scan": {
+     "visible": true,
+     "pointSize": 3,
+     "colorField": "rgb",
+     "colorMode": "rgb",
+     "colorMap": "turbo"
+    },
+    "/foxglove/robot": {
+     "visible": true,
+     "displayMode": "collision",
+     "fallbackColor": "#7d7d7d"
+    },
+    "/foxglove/way": {
+     "visible": true
+    },
+    "/foxglove/truth": {
+     "visible": true
+    }
+   },
+   "layers": {
+    "grid": {
+     "visible": false,
+     "frameLocked": true,
+     "label": "Grid",
+     "instanceId": "9d77ab9d-d03b-40f7-bed6-a03f75cc5552",
+     "layerId": "foxglove.Grid",
+     "color": "#248eff",
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "frameId": "lidar_link",
+     "drawBehind": true,
+     "size": 1,
+     "divisions": 100,
+     "lineWidth": 0.5
+    }
+   },
+   "publish": {
+    "type": "point",
+    "poseTopic": "/move_base_simple/goal",
+    "pointTopic": "/clicked_point",
+    "poseEstimateTopic": "/initialpose",
+    "poseEstimateXDeviation": 0.5,
+    "poseEstimateYDeviation": 0.5,
+    "poseEstimateThetaDeviation": 0.26179939
+   },
+   "imageMode": {},
+   "followTf": "odom",
+   "synchronize": false
+  },
+  "Plot!45jce6e": {
+   "paths": [
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/perception/pose.position_error_m",
+     "enabled": true,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/perception/pose.heading_error_rad",
+     "enabled": true,
+     "color": "#f5774d"
+    }
+   ],
+   "showXAxisLabels": true,
+   "showYAxisLabels": true,
+   "showLegend": true,
+   "legendDisplay": "floating",
+   "showPlotValuesInLegend": true,
+   "isSynced": true,
+   "xAxisVal": "timestamp",
+   "sidebarDimension": 240
+  },
+  "Plot!141aut0": {
+   "paths": [
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/perception/pose.is_aligned",
+     "enabled": true,
+     "color": "#f5774d"
+    }
+   ],
+   "showXAxisLabels": true,
+   "showYAxisLabels": true,
+   "showLegend": false,
+   "legendDisplay": "floating",
+   "showPlotValuesInLegend": true,
+   "isSynced": true,
+   "xAxisVal": "timestamp",
+   "sidebarDimension": 240
+  },
+  "StateTransitions!3a4o5t9": {
+   "paths": [
+    {
+     "value": "/perception/pose.is_aligned",
+     "timestampMethod": "receiveTime"
+    }
+   ],
+   "isSynced": true
+  },
+  "3D!3vxc2ba": {
+   "cameraState": {
+    "perspective": true,
+    "distance": 8.802533372951752,
+    "phi": 25.040707736626036,
+    "thetaOffset": 76.32088171160677,
+    "targetOffset": [
+     0.0005573226240451893,
+     -3.6515653952078826,
+     -1.4749596447578573e-06
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "targetOrientation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "fovy": 45,
+    "near": 0.5,
+    "far": 5000
+   },
+   "followMode": "follow-pose",
+   "followTf": "odom",
+   "scene": {
+    "transforms": {
+     "showLabel": false
+    }
+   },
+   "transforms": {
+    "frame:fwd_cam_link": {
+     "visible": false
+    },
+    "frame:left_cam_link": {
+     "visible": false
+    },
+    "frame:left_track_link": {
+     "visible": false
+    },
+    "frame:lidar_link_inv_rotated": {
+     "visible": false
+    },
+    "frame:rght_cam_link": {
+     "visible": false
+    },
+    "frame:right_track_link": {
+     "visible": false
+    }
+   },
+   "topics": {
+    "/foxglove/scan": {
+     "visible": true,
+     "colorField": "rgb",
+     "colorMode": "rgb",
+     "colorMap": "turbo",
+     "pointSize": 3,
+     "flatColor": "#ff0063ff"
+    },
+    "/foxglove/map": {
+     "visible": true,
+     "colorField": "z",
+     "colorMode": "colormap",
+     "colorMap": "turbo",
+     "pointSize": 5,
+     "flatColor": "#00f2ffff",
+     "minValue": -0.3,
+     "maxValue": 0.5
+    },
+    "/foxglove/way": {
+     "visible": true
+    },
+    "/foxglove/truth": {
+     "visible": true
+    }
+   },
+   "layers": {
+    "grid": {
+     "visible": true,
+     "frameLocked": true,
+     "label": "Grid",
+     "instanceId": "9d77ab9d-d03b-40f7-bed6-a03f75cc5552",
+     "layerId": "foxglove.Grid",
+     "size": 10,
+     "divisions": 10,
+     "lineWidth": 1,
+     "color": "#248eff",
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "publish": {
+    "type": "point",
+    "poseTopic": "/move_base_simple/goal",
+    "pointTopic": "/clicked_point",
+    "poseEstimateTopic": "/initialpose",
+    "poseEstimateXDeviation": 0.5,
+    "poseEstimateYDeviation": 0.5,
+    "poseEstimateThetaDeviation": 0.26179939
+   },
+   "imageMode": {},
+   "synchronize": false
+  },
+  "3D!6jk0dk": {
+   "cameraState": {
+    "perspective": true,
+    "distance": 10.807201752059573,
+    "phi": 28.298083598510168,
+    "thetaOffset": 97.70169433278926,
+    "targetOffset": [
+     0.9874623917094683,
+     -0.15879912987768197,
+     0.1667238220114839
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "targetOrientation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "fovy": 45,
+    "near": 0.5,
+    "far": 5000
+   },
+   "followMode": "follow-pose",
+   "followTf": "map",
+   "scene": {
+    "transforms": {
+     "showLabel": false
+    },
+    "meshUpAxis": "z_up"
+   },
+   "transforms": {
+    "frame:fwd_cam_link": {
+     "visible": false
+    },
+    "frame:left_cam_link": {
+     "visible": false
+    },
+    "frame:left_track_link": {
+     "visible": false
+    },
+    "frame:lidar_link_inv_rotated": {
+     "visible": false
+    },
+    "frame:rght_cam_link": {
+     "visible": false
+    },
+    "frame:right_track_link": {
+     "visible": false
+    }
+   },
+   "topics": {
+    "/foxglove/ground": {
+     "visible": true,
+     "colorField": "rgb",
+     "colorMode": "rgb",
+     "colorMap": "turbo",
+     "pointSize": 8,
+     "minValue": 0,
+     "maxValue": 1
+    },
+    "/foxglove/map": {
+     "visible": false,
+     "colorField": "z",
+     "colorMode": "colormap",
+     "colorMap": "turbo",
+     "pointSize": 2,
+     "flatColor": "#00ffa9ff",
+     "minValue": -0.3,
+     "maxValue": 0.5
+    },
+    "/foxglove/robot": {
+     "displayMode": "collision",
+     "visible": false,
+     "fallbackColor": "#7b7b7b"
+    },
+    "/foxglove/scan": {
+     "visible": true,
+     "colorField": "rgb",
+     "colorMode": "rgb",
+     "colorMap": "turbo",
+     "flatColor": "#13ff00ff",
+     "pointSize": 1
+    },
+    "/foxglove/route": {
+     "visible": true,
+     "type": "line",
+     "lineWidth": 0.1,
+     "gradient": [
+      "#ff00ddff",
+      "#ff006380"
+     ]
+    },
+    "/foxglove/way": {
+     "visible": true
+    },
+    "/foxglove/truth": {
+     "visible": true
+    }
+   },
+   "layers": {
+    "grid": {
+     "visible": true,
+     "frameLocked": true,
+     "label": "Grid",
+     "instanceId": "9d77ab9d-d03b-40f7-bed6-a03f75cc5552",
+     "layerId": "foxglove.Grid",
+     "size": 10,
+     "divisions": 10,
+     "lineWidth": 1,
+     "color": "#248eff",
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "publish": {
+    "type": "point",
+    "poseTopic": "/move_base_simple/goal",
+    "pointTopic": "/clicked_point",
+    "poseEstimateTopic": "/initialpose",
+    "poseEstimateXDeviation": 0.5,
+    "poseEstimateYDeviation": 0.5,
+    "poseEstimateThetaDeviation": 0.26179939
+   },
+   "imageMode": {},
+   "synchronize": false
+  },
+  "3D!1icgpv5": {
+   "cameraState": {
+    "perspective": true,
+    "distance": 9.753499580789429,
+    "phi": 49.166529161100186,
+    "thetaOffset": -91.06081746468381,
+    "targetOffset": [
+     -1.6176661156581105,
+     0.4424783832603732,
+     -1.4999522253497525e-16
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "targetOrientation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "fovy": 45,
+    "near": 0.5,
+    "far": 5000
+   },
+   "followMode": "follow-pose",
+   "followTf": "map",
+   "scene": {
+    "transforms": {
+     "showLabel": false
+    }
+   },
+   "transforms": {
+    "frame:fwd_cam_link": {
+     "visible": false
+    },
+    "frame:left_cam_link": {
+     "visible": false
+    },
+    "frame:left_track_link": {
+     "visible": false
+    },
+    "frame:lidar_link_inv_rotated": {
+     "visible": false
+    },
+    "frame:right_track_link": {
+     "visible": false
+    },
+    "frame:rght_cam_link": {
+     "visible": false
+    }
+   },
+   "topics": {
+    "/foxglove/map": {
+     "visible": true,
+     "colorMode": "colormap",
+     "pointSize": 2,
+     "colorField": "z",
+     "colorMap": "turbo",
+     "maxValue": 0.5,
+     "minValue": -0.3
+    },
+    "/foxglove/scan": {
+     "visible": false,
+     "decayTime": 0,
+     "colorField": "rgb",
+     "colorMode": "rgb",
+     "colorMap": "turbo",
+     "pointSize": 5
+    },
+    "/foxglove/robot": {
+     "visible": false
+    },
+    "/foxglove/way": {
+     "visible": true
+    },
+    "/foxglove/truth": {
+     "visible": true
+    }
+   },
+   "layers": {
+    "grid": {
+     "visible": true,
+     "frameLocked": true,
+     "label": "Grid",
+     "instanceId": "9d77ab9d-d03b-40f7-bed6-a03f75cc5552",
+     "layerId": "foxglove.Grid",
+     "size": 7,
+     "divisions": 7,
+     "lineWidth": 1,
+     "color": "#248eff",
+     "position": [
+      3.5,
+      3.5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "publish": {
+    "type": "point",
+    "poseTopic": "/move_base_simple/goal",
+    "pointTopic": "/clicked_point",
+    "poseEstimateTopic": "/initialpose",
+    "poseEstimateXDeviation": 0.5,
+    "poseEstimateYDeviation": 0.5,
+    "poseEstimateThetaDeviation": 0.26179939
+   },
+   "imageMode": {},
+   "synchronize": false
+  },
+  "Plot!1x79hr9": {
+   "paths": [
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/tf.transforms[:]{child_frame_id==\"lidar_link\"}.transform.rotation.w",
+     "enabled": true,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/tf.transforms[:]{child_frame_id==\"lidar_link\"}.transform.rotation.x",
+     "enabled": true,
+     "color": "#f5774d"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/tf.transforms[:]{child_frame_id==\"lidar_link\"}.transform.rotation.y",
+     "enabled": true,
+     "color": "#f7df71"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/tf.transforms[:]{child_frame_id==\"lidar_link\"}.transform.rotation.z",
+     "enabled": true,
+     "color": "#5cd6a9"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/lidar/imu.orientation.w",
+     "enabled": true,
+     "color": "#61cbff"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/lidar/imu.orientation.x",
+     "enabled": true,
+     "color": "#a395e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/lidar/imu.orientation.y",
+     "enabled": true,
+     "color": "#cad660"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/lidar/imu.orientation.z",
+     "enabled": true,
+     "color": "#4e98e2"
+    }
+   ],
+   "minYValue": -1,
+   "maxYValue": 1,
+   "showXAxisLabels": true,
+   "showYAxisLabels": true,
+   "showLegend": false,
+   "legendDisplay": "floating",
+   "showPlotValuesInLegend": false,
+   "isSynced": true,
+   "xAxisVal": "timestamp",
+   "sidebarDimension": 240,
+   "timeWindowMode": "fixed"
+  },
+  "CallService!2cgecaq": {
+   "requestPayload": "{}",
+   "layout": "vertical",
+   "timeoutSeconds": 10,
+   "serviceName": "/rosbag2_player/toggle_paused"
+  },
+  "CallService!3m5j0sx": {
+   "requestPayload": "{\n  \"num_messages\": 15\n}",
+   "layout": "vertical",
+   "timeoutSeconds": 10,
+   "serviceName": "/rosbag2_player/burst"
+  },
+  "Plot!2xwvbsa": {
+   "paths": [
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/status{node==\"perception\"}.cpu_percent",
+     "enabled": true,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/status{node==\"perception\"}.memory_mb",
+     "enabled": true,
+     "color": "#f5774d"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/status{node==\"lidar\"}.cpu_percent",
+     "enabled": true,
+     "color": "#f7df71",
+     "id": "ecd10f28-15cf-4706-8660-3b6f6a82e4a1"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/status{node==\"lidar\"}.memory_mb",
+     "enabled": true,
+     "color": "#5cd6a9",
+     "id": "182ab259-fe29-45e1-916f-0faa3a598d10"
+    }
+   ],
+   "showXAxisLabels": true,
+   "showYAxisLabels": true,
+   "showLegend": true,
+   "legendDisplay": "floating",
+   "showPlotValuesInLegend": true,
+   "isSynced": true,
+   "xAxisVal": "timestamp",
+   "sidebarDimension": 240
+  },
+  "Plot!b7u6nn": {
+   "paths": [
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/profile{node==\"perception\"}.stages[:]{name==\"perception/odometry\"}.median_ms",
+     "enabled": true,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/profile{node==\"perception\"}.stages[:]{name==\"perception/terrain\"}.median_ms",
+     "enabled": true,
+     "color": "#f5774d"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/profile{node==\"perception\"}.stages[:]{name==\"perception/map\"}.median_ms",
+     "enabled": true,
+     "color": "#f7df71"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/profile{node==\"perception\"}.stages[:]{name==\"perception/alignment\"}.median_ms",
+     "enabled": true,
+     "color": "#5cd6a9"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/profile{node==\"autonomy\"}.stages[:]{name==\"autonomy/plan\"}.median_ms",
+     "enabled": true,
+     "color": "#5cd6a9"
+    }
+   ],
+   "showXAxisLabels": true,
+   "showYAxisLabels": true,
+   "showLegend": true,
+   "legendDisplay": "floating",
+   "showPlotValuesInLegend": true,
+   "isSynced": true,
+   "xAxisVal": "timestamp",
+   "sidebarDimension": 240
+  },
+  "Tab!2luzj43": {
+   "tabs": [
+    {
+     "title": "Perception",
+     "layout": {
+      "first": {
+       "first": {
+        "first": "Indicator!1frn35q",
+        "second": {
+         "first": "Plot!3u5p8ya",
+         "second": "StateTransitions!3xjnsj6",
+         "direction": "column",
+         "splitPercentage": 76.38564505419578
+        },
+        "direction": "column",
+        "splitPercentage": 29.794149512459366
+       },
+       "second": {
+        "first": {
+         "first": "3D!vf6rg",
+         "second": "3D!48fih02",
+         "direction": "row"
+        },
+        "second": {
+         "first": "3D!3arw002",
+         "second": "3D!21u9evc",
+         "direction": "row",
+         "splitPercentage": 50.081773618538314
+        },
+        "direction": "column",
+        "splitPercentage": 41.55844155844156
+       },
+       "direction": "row",
+       "splitPercentage": 19.52902446874191
+      },
+      "second": {
+       "first": "Plot!1g85zgv",
+       "second": {
+        "first": "Plot!29hfy31",
+        "second": "CallService!1csq7ck",
+        "direction": "column",
+        "splitPercentage": 39.93212669683259
+       },
+       "direction": "column",
+       "splitPercentage": 31.15264797507788
+      },
+      "direction": "row",
+      "splitPercentage": 82.39656518345043
+     }
+    },
+    {
+     "title": "Fiducial",
+     "layout": {
+      "first": "3D!3bd7eia",
+      "second": {
+       "first": "Plot!45jce6e",
+       "second": {
+        "first": "Plot!141aut0",
+        "second": "StateTransitions!3a4o5t9",
+        "direction": "column",
+        "splitPercentage": 66.97819314641745
+       },
+       "direction": "column",
+       "splitPercentage": 52.49221183800623
+      },
+      "direction": "row",
+      "splitPercentage": 68.08510638297872
+     }
+    },
+    {
+     "title": "Odometry",
+     "layout": "3D!3vxc2ba"
+    },
+    {
+     "title": "Traversibility",
+     "layout": "3D!6jk0dk"
+    },
+    {
+     "title": "Map",
+     "layout": {
+      "first": "3D!1icgpv5",
+      "second": {
+       "first": "Plot!1x79hr9",
+       "second": {
+        "first": "CallService!2cgecaq",
+        "second": "CallService!3m5j0sx",
+        "direction": "row"
+       },
+       "direction": "column",
+       "splitPercentage": 38.79941434846266
+      },
+      "direction": "row",
+      "splitPercentage": 76.50076962544895
+     }
+    },
+    {
+     "title": "Profiling Timeline",
+     "layout": "Plot!2xwvbsa"
+    },
+    {
+     "title": "Metrics",
+     "layout": "Plot!b7u6nn"
+    }
+   ],
+   "activeTabIdx": 0
+  },
+  "Plot!1xm34r2": {
+   "paths": [
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.bus_voltage_v",
+     "enabled": true,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[4].supply_current_a",
+     "enabled": true,
+     "color": "#f5774d"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[3].supply_current_a",
+     "enabled": true,
+     "color": "#5cd6a9"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[0].supply_current_a",
+     "enabled": true,
+     "color": "#a395e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[1].supply_current_a",
+     "enabled": true,
+     "color": "#4e98e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/states.motors[2].supply_current_a",
+     "enabled": true,
+     "color": "#f7df71"
+    }
+   ],
+   "showXAxisLabels": true,
+   "showYAxisLabels": true,
+   "showLegend": true,
+   "legendDisplay": "floating",
+   "showPlotValuesInLegend": true,
+   "isSynced": true,
+   "xAxisVal": "timestamp",
+   "sidebarDimension": 240
+  },
+  "TopicGraph!w9ni4p": {},
+  "Plot!131n2u9": {
+   "paths": [
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/lidar/imu.header.stamp",
+     "enabled": false,
+     "color": "#f5774d"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/clock.clock.sec",
+     "enabled": false,
+     "color": "#f7df71",
+     "id": "005f515a-c7af-46f1-813c-1ec757b3809a"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/tf.transforms[:]{child_frame_id==\"base_link\"}.header.stamp.sec",
+     "enabled": false,
+     "color": "#61cbff",
+     "id": "92194b64-600c-4aaf-bf41-4609133c07ce"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/control/state.energy_used_wh",
+     "enabled": true,
+     "color": "#a395e2",
+     "id": "19001a5c-cfc2-41db-ad68-e11e1eb94f58"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/foxglove/power_w.data",
+     "enabled": true,
+     "color": "#cad660",
+     "id": "88db9d93-fdb8-4ac7-ad9d-6949b1cfa876"
+    }
+   ],
+   "showXAxisLabels": true,
+   "showYAxisLabels": true,
+   "showLegend": true,
+   "legendDisplay": "floating",
+   "showPlotValuesInLegend": true,
+   "isSynced": true,
+   "xAxisVal": "timestamp",
+   "sidebarDimension": 240
+  },
+  "RawMessages!15wixy3": {
+   "defaultExpanded": false,
+   "topicPath": "/motors/states"
+  },
+  "3D!2u55iff": {
+   "cameraState": {
+    "distance": 6.470670899411872,
+    "perspective": true,
+    "phi": 40.63663631786636,
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "targetOffset": [
+     0.5945630327387808,
+     0.06981390051278942,
+     0.19559101550918281
+    ],
+    "targetOrientation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "thetaOffset": 93.60930075234992,
+    "fovy": 45,
+    "near": 0.5,
+    "far": 5000
+   },
+   "followMode": "follow-pose",
+   "scene": {
+    "transforms": {
+     "visible": true,
+     "showLabel": false
+    }
+   },
+   "transforms": {},
+   "topics": {
+    "/foxglove/scan": {
+     "visible": true,
+     "colorField": "rgb",
+     "colorMode": "rgb",
+     "colorMap": "turbo",
+     "pointSize": 5,
+     "flatColor": "#80ed90ff"
+    },
+    "/foxglove/map": {
+     "visible": true,
+     "colorField": "z",
+     "colorMode": "colormap",
+     "colorMap": "turbo",
+     "minValue": -0.3,
+     "maxValue": 0.5
+    },
+    "/foxglove/thoughts": {
+     "visible": false
+    },
+    "/foxglove/arena": {
+     "visible": false
+    },
+    "/foxglove/robot": {
+     "visible": true
+    },
+    "/foxglove/way": {
+     "visible": true
+    },
+    "/foxglove/truth": {
+     "visible": true
+    }
+   },
+   "layers": {
+    "grid": {
+     "visible": true,
+     "drawBehind": false,
+     "label": "Grid",
+     "instanceId": "92bb26ac-a878-4d3a-be9f-297330a4c45b",
+     "layerId": "foxglove.Grid",
+     "size": 10,
+     "divisions": 10,
+     "lineWidth": 1,
+     "color": "#248eff",
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "publish": {
+    "type": "point",
+    "poseTopic": "/move_base_simple/goal",
+    "pointTopic": "/clicked_point",
+    "poseEstimateTopic": "/initialpose",
+    "poseEstimateXDeviation": 0.5,
+    "poseEstimateYDeviation": 0.5,
+    "poseEstimateThetaDeviation": 0.26179939
+   },
+   "imageMode": {},
+   "followTf": "base_link",
+   "synchronize": false,
+   "fixedFrame": "base_link"
+  },
+  "Image!1wwt5pt": {
+   "cameraState": {
+    "distance": 20,
+    "perspective": true,
+    "phi": 60,
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "targetOffset": [
+     0,
+     0,
+     0
+    ],
+    "targetOrientation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "thetaOffset": 60,
+    "fovy": 45,
+    "near": 0.5,
+    "far": 5000
+   },
+   "followMode": "follow-pose",
+   "scene": {},
+   "transforms": {},
+   "topics": {
+    "/foxglove/arena": {
+     "visible": false
+    },
+    "/foxglove/way": {
+     "visible": true
+    },
+    "/foxglove/truth": {
+     "visible": true
+    }
+   },
+   "layers": {},
+   "publish": {
+    "type": "point",
+    "poseTopic": "/move_base_simple/goal",
+    "pointTopic": "/clicked_point",
+    "poseEstimateTopic": "/initialpose",
+    "poseEstimateXDeviation": 0.5,
+    "poseEstimateYDeviation": 0.5,
+    "poseEstimateThetaDeviation": 0.26179939
+   },
+   "synchronize": false,
+   "imageMode": {
+    "imageTopic": "/foxglove/range"
+   }
+  },
+  "RawMessages!12yqxje": {
+   "diffEnabled": false,
+   "diffMethod": "previous message",
+   "diffTopicPath": "",
+   "showFullMessageForDiff": false,
+   "topicPath": "/lidar/imu",
+   "fontSize": 12,
+   "defaultExpanded": false
+  },
+  "RawMessages!2ndbo1f": {
+   "diffEnabled": false,
+   "diffMethod": "custom",
+   "diffTopicPath": "",
+   "showFullMessageForDiff": false,
+   "topicPath": "/lidar/imu",
+   "fontSize": 12,
+   "defaultExpanded": false
+  },
+  "RawMessages!16olyp8": {
+   "diffEnabled": false,
+   "diffMethod": "custom",
+   "diffTopicPath": "",
+   "showFullMessageForDiff": false,
+   "topicPath": "/lidar/scan",
+   "fontSize": 12,
+   "expansion": {
+    "header": "e",
+    "stamp~header": "e",
+    "fields": "c",
+    "0~fields": "e",
+    "1~fields": "e",
+    "2~fields": "e",
+    "3~fields": "e",
+    "4~fields": "e",
+    "5~fields": "e",
+    "6~fields": "e",
+    "7~fields": "e",
+    "8~fields": "e",
+    "9~fields": "e",
+    "10~fields": "e",
+    "11~fields": "e",
+    "12~fields": "e",
+    "data": "e"
+   },
+   "defaultExpanded": true
+  },
+  "RawMessages!162oabs": {
+   "defaultExpanded": false,
+   "topicPath": "/foxglove/range",
+   "diffEnabled": false
+  },
+  "RawMessages!q8q0es": {
+   "diffEnabled": false,
+   "diffMethod": "custom",
+   "diffTopicPath": "",
+   "showFullMessageForDiff": false,
+   "topicPath": "/lidar/scan",
+   "fontSize": 12,
+   "expansion": {
+    "header": "e",
+    "stamp~header": "e",
+    "fields": "c",
+    "0~fields": "e",
+    "1~fields": "e",
+    "2~fields": "e",
+    "3~fields": "e",
+    "data": "e"
+   },
+   "defaultExpanded": true
+  },
+  "RawMessages!432nadh": {
+   "topicPath": "/motors/states",
+   "defaultExpanded": false
+  },
+  "Plot!8zai14": {
+   "paths": [
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/commands.value[1]",
+     "enabled": true,
+     "color": "#4e98e2",
+     "id": "e2f6e388-5238-44ba-bde8-69950b421d27"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/control/state.hopper_load_kg",
+     "enabled": true,
+     "color": "#f7df71",
+     "id": "9af55371-0a48-4958-89f0-64459a00d8e2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/commands.value[2]",
+     "enabled": true,
+     "color": "#5cd6a9",
+     "id": "e2476013-5a00-430d-99ed-7181962acdf2"
+    },
+    {
+     "timestampMethod": "receiveTime",
+     "value": "/motors/commands.value[0]",
+     "enabled": true,
+     "color": "#a395e2",
+     "id": "de501f5d-3d8b-42f7-98d6-eb787557b3d1"
+    }
+   ],
+   "showPlotValuesInLegend": true
+  },
+  "StateTransitions!3v4cn7r": {
+   "paths": [
+    {
+     "value": "/foxglove/operation.data",
+     "timestampMethod": "receiveTime",
+     "customStates": {
+      "type": "discrete",
+      "states": []
+     }
+    }
+   ],
+   "isSynced": true
+  },
+  "Image!2115y42": {
+   "cameraState": {
+    "distance": 20,
+    "perspective": true,
+    "phi": 60,
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "targetOffset": [
+     0,
+     0,
+     0
+    ],
+    "targetOrientation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "thetaOffset": 60,
+    "fovy": 45,
+    "near": 0.5,
+    "far": 5000
+   },
+   "followMode": "follow-pose",
+   "scene": {},
+   "transforms": {},
+   "topics": {
+    "/foxglove/way": {
+     "visible": true
+    },
+    "/foxglove/truth": {
+     "visible": true
+    }
+   },
+   "layers": {},
+   "publish": {
+    "type": "point",
+    "poseTopic": "/move_base_simple/goal",
+    "pointTopic": "/clicked_point",
+    "poseEstimateTopic": "/initialpose",
+    "poseEstimateXDeviation": 0.5,
+    "poseEstimateYDeviation": 0.5,
+    "poseEstimateThetaDeviation": 0.26179939
+   },
+   "synchronize": false,
+   "imageMode": {
+    "imageTopic": "/foxglove/range"
+   },
+   "foxglovePanelTitle": ""
+  },
+  "RawMessages!3x617sf": {
+   "defaultExpanded": false,
+   "topicPath": "/foxglove/range"
+  },
+  "Tab!2sgztbe": {
+   "tabs": [
+    {
+     "title": "Motor Debug Plot",
+     "layout": "Plot!1xm34r2"
+    },
+    {
+     "title": "Topic Graph",
+     "layout": "TopicGraph!w9ni4p"
+    },
+    {
+     "title": "Debug Plot",
+     "layout": {
+      "first": "Plot!131n2u9",
+      "second": "RawMessages!15wixy3",
+      "direction": "row",
+      "splitPercentage": 64.42953020134227
+     }
+    },
+    {
+     "title": "Sensor Debug",
+     "layout": {
+      "first": {
+       "first": "3D!2u55iff",
+       "second": "Image!1wwt5pt",
+       "direction": "column",
+       "splitPercentage": 61.83745583038869
+      },
+      "second": {
+       "first": {
+        "first": "RawMessages!12yqxje",
+        "second": "RawMessages!2ndbo1f",
+        "direction": "row",
+        "splitPercentage": 73.61921678085088
+       },
+       "second": {
+        "first": {
+         "first": "RawMessages!16olyp8",
+         "second": "RawMessages!162oabs",
+         "direction": "column"
+        },
+        "second": "RawMessages!q8q0es",
+        "direction": "row",
+        "splitPercentage": 74.97251120696949
+       },
+       "direction": "column",
+       "splitPercentage": 42.40282685512368
+      },
+      "direction": "row",
+      "splitPercentage": 83.83610986042324
+     }
+    },
+    {
+     "title": "",
+     "layout": {
+      "first": "RawMessages!432nadh",
+      "second": {
+       "first": "Plot!8zai14",
+       "second": "StateTransitions!3v4cn7r",
+       "direction": "column",
+       "splitPercentage": 69.31974122721036
+      },
+      "direction": "column",
+      "splitPercentage": 20.259496639049555
+     }
+    },
+    {
+     "title": "Img Debug",
+     "layout": "Image!2115y42"
+    },
+    {
+     "title": "",
+     "layout": "RawMessages!3x617sf"
+    }
+   ],
+   "activeTabIdx": 0
+  },
+  "NodePlayground!v6m629": {
+   "selectedNodeId": "d545177e-baff-434e-b015-bd7eae200a58",
+   "autoFormatOnSave": true
+  },
+  "3D!3usklp3": {
+   "cameraState": {
+    "distance": 30.14679539050903,
+    "perspective": true,
+    "phi": 9.749227652309255,
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "targetOffset": [
+     0.2815307790294078,
+     -1.1073812312952998,
+     2.842565016970816e-16
+    ],
+    "targetOrientation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "thetaOffset": 158.51881016321366,
+    "fovy": 45,
+    "near": 0.5,
+    "far": 5000
+   },
+   "followMode": "follow-pose",
+   "scene": {},
+   "transforms": {},
+   "topics": {
+    "/foxglove/way": {
+     "visible": true
+    },
+    "/foxglove/truth": {
+     "visible": true
+    }
+   },
+   "layers": {
+    "grid": {
+     "visible": true,
+     "drawBehind": false,
+     "instanceId": "6315fb88-7594-4ff1-b721-9df09f24b489",
+     "layerId": "foxglove.Grid",
+     "size": 10,
+     "divisions": 10,
+     "lineWidth": 1,
+     "color": "#248eff",
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "publish": {
+    "type": "point",
+    "poseTopic": "/move_base_simple/goal",
+    "pointTopic": "/clicked_point",
+    "poseEstimateTopic": "/initialpose",
+    "poseEstimateXDeviation": 0.5,
+    "poseEstimateYDeviation": 0.5,
+    "poseEstimateThetaDeviation": 0.26179939
+   },
+   "synchronize": false,
+   "imageMode": {}
+  },
+  "Tab!1nwcji4": {
+   "activeTabIdx": 0,
+   "tabs": [
+    {
+     "title": "DASHBOARD",
+     "layout": {
+      "first": {
+       "first": {
+        "first": {
+         "first": "Indicator!d0ckl5",
+         "second": "String Panel.String !hwy4a1",
+         "direction": "column"
+        },
+        "second": {
+         "first": {
+          "first": "Bar Display.Bar Display!24ijj1u",
+          "second": "Bar Display.Bar Display!ntalef",
+          "direction": "column",
+          "splitPercentage": 33.84615384615385
+         },
+         "second": {
+          "first": "Bar Display.Bar Display!308m91j",
+          "second": "Bar Display.Bar Display!k9azda",
+          "direction": "row",
+          "splitPercentage": 48.963607812293915
+         },
+         "direction": "column",
+         "splitPercentage": 37.22595078299777
+        },
+        "direction": "column",
+        "splitPercentage": 35.19228243767668
+       },
+       "second": {
+        "first": "3D!wl899f",
+        "second": "StateTransitions!3uxfkpi",
+        "direction": "column",
+        "splitPercentage": 78.50382372984024
+       },
+       "direction": "row",
+       "splitPercentage": 16.161137440758296
+      },
+      "second": {
+       "first": {
+        "first": "Plot!1n7cgqb",
+        "second": {
+         "first": "Plot!wy5z8y",
+         "second": "Plot!3b2rqhx",
+         "direction": "column",
+         "splitPercentage": 47.0521058079885
+        },
+        "direction": "column",
+        "splitPercentage": 50.32508585637723
+       },
+       "second": {
+        "first": "StateTransitions!3qedham",
+        "second": {
+         "first": "Indicator!7drqfm",
+         "second": {
+          "first": "Indicator!47zpgjq",
+          "second": "Indicator!4gxv35v",
+          "direction": "column"
+         },
+         "direction": "column"
+        },
+        "direction": "row",
+        "splitPercentage": 61.706783369803055
+       },
+       "direction": "column",
+       "splitPercentage": 65.53459119496856
+      },
+      "direction": "row",
+      "splitPercentage": 76.53485952133194
+     }
+    },
+    {
+     "title": "Dashboards",
+     "layout": "Tab!144ul5y"
+    },
+    {
+     "title": "Bag Utils",
+     "layout": {
+      "first": "CallService!2v3amib",
+      "second": {
+       "first": {
+        "first": {
+         "first": "CallService!45s8s9h",
+         "second": "CallService!47ii7bx",
+         "direction": "row"
+        },
+        "second": "CallService!3l1klp9",
+        "direction": "row",
+        "splitPercentage": 67.05426356589147
+       },
+       "second": "CallService!yrin9s",
+       "direction": "row",
+       "splitPercentage": 75.365141187926
+      },
+      "direction": "column",
+      "splitPercentage": 39.018691588785046
+     }
+    },
+    {
+     "title": "Control Status",
+     "layout": {
+      "first": {
+       "first": "Plot!21olb3k",
+       "second": "StateTransitions!3gtyevq",
+       "direction": "column",
+       "splitPercentage": 69.2846034214619
+      },
+      "second": {
+       "first": "Plot!3wqut14",
+       "second": "StateTransitions!4ba7gtk",
+       "direction": "column",
+       "splitPercentage": 65.6298600311042
+      },
+      "direction": "row",
+      "splitPercentage": 73.69431107124213
+     }
+    },
+    {
+     "title": "MOTORS",
+     "layout": "Tab!2epsaom"
+    },
+    {
+     "title": "PERCEPTION",
+     "layout": "Tab!2luzj43"
+    },
+    {
+     "title": "DEBUG",
+     "layout": "Tab!2sgztbe"
+    },
+    {
+     "title": "Scripts",
+     "layout": "NodePlayground!v6m629"
+    },
+    {
+     "title": "",
+     "layout": "3D!3usklp3"
+    }
+   ]
+  }
+ },
+ "globalVariables": {
+  "pc2img_config": {
+   "imgs": [
+    {
+     "output_width": 360,
+     "azimuth_offset": 1.57079632679,
+     "io_fn": "{@intensity}/{depth}^0.8",
+     "output_minmax": [
+      0,
+      2
+     ],
+     "encoding": "float_norm",
+     "keep_closest": true,
+     "max_gap_interpolation": -1
+    },
+    {
+     "output_width": 360,
+     "azimuth_offset": 1.57079632679,
+     "io_fn": "",
+     "output_minmax": [
+      0,
+      3.5
+     ],
+     "encoding": "rgb",
+     "keep_closest": true,
+     "max_gap_interpolation": -1
+    },
+    {
+     "output_width": 360,
+     "azimuth_offset": 1.57079632679,
+     "io_fn": "",
+     "output_minmax": [
+      0,
+      10
+     ],
+     "encoding": "float_norm",
+     "keep_closest": true,
+     "max_gap_interpolation": -1
+    }
+   ],
+   "calibs": []
+  },
+  "lance1_lidar_rotation_offset": 3.66519142919,
+  "pi_over_2": 1.57079632679
+ },
+ "userNodes": {},
+ "playbackConfig": {
+  "speed": 1
+ },
+ "layout": "Tab!1nwcji4"
+}

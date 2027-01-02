@@ -51,8 +51,8 @@ to 180 on the desktop); two hours without getting slower. If it fails, our own p
 **[Foxglove](https://foxglove.dev) is the tool for them:** open the `.mcap` file from `recordings/`. Nothing has to run, and every number of every message can be plotted, searched and lined up
 in time.
 
-What it can't show by itself is the 3D picture, because it doesn't know our compact messages. **To do:** a command that writes a copy with the types its 3D panel knows, clouds from
-`LidarScan`, a grid from `TerrainGrid`, and the robot's path and frames from `PoseEstimate`. Only for looking: such copies are large and aren't shared.
+What it can't show by itself is the 3D picture, because it doesn't know our compact messages. So for that, replay the recording (`source:=replay`) and connect Foxglove to the launch: [`foxglove_node`](../../src/foxglove/README.md)
+draws scans, map, ground, route and robot, live as well. Nothing has to be converted or stored a second time.
 
 To see a recording as a driver would, or through today's perception, replay it into the dashboard: `source:=replay`.
 

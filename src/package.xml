@@ -10,6 +10,10 @@
   <depend>rosbag2_cpp</depend>
   <depend>sensor_msgs</depend>
   <depend>geometry_msgs</depend>
+  <depend>nav_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>tf2_msgs</depend>
+  <depend>visualization_msgs</depend>
   <depend>lance_msgs</depend>
   <depend>eigen</depend>
   <depend>yaml-cpp</depend>

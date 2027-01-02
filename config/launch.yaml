@@ -45,6 +45,14 @@ programs:
   operator: {roles: [all, station], program: operator_node, without: [replay]}
   bridge: {roles: [all, station], program: foxglove_bridge/foxglove_bridge}
   dashboard: {roles: [all, station], command: [python3, dashboard/serve.py]}
+  # Draws for Foxglove what it can't, while it is connected: tools/foxglove
+  foxglove: {roles: [all], program: foxglove_node}
+  station_foxglove:
+    roles: [station]
+    program: foxglove_node
+    topics:
+      /perception/pose: /station/perception/pose
+      /perception/terrain: /station/perception/terrain
   simulator:
     roles: [all, robot]
     command: [python3, -m, lunasim, bridge]
@@ -64,7 +72,8 @@ values:
     topic_whitelist: ['^/(?!debug/).*']
     client_topic_whitelist: ['^$']
     param_whitelist: ['^$']
-    service_whitelist: ['^/(station/)?perception/reset$']
+    # A replay may also be paused and made faster, from Foxglove
+    service_whitelist: ['^/(station/)?perception/reset$', '^/rosbag2_player/.*$']
     send_buffer_limit: 10000000
 
 modes:

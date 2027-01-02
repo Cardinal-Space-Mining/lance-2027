@@ -14,6 +14,7 @@ One package, one folder per job. Each folder has its library, its node, its test
 | [`control/`](control/README.md) | Who may move it, and within what limits | node only |
 | [`link/`](link/README.md) | The radio | yes |
 | [`station/`](station/README.md) | Controller, score | node only |
+| [`foxglove/`](foxglove/README.md) | Draws for Foxglove what it can't | yes |
 | [`apps/`](apps) | `offline_replay`, `describe` | yes |
 
 **The rule that keeps it testable:** the algorithms don't link ROS, so they can't include it. A node translates messages, calls them and

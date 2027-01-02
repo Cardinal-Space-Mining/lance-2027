@@ -69,6 +69,12 @@ class LaunchError(Exception):
 CONTAINER = 'src/motors/container/motors_container'
 GHOST_FILTER = 'ghost-filter-1'  # of data/catalog.yaml
 
+# A replay has a clock of its own, /lidar/scan is /sim/scan with marks, and what
+# is drawn for Foxglove is drawn again
+NOT_RECORDED = '^/(.*clock|sim/scan|foxglove/.*|tf)$'
+# What today's programs make again in a replay
+NOT_REPLAYED = '^/((station/)?perception|autonomy|profile|status|rosout).*$'
+
 # The simulator tells them the time in turn (sim/lunasim/ros/bridge.py)
 HAVE_OWN_CLOCK = ('control', 'autonomy')
 
@@ -135,12 +141,11 @@ def find_recording(name):
     if Path(name).exists():
         return name
 
-    catalog = yaml.safe_load((ROOT / 'data/catalog.yaml').read_text())
-    entry = catalog['files'].get(name)
+    entry = data.load()['files'].get(name)
     if not entry:
         raise LaunchError(f'recording:={name}: no such file or id')
 
-    file = ROOT / 'data/store' / name / entry['file']
+    file = data.path_of(name, entry)
     if not file.exists():
         raise LaunchError(
             f"recording:={name} isn't on this computer: "
@@ -163,11 +168,7 @@ def recorder_command(command, launch):
     if launch['chosen']['source'] == 'sim':
         command.append('--use-sim-time')
     if launch['mode']['record'] == 'all':
-        # A replay has a clock of its own, and /lidar/scan is /sim/scan with marks
-        return command + [
-            '--all',
-            '--exclude-topic-types', 'rosgraph_msgs/msg/Clock',
-            '--exclude-topics', '/sim/scan']
+        return command + ['--all', '--exclude-regex', NOT_RECORDED]
 
     return command + ['--topics', *launch['mode']['record']]
 
@@ -178,6 +179,7 @@ def player_command(command, given):
             '`pixi run data list` shows what there is')
 
     command.append(find_recording(given['recording']))
+    command += ['--exclude-regex', NOT_REPLAYED]
 
     if 'start' in given:
         command += ['--start-offset', given['start']]

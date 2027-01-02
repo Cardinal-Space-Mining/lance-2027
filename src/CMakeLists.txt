@@ -26,6 +26,10 @@ find_package(rclcpp REQUIRED)
 find_package(rosbag2_cpp REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
+find_package(nav_msgs REQUIRED)
+find_package(std_msgs REQUIRED)
+find_package(tf2_msgs REQUIRED)
+find_package(visualization_msgs REQUIRED)
 find_package(lance_msgs REQUIRED)
 find_package(Eigen3 REQUIRED)
 find_package(nanoflann REQUIRED)
@@ -163,6 +167,10 @@ lance_program(control_node
     SOURCES control/control_node.cpp USES lance_ros_glue lance_control)
 lance_program(operator_node
     SOURCES station/operator_node.cpp USES lance_ros_glue lance_station)
+lance_program(foxglove_node
+    SOURCES foxglove/foxglove_node.cpp foxglove/pictures.cpp
+    USES lance_ros_glue ${nav_msgs_TARGETS} ${std_msgs_TARGETS}
+        ${tf2_msgs_TARGETS} ${visualization_msgs_TARGETS})
 lance_program(link_node
     SOURCES link/link_node.cpp USES lance_link zenohcxx::zenohc)
 
