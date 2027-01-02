@@ -67,6 +67,11 @@ void Pipeline::addScan(const lidar::Scan& scan)
     this->estimate.stamp_ns = scan.stamp_ns;
     this->estimate.is_tracking = this->odometry.addScan(scan);
 
+    if (this->odometry.isBlind())
+    {
+        this->lost_since_ns.reset();  // it finds its place when it sees again
+        return;
+    }
     if (!this->estimate.is_tracking)
     {
         this->startOverIfLost(scan.stamp_ns);
