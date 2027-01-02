@@ -8,6 +8,7 @@ distance says it all. The same 25 kB go to the recording, the radio, the raw vie
 ## Here now
 
 - The format, its geometry, and `source:=bench`: a made-up flat arena, for laptops.
+- `source:=sim`: LunaSIM's scans come in on `/sim/scan`, without marks, and go on like the sensor's.
 - **`source:=live`: the multiScan136,** in [`sick/`](sick/driver.hpp). It sets the sensor up at every start, reads the settings back, takes its times to ours, and begins again when
   the sensor was gone. What is wrong stands in the node's status: "no LiDAR: connect to 10.11.11.3:2111 timed out".
 

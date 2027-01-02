@@ -1,6 +1,7 @@
 """Whole runs, started the way people start them. Slow, so there are few. They
 find what unit tests can't: names, types and order that don't fit together."""
 import contextlib
+import math
 import os
 import signal
 import subprocess
@@ -10,6 +11,7 @@ from pathlib import Path
 import pytest
 import rclpy
 from lance_msgs.msg import (
+    AutonomyState,
     ControlState,
     LidarScan,
     LinkStats,
@@ -21,7 +23,7 @@ from sensor_msgs.msg import Joy
 
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark = pytest.mark.slow
-GUIDE, B, Y = 5, 1, 3
+GUIDE, B, X, Y = 5, 1, 2, 3
 QUIET = 'without:=bridge,dashboard,controller,recorder'
 
 
@@ -129,6 +131,54 @@ def test_a_driver_can_drive_and_stop(start):
     assert not laptop.wait(
         lambda n: mode(n) != ControlState.MODE_STOPPED, 1, hold(GUIDE, Y)
     ), 'left the stop by itself'
+
+def heading_of(turn):
+    return math.atan2(
+        2 * (turn.w * turn.z + turn.x * turn.y),
+        1 - 2 * (turn.y**2 + turn.z**2))
+
+def place_in_arena(pose):
+    """x, y and heading, by a PoseEstimate."""
+    x, y = pose.odom_from_base.position.x, pose.odom_from_base.position.y
+    origin = pose.map_from_odom.translation
+    turn = heading_of(pose.map_from_odom.rotation)
+    return (
+        origin.x + x * math.cos(turn) - y * math.sin(turn),
+        origin.y + x * math.sin(turn) + y * math.cos(turn),
+        turn + heading_of(pose.odom_from_base.orientation))
+
+def test_the_simulated_robot_drives_itself_to_the_digging_zone(start):
+    """Everything but the hardware. Scans, IMU, motors and the time of LunaSIM
+    have to fit what the program thinks they are, or perception loses its way."""
+    arena = start(
+        86,
+        'source:=sim',
+        'set:=simulator.seed=5,simulator.start=1.0 1.0 3.93,'
+        'simulator.boards=exact,simulator.cpu=yes'
+    )
+    arena.watch(AutonomyState, '/autonomy/state')
+    arena.watch(PoseEstimate, '/perception/pose')
+    arena.watch(PoseEstimate, '/sim/truth/pose')
+    controller = arena.node.create_publisher(Joy, '/joy', 10)
+    press = Joy(axes=[0.0] * 6, buttons=[int(i in (GUIDE, X))
+                for i in range(21)])
+
+    assert arena.wait(
+        lambda n: '/perception/pose' in n and n['/perception/pose'].is_aligned,
+        40), 'never saw the boards'
+    assert arena.wait(
+        lambda n: n['/autonomy/state'].task == AutonomyState.TASK_DIG,
+        60,
+        lambda: controller.publish(press)
+    ), arena.newest['/autonomy/state'].reason
+
+    x, y, heading = place_in_arena(arena.newest['/sim/truth/pose'])
+    believed_x, believed_y, believed_heading = place_in_arena(
+        arena.newest['/perception/pose'])
+    assert math.dist((x, y), (1.25, 2.5)) < 0.3
+    assert math.dist((x, y), (believed_x, believed_y)) < 0.05
+    wrong_rad = math.remainder(believed_heading - heading, math.tau)
+    assert abs(wrong_rad) < math.radians(1.5)
 
 def test_a_second_launch_is_refused(start):
     """With real launches: a lock that ROS dropped after loading the file looked

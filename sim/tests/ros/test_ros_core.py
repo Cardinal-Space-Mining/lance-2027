@@ -1,84 +1,52 @@
-"""The ROS bridge's model, without ROS: actuation, LiDAR layout, IMU, determinism."""
+"""The ROS bridge's model, without ROS: LiDAR, IMU, digging, determinism."""
 
 import unittest
 
 import numpy as np
 
-from lunasim.ros import lidar_layout, robot_interface
-from lunasim.ros.actuation import Commands, LanceActuation
+from lunasim.ros import scans, talon
 from lunasim.ros.session import CAMERA_ON_LIDAR, TICK_S, SimSession
 from lunasim.sensors.scene import KSC
 from lunasim.sim.arena import REFLECTOR_ID
+from lunasim.sim.chassis import METRES_PER_MOTOR_REV
 from lunasim.sim.hopper import BELT_DRIVE, LENGTH, PITCH, Hopper
 
-# multiscan_spec.hpp ELEVATION_LUT, by dense layer.
-ELEVATION_LUT_RAD = (
-    -0.390975,
-    -0.303366,
-    -0.218469,
-    -0.132131,
-    -0.048453,
-    0.034470,
-    0.117062,
-    0.219243,
-    0.294787,
-    0.375273,
-    0.458180,
-    0.544040,
-    0.634508,
-    0.731123,
-)
+
+def command(session, left_mps=0.0, right_mps=0.0, chain_rps=0.0, belt_rps=0.0, lift_v=0.0):
+    receive = session.talons.receive
+    receive(talon.TRACK_LEFT, talon.VELOCITY, left_mps / METRES_PER_MOTOR_REV)
+    receive(talon.TRACK_RIGHT, talon.VELOCITY, right_mps / METRES_PER_MOTOR_REV)
+    receive(talon.TRENCHER, talon.VELOCITY, chain_rps)
+    receive(talon.HOPPER_BELT, talon.VELOCITY, belt_rps)
+    receive(talon.HOPPER_ACT, talon.VOLTAGE, lift_v)
+    session.talons.enabled = True
 
 
 def drive_fixed_commands(seed=11, num_ticks=30):
     """Drive a session with fixed commands (LS-03, #4): the poses, as position
-    and rotation matrix per tick, and the raw LiDAR clouds. tests/gpu_test.py
+    and rotation matrix per tick, and the scans' distances. tests/gpu_test.py
     runs it on CUDA too."""
     session = SimSession(seed=seed, clean=False)
-    poses, clouds = [], []
+    poses, distances = [], []
     for i in range(num_ticks):
-        session.commands.linear_mps = 0.15 if i < 20 else 0.0
-        session.commands.angular_radps = 0.3 if i % 10 < 5 else -0.2
+        ahead = 0.15 if i < 20 else 0.0
+        aside = 0.1 if i % 10 < 5 else -0.06
+        command(session, ahead - aside, ahead + aside)
         tick = session.step()
         poses.append(np.r_[tick.base_position_m, tick.base_rotation.ravel()])
-        clouds.append(tick.lidar_points.tobytes())
-    return np.array(poses), clouds
+        distances.append(tick.scan.range_mm.tobytes())
+    return np.array(poses), distances
 
 
-def codec_projection(points):
-    """What net_adapter's MS136 codec rebuilds from layer, index and range
-    (ms136::redux::projectPoint), in metres, after its mm quantization."""
-    dense_layer = np.array(lidar_layout.DENSE_LAYER_IDX_LUT)[points['layer']]
-    phi = np.array(ELEVATION_LUT_RAD)[dense_layer]
-    theta = np.array(lidar_layout.AZIMUTH_OFFSET_LUT_RAD)[dense_layer] + points['index'] * (
-        2 * np.pi / lidar_layout.POINTS_PER_LR_LAYER
-    )
-    range_m = np.floor(points['range'] * 1000 + 0.5) / 1000
-    return (
-        np.c_[np.cos(phi) * np.cos(theta), np.cos(phi) * np.sin(theta), np.sin(phi)]
-        * range_m[:, None]
-    )
+def points_of(scan):
+    """In metres, of the beams that came back, in the sensor's frame."""
+    directions = np.empty((scans.NUM_BEAMS, 3))
+    directions[scans.CELLS] = KSC[:, 2:]
+    hit = scan.range_mm > 0
+    return directions[hit] * scan.range_mm[hit, None] / 1000
 
 
-class ActuationTest(unittest.TestCase):
-    def test_twist_to_belts(self):
-        inputs = LanceActuation().prepare(Commands(linear_mps=0.2, angular_radps=0.5), TICK_S)
-        self.assertAlmostEqual(inputs.left_mps, 0.2 - 0.5 * 0.316)
-        self.assertAlmostEqual(inputs.right_mps, 0.2 + 0.5 * 0.316)
-
-    def test_cutter_depth_follows_joint_and_trencher(self):
-        actuation = LanceActuation()
-        # motor_sim's start position (0.75) holds the cutter above the soil.
-        self.assertEqual(actuation.cut_depth(trencher_rps=20.0), 0.0)
-        for _ in range(200):  # drive the joint to its lowest angle
-            actuation.prepare(Commands(hopper_joint_radps=0.5), TICK_S)
-        self.assertAlmostEqual(actuation.hopper_joint_rad, robot_interface.MAX_JOINT_ANGLE_RAD)
-        self.assertEqual(actuation.hopper_joint_radps, 0.0)
-        self.assertAlmostEqual(
-            actuation.cut_depth(trencher_rps=20.0), robot_interface.MINING_MAX_DEPTH_M
-        )
-        self.assertEqual(actuation.cut_depth(trencher_rps=0.5), 0.0)  # inside the dead zone
-
+class HopperTest(unittest.TestCase):
     def test_conveyor_discharges_after_one_belt_length(self):
         h = Hopper()
         h.kg[0] = 1.0
@@ -90,20 +58,6 @@ class ActuationTest(unittest.TestCase):
         for _ in range(50):
             h.drive(30, TICK_S)
         self.assertAlmostEqual(h.discharged_kg, 1.0)
-
-    def test_assisted_cut_follows_lances_depth_fit(self):
-        # lance dynamics.hpp: 0.1108 m - 0.3397 m per unit position.
-        actuation = LanceActuation()
-        angle = robot_interface.actuator_to_joint_angle(0.10)
-        steps = 60
-        commands = Commands(
-            hopper_joint_radps=(angle - actuation.hopper_joint_rad) / (steps * TICK_S),
-            trencher_rps=175.0,
-        )
-        for _ in range(steps):
-            inputs = actuation.prepare(commands, TICK_S)
-        self.assertAlmostEqual(inputs.cut_depth_m, 0.0768, delta=0.001)
-        self.assertEqual(robot_interface.actuator_to_mining_depth(0.33), 0.0)
 
     def test_ksc_run_two_full_load(self):
         # Each of the five complete offload commands ran for 3.35 s at 135 rps.
@@ -119,19 +73,12 @@ class ActuationTest(unittest.TestCase):
         self.assertAlmostEqual(h.kg.sum(), held)
 
 
-class LidarLayoutTest(unittest.TestCase):
-    def test_ksc_beams_fill_the_dense_grid(self):
-        indices = lidar_layout.beam_indices(KSC)
-        cells = KSC[:, 1].astype(int) * 1000 + indices
-        self.assertEqual(len(np.unique(cells)), len(KSC))
-        self.assertTrue(np.all(indices < lidar_layout.POINTS_PER_LR_LAYER))
-
-    def test_point_layout_matches_driver(self):
-        self.assertEqual(lidar_layout.POINT_DTYPE.itemsize, 52)
-        self.assertEqual(
-            [lidar_layout.POINT_DTYPE.fields[name][1] for name in lidar_layout.FIELD_NAMES],
-            list(range(0, 52, 4)),
-        )
+class ScanTest(unittest.TestCase):
+    def test_beams_fill_the_image_in_the_order_of_their_time(self):
+        self.assertEqual(sorted(scans.CELLS), list(range(scans.NUM_BEAMS)))
+        columns_late = KSC[:, 0] * scans.NUM_COLUMNS - scans.CELLS % scans.NUM_COLUMNS
+        self.assertGreaterEqual(columns_late.min(), 0)
+        self.assertLess(columns_late.max(), 1)
 
     def test_bridge_has_one_pair_of_boards_with_or_without_scoring(self):
         for scenario in ('crossing.json', 'ksc27.json'):
@@ -148,22 +95,19 @@ class LidarLayoutTest(unittest.TestCase):
             intensity=np.array([0.5, 0.5]),
             reflective=np.array([False, True]),
         )
-        points = lidar_layout.pack_sweep(sweep, KSC, lidar_layout.beam_indices(KSC), 0)
-        np.testing.assert_array_equal(points['reflective'], [0, 1])
+        scan = scans.as_image(sweep)
+        cells = scans.CELLS[:2]
+        np.testing.assert_array_equal(scan.flags[cells], [0, scans.REFLECTOR])
         # In the sensor's own counts.
-        np.testing.assert_array_equal(points['intensity'], [32767, 65535])
+        np.testing.assert_array_equal(scan.intensity[cells], [32767, 65535])
+        np.testing.assert_array_equal(scan.range_mm[cells], [1000, 1000])
+        self.assertEqual(np.count_nonzero(scan.range_mm), 2)
 
-    def test_codec_round_trip_and_fiducials(self):
+    def test_boards_are_seen_from_the_start(self):
         session = SimSession(seed=3, start=(1.0, 1.0, np.pi * 1.25), clean=True)
-        points = session.step().lidar_points
-        self.assertGreater(len(points), 3000)
-        xyz = np.c_[points['x'], points['y'], points['z']]
-        error_m = np.linalg.norm(codec_projection(points) - xyz, axis=1)
-        self.assertLess(error_m.max(), 0.003)
-        # LANCE's detector requires at least 300 samples before plane fitting.
-        self.assertGreaterEqual(points['reflective'].sum(), 300)
-        times_us = lidar_layout.point_times_us(points)
-        self.assertTrue(np.all(times_us <= lidar_layout.SWEEP_DURATION_US))
+        scan = session.step().scan
+        self.assertGreater(np.count_nonzero(scan.range_mm), 3000)
+        self.assertGreaterEqual(np.count_nonzero(scan.flags & scans.REFLECTOR), 300)
 
 
 class SessionTest(unittest.TestCase):
@@ -177,49 +121,40 @@ class SessionTest(unittest.TestCase):
         # not along its z axis.
         self.assertLess(abs(reading.linear_acceleration_mps2[2]), 9.5)
 
-    def test_a_sweep_starts_at_its_stamp_and_the_imu_covers_it(self):
-        """As the driver has it: the scan goes by its first beam, and perception asks the IMU
-        for the turning from there to the last one (#77)."""
+    def test_the_imu_covers_the_sweep(self):
+        """Perception asks the IMU for the turning from the first beam to the last (#77)."""
         session = SimSession(seed=7)
         imu_s = []
         for _ in range(4):
             before_s, tick = session.time_s, session.step()
             imu_s += [reading.time_s for reading in tick.imu]
-            times_us = lidar_layout.point_times_us(tick.lidar_points)
-            start_us = round(tick.sweep_start_s * 1e6)
             self.assertEqual(tick.sweep_start_s, before_s)
-            # The first beams may have no return.
-            self.assertLessEqual(start_us, times_us.min())
-            self.assertLess(times_us.min() - start_us, 1000)
-            self.assertLessEqual(times_us.max(), round(tick.time_s * 1e6))
-            self.assertGreaterEqual(round(imu_s[-1] * 1e6), times_us.max())
+            self.assertAlmostEqual(imu_s[-1], tick.time_s)
         # The first sweep has no sample at its start, every other the last of the tick before.
         np.testing.assert_allclose(imu_s, 0.01 * np.arange(1, len(imu_s) + 1))
 
     def test_mining_and_offload(self):
         session = SimSession(seed=7, lidar=False, clean=True)
-        commands = session.commands
-        commands.hopper_joint_radps = 0.5  # lower the cutter
-        commands.trencher_rps = 175.0
-        commands.linear_mps = 0.05
+        command(session, 0.05, 0.05, chain_rps=175, lift_v=-16)
         for _ in range(240):
             tick = session.step()
         self.assertGreater(tick.hopper_kg, 5.0)
         self.assertGreater(tick.intake_liters, tick.hopper_kg / 1.8)
-        commands.trencher_rps = commands.linear_mps = 0.0
-        commands.hopper_joint_radps = -0.5
-        commands.hopper_belt_rps = 60.0
         held_kg = tick.hopper_kg
-        for _ in range(200):
+        command(session, lift_v=16)
+        for _ in range(160):
+            session.step()
+        command(session, belt_rps=60)
+        for _ in range(120):
             tick = session.step()
         self.assertLess(tick.hopper_kg, 0.01)
         self.assertAlmostEqual(tick.dumped_kg, held_kg, delta=0.01)
 
     def test_same_seed_and_commands_repeat_exactly(self):
-        poses_a, clouds_a = drive_fixed_commands()
-        poses_b, clouds_b = drive_fixed_commands()
+        poses_a, scans_a = drive_fixed_commands()
+        poses_b, scans_b = drive_fixed_commands()
         np.testing.assert_array_equal(poses_a, poses_b)
-        self.assertEqual(clouds_a, clouds_b)
+        self.assertEqual(scans_a, scans_b)
 
 
 class CameraTest(unittest.TestCase):
@@ -230,9 +165,8 @@ class CameraTest(unittest.TestCase):
         ticks = [session.step() for _ in range(4)]
         self.assertEqual([tick.picture is not None for tick in ticks], [False, True, False, True])
         tick = ticks[-1]
-        points = np.stack([tick.lidar_points[axis] for axis in 'xyz'], axis=1)
         position, rotation = CAMERA_ON_LIDAR
-        seen = (points - position) @ rotation
+        seen = (points_of(tick.scan) - position) @ rotation
         seen = seen[seen[:, 2] > 0.3]
         pixels = seen @ tick.picture['K'].T
         col, row = np.rint(pixels[:, :2] / pixels[:, 2:]).astype(int).T

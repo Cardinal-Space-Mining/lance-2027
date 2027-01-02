@@ -30,15 +30,15 @@ Merge commit '2cd6527' as 'sim'
 Their history stays in their old repositories, which become read-only. Until then, newer work there can still be fetched:
 `git subtree pull --prefix sim --squash https://github.com/Cardinal-Space-Mining/LunaSIM main`. Afterwards the old repository is archived, and this sentence goes.
 
-## What changes in LunaSIM
+## What changed in LunaSIM
 
 | | |
 | --- | --- |
-| **Messages** (`sim/lunasim/ros/`) | `/lidar/scan` as `LidarScan`, `/motors/states` as `MotorStates`, and it takes `/motors/commands` |
-| **Dimensions** | The robot's outline, mounts, gears and the arenas' zones come from `describe`. What only the simulator needs (soil, grip, friction, heat) stays in its profiles |
+| **Messages** (`sim/lunasim/ros/`) | The robot's own: scans, IMU and `MotorStates` out, `MotorCommands` in. Done |
+| **Dimensions** | The robot's outline, mounts, gears, limits and motor settings come from `describe`. What only the simulator needs (soil, grip, friction, heat) stays in its profiles. Left: the arenas' zones, and the lift, which still digs by 2026's straight line |
 | **CAD** | The robot and arena meshes for the dashboard are made from the ones it has. One set, used twice |
 | **LANCE-1** | Its profile stays while its recordings are used to check the soil |
-| **Settings** | No search for a neighbouring `tf.json` any more |
+| **Settings** | No search for a neighbouring `tf.json` any more. Done |
 | **`pyproject.toml`, `requirements.txt`, CI** | Gone: `pixi.toml` and the one CI |
 
 ## What changes in Orca

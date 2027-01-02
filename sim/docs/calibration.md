@@ -1287,7 +1287,7 @@ The bench runs and the fit are in csm-dev, `notebook/2026-12-motor-bench` (`two_
 
 ### What the Talons report
 
-`/lance/<motor>/info` goes out 20 times a second. From steady stretches of both KSC runs of 2026
+The motors are reported 20 times a second. From steady stretches of both KSC runs of 2026
 (`lunasim/ros/talon_readings.py`):
 
 - **New in each report:** turns, speed, acceleration, output voltage and share. They scatter from

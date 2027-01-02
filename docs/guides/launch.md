@@ -15,7 +15,7 @@ Then there are words for a single launch. None of them changes a file.
 | Word | For |
 | --- | --- |
 | `with:=careful,night` | Tuning by name: adds `config/tuning/careful.yaml`, then `night.yaml`. The way to keep a set of values that belong together |
-| `set:=perception.terrain.rock_step_m=0.03` | One value. Several with commas |
+| `set:=perception.terrain.rock_step_m=0.03` | One value. Several with commas. Also the simulator's options: `set:=simulator.seed=12` |
 | `without:=recorder,bridge` | Leave programs out |
 | `replace:=autonomy=prototypes/my-idea/node.py` | Another program in the place of one |
 | `debugger:=perception` | In gdb (lldb on a Mac), which has to be installed. Prints where it crashed |

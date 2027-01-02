@@ -9,6 +9,8 @@ from pathlib import Path
 from ..parameters import value
 
 LAYOUTS_PATH = Path(__file__).parent / 'terrain_layouts.json'
+# The zones as the robot's program has them (src/robot/arena.hpp), by `pixi run docs`
+ARENAS = json.loads(Path(__file__).with_name('arenas.json').read_text())
 
 
 def deep_merge(base, changes):
@@ -31,11 +33,18 @@ def load(name, changes=None):
     if name not in file['layouts']:
         raise ValueError(f'no layout {name!r}: choose from {", ".join(names())}')
     config = deep_merge(deep_merge(file['defaults'], measured()), file['layouts'][name])
+    config = deep_merge(config, zones_of(name))
     check_names(config, changes or {})
     config = deep_merge(config, changes or {})
     config['name'] = name
     check(config)
     return config
+
+
+def zones_of(name):
+    arena = ARENAS[name]
+    zones = {zone: arena[zone] for zone in ('excavation', 'construction', 'berm')}
+    return dict(bounds=arena['whole'], zones=zones)
 
 
 def measured():

@@ -1,0 +1,40 @@
+{
+  "lance2": {"is_draft": false, "empty_mass_kg": 61,
+    "track_separation_m": 0.632, "track_m_per_motor_turn": 0.003571875,
+    "max_track_speed_mps": 0.4465, "max_turn_rate_radps": 1.413,
+    "tracks_gearing": 64, "trencher_gearing": 64, "hopper_belt_gearing": 64,
+    "hopper_hinge_m": [-0.4572, 0, 0.3488], "hopper_range_rad": [-0.2949, 0.06109],
+    "lidar_position_m": [0.5156, 0, 0.5691], "lidar_rpy_rad": [3.141593, 0.349066, 0.000000],
+    "outline_m": [[-0.65, -0.5, 0.31], [-0.5, 0.47, 0.365], [0.47, 0.6, 0.235]],
+    "motors": {
+      "track_left": {"max_rps": 125, "max_v": 25, "stator_limit_a": 120,
+        "p_v_per_rps": 0.4, "i_v_per_turn": 0.05, "feedforward_v_per_rps": 0.1, "deadband_share": 0.05},
+      "track_right": {"max_rps": 125, "max_v": 25, "stator_limit_a": 120,
+        "p_v_per_rps": 0.4, "i_v_per_turn": 0.05, "feedforward_v_per_rps": 0.1, "deadband_share": 0.05},
+      "trencher": {"max_rps": 175, "max_v": 25, "stator_limit_a": 120,
+        "p_v_per_rps": 0.4, "i_v_per_turn": 0.05, "feedforward_v_per_rps": 0.12, "deadband_share": 0.05},
+      "hopper_belt": {"max_rps": 135, "max_v": 25, "stator_limit_a": 120,
+        "p_v_per_rps": 0.4, "i_v_per_turn": 0.05, "feedforward_v_per_rps": 0.1, "deadband_share": 0.05},
+      "hopper_actuator": {"max_rps": 0.125, "max_v": 16, "stator_limit_a": 20,
+        "p_v_per_rps": 0, "i_v_per_turn": 0, "feedforward_v_per_rps": 125, "deadband_share": 0.05}
+    }},
+  "lance3": {"is_draft": true, "empty_mass_kg": 61,
+    "track_separation_m": 0.5939, "track_m_per_motor_turn": 0.0028575,
+    "max_track_speed_mps": 0.4501, "max_turn_rate_radps": 1.516,
+    "tracks_gearing": 80, "trencher_gearing": 64, "hopper_belt_gearing": 64,
+    "hopper_hinge_m": [-0.4137, 0, 0.3839], "hopper_range_rad": [-0.2949, 0.06109],
+    "lidar_position_m": [0.6211, 0, 0.5486], "lidar_rpy_rad": [3.141593, 0.349066, 0.000000],
+    "outline_m": [[-0.65, -0.5, 0.31], [-0.5, 0.47, 0.365], [0.47, 0.6, 0.235]],
+    "motors": {
+      "track_left": {"max_rps": 157.5, "max_v": 25, "stator_limit_a": 80,
+        "p_v_per_rps": 0.4, "i_v_per_turn": 0.05, "feedforward_v_per_rps": 0.12, "deadband_share": 0.05},
+      "track_right": {"max_rps": 157.5, "max_v": 25, "stator_limit_a": 80,
+        "p_v_per_rps": 0.4, "i_v_per_turn": 0.05, "feedforward_v_per_rps": 0.12, "deadband_share": 0.05},
+      "trencher": {"max_rps": 175, "max_v": 25, "stator_limit_a": 120,
+        "p_v_per_rps": 0.4, "i_v_per_turn": 0.05, "feedforward_v_per_rps": 0.12, "deadband_share": 0.05},
+      "hopper_belt": {"max_rps": 135, "max_v": 25, "stator_limit_a": 120,
+        "p_v_per_rps": 0.4, "i_v_per_turn": 0.05, "feedforward_v_per_rps": 0.1, "deadband_share": 0.05},
+      "hopper_actuator": {"max_rps": 0.1, "max_v": 25, "stator_limit_a": 20,
+        "p_v_per_rps": 0, "i_v_per_turn": 0, "feedforward_v_per_rps": 250, "deadband_share": 0.05}
+    }}
+}

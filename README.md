@@ -2,8 +2,8 @@
 
 The software of Cardinal Space Mining's Lunabotics robots: LANCE-3, which competes in May 2027, and LANCE-2, the test robot.
 
-> **Being built.** Structure, messages, radio, control, launch, tools, tests, the simulator and Orca are here and run. The LiDAR and motor drivers, odometry, map, planner and
-> digging are still to be ported from [lance-2026](https://github.com/Cardinal-Space-Mining/lance-2026): each folder's README says from where. **It hasn't driven a robot yet.**
+> **Being built.** The drivers for LiDAR and motors, odometry, map, planner, radio, control, launch, simulator and Orca are here and run. Digging, dumping and finding the boards are still to
+> come, and so is the 3D view: each folder's README says from where. In the simulator the robot drives itself to the digging zone. **It hasn't driven a real robot yet.**
 
 ## Start
 

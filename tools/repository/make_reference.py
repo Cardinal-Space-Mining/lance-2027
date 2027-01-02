@@ -1,5 +1,5 @@
-"""Writes docs/reference/ from the code (pixi run docs), so that no value is
-written down twice. tools/repository/check_repo.py says when a page is out of date."""
+"""Writes docs/reference/ and the simulator's robots and arenas from the code (pixi run
+docs), so that no value is written down twice. tools/repository/check_repo.py says when a page is out of date."""
 import subprocess
 import sys
 from pathlib import Path
@@ -29,6 +29,9 @@ PAGES = {
         '30 points.')
 }
 
+ROBOTS = ROOT / 'sim/lunasim/robot_models.json'
+ARENAS = ROOT / 'sim/lunasim/terrain/arenas.json'
+
 
 def describe(subject):
     command = [
@@ -41,17 +44,23 @@ def describe(subject):
 
     return done.stdout
 
-def out_of_date():
-    """{file: what it should say}, for those that say something else."""
-    stale = {}
+def made_from_code():
+    """{file: what it should say}"""
+    texts = {ROBOTS: describe('robots'), ARENAS: describe('arenas')}
 
     for name, (subject, title, about) in PAGES.items():
         file = ROOT / f'docs/reference/{name}.md'
-        text = PAGE.format(title=title, about=about, table=describe(subject))
-        if not file.exists() or file.read_text() != text:
-            stale[file] = text
+        texts[file] = PAGE.format(
+            title=title, about=about, table=describe(subject))
 
-    return stale
+    return texts
+
+def out_of_date():
+    """The same, for those that say something else."""
+    return {
+        file: text
+        for file, text in made_from_code().items()
+        if not file.exists() or file.read_text() != text}
 
 
 if __name__ == '__main__':

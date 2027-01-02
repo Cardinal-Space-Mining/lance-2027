@@ -24,6 +24,9 @@ inline constexpr char OPERATOR_INPUT[] = "/operator/input";
 inline constexpr char NODE_STATUS[] = "/status";
 inline constexpr char PROFILE[] = "/profile";
 
+/* The simulator's LiDAR, which doesn't know ghosts and dust from the rest. */
+inline constexpr char SIM_SCAN[] = "/sim/scan";
+
 inline constexpr char STATION_VIEW[] = "/station/view";
 inline constexpr char STATION_STATS[] = "/station/stats";
 inline constexpr char STATION_LINK[] = "/station/link";

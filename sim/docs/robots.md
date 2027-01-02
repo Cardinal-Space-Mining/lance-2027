@@ -39,15 +39,13 @@ The soil is not part of a robot: its constants stay in [`lunasim/parameters.json
 
 Python reads a value with `parameters.value(group, name)`. The CUDA kernels get the ones they use as generated constants (`cuda_backend.parameter_constants()`), so they never repeat a number from the profile.
 
-## Values from lance's config
+## Values from the robot's program
 
-Some values are also in lance's config. A profile's `lance_config` section names them; for LANCE-2 these are the LiDAR mount and the hopper hinge from `config/actions/tf.json` (`robot_tf.lance2`). A joint can be a chain, such as `["frame_joint", "lidar_joint"]` for LANCE-1, whose LiDAR and hinge sit on `frame_link`: the offsets add up from `base_link`. Only the last joint of a chain may rotate. When that file is found, its values are used, and `run.json` records which file (`lance_config`):
+What the robot's program knows isn't written down twice. Such an entry has `robot_model` in the place of `value`, with the name of the number in [`robot_models.json`](../lunasim/robot_models.json), for example
+`motors.trencher.stator_limit_a`. `pixi run docs` makes that file from [`src/robot/robot_model.cpp`](../../src/robot/robot_model.cpp), and `pixi run check` says when it is out of date.
 
-- in a LANCE workspace, LunaSIM finds it next to itself (`src/lance/config/actions/tf.json`);
-- elsewhere, set `LUNASIM_LANCE_CONFIG` to the file or its config folder;
-- `LUNASIM_LANCE_CONFIG=none` uses the profile's copies even in a workspace.
-
-The profile keeps a copy of each value, so a clone without lance still runs. `tests/ros/test_lance_config.py` fails when a copy in any profile differs from tf.json; update the profile when you change tf.json.
+LANCE-2 has its mounts, gears, outline, motor limits and controller settings from there. What was fitted to recordings stays in the profile, also where the program has a nominal number for it: the way of the
+tracks per turn is 1 % shorter here than the program believes, as on the robot.
 
 ## The CAD
 
@@ -68,8 +66,8 @@ A csm-sim checkout next to LunaSIM must hold the version that `cad.download` pin
 For a robot that isn't built yet, [A robot that exists only in CAD](new-robot.md) says which values to guess, how, and what to test first.
 
 1. Copy `lance2.json` to `lunasim/robots/<name>.json` and set `name`.
-2. Go through the groups and replace each value, with its source and reference. Start with what the robot's CAD and lance config give: `tracks`, `footprint`, `hopper.pivot_xyz_m`, `sensors`, `cad`, `motion`. Keep LANCE-2's calibrated `vehicle` and `excavation` values, marked `estimated`, until the robot has telemetry to fit them against ([Calibration](calibration.md)).
-3. Point `lance_config.robot` at the robot's entry in tf.json, or remove the section.
+2. Go through the groups and replace each value, with its source and reference. Start with what the robot's CAD gives: `tracks`, `footprint`, `hopper.pivot_xyz_m`, `sensors`, `cad`, `motion`. Keep LANCE-2's calibrated `vehicle` and `excavation` values, marked `estimated`, until the robot has telemetry to fit them against ([Calibration](calibration.md)).
+3. Is the robot in `src/robot`? Then take from there what it has, with `robot_model`.
 4. Put the CAD where `cad.model_default` says, or set `LUNASIM_<cad.model_setting>`, and run `lunasim cad --robot <name>` to build its cache. Once the CAD is in csm-sim, pin it in `cad.download` (commit URL, and each file's SHA-256 and size; Git LFS pointers hold both) then run `lunasim fetch-cad --download --robot <name>` and commit `lunasim/cache/cad-<name>.npz`, so every clone draws the CAD ([Driving](driving.md#the-cad-and-the-arena)). How to export the CAD and rig its moving parts: [The model](new-robot.md#1-the-model-from-cad-to-moving-parts).
 5. Check: `lunasim doctor --robot <name>`, then a short recording and `lunasim live --robot <name>`.
 
