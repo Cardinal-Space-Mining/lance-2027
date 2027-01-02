@@ -7,8 +7,10 @@ From scans, IMU and motors to two answers: where the robot is ([`PoseEstimate`](
 
 ## Here now
 
-- **Odometry** ([odometry.hpp](odometry.hpp)): every scan is matched with the ones kept along the way, with the IMU's help. Checked against a reference made from the whole of both KSC
-  runs, 4 minutes of each: 9 and 10 mm off, as in 2026.
+- **Odometry** ([odometry.hpp](odometry.hpp)): every scan is matched with the ones kept along the way, from a first guess by speed and IMU. Over both whole KSC matches it is 16 and 13 mm off a
+  reference made from the whole recordings (cardinal-perception: 15 and 13), in 4 ms a scan on one thread.
+  **After a gap** in the LiDAR's data it looks around for its place, as far as the robot can have driven, and found it after all of 66 gaps of 1 to 6 s that we cut into the recordings. After more than 15 s, or
+  if it finds nothing for 3 s, it starts over where it was last: `resets` goes up, the map is cleared.
 - **The map is a placeholder,** a running mean of heights, not good enough to drive by. It is there so that every interface around it works, also on real recordings.
 
 ## To port

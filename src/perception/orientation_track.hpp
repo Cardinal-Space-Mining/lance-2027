@@ -17,8 +17,8 @@ class OrientationTrack
 {
 public:
     void add(int64_t stamp_ns, const Eigen::Quaterniond& world_from_base);
-    /* Between two samples, or a little after the last one at the rate it had.
-     * Nothing where the track doesn't reach. */
+    /* Between two samples, or a little before the first or after the last one, at
+     * the rate it had there. Nothing where the track doesn't reach. */
     std::optional<Eigen::Quaterniond> at(int64_t stamp_ns) const;
 
 protected:

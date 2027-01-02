@@ -23,7 +23,7 @@ Defaults live next to the code that uses them. Another value goes into `config/t
 | perception | `odometry.max_match_distance_m` | 0.25 | 0.05 to 1 | Points further than this from the map have no match |
 | perception | `odometry.robust_distance_m` | 0.02 | 0 to 0.5 | A match this far off counts a quarter. 0: all count alike |
 | perception | `odometry.keyframe_distance_m` | 0.4 | 0.1 to 5 | A scan is kept when no other was kept this close |
-| perception | `odometry.keyframe_turn_deg` | 60 | 10 to 180 | Or after turning by this much |
+| perception | `odometry.keyframe_fit` | 0.6 | 0 to 1 | Or when less than this share of it lies on the map |
 | perception | `odometry.num_keyframes_matched` | 8 | 1 to 50 | So many of the kept scans, the closest, are matched with |
 | perception | `map_range_m` | 4 | 1 to 15 | Returns further away than this aren't mapped |
 | perception | `grid_resolution_m` | 0.05 | 0.02 to 0.2 | Side of a cell of the terrain grid |

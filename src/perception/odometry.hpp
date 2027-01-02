@@ -7,6 +7,7 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 #include <vector>
 
 #include <Eigen/Geometry>
@@ -30,7 +31,7 @@ struct OdometryParams
     double max_match_distance_m{0.25};
     double robust_distance_m{0.02};
     double keyframe_distance_m{0.4};
-    double keyframe_turn_deg{60.};
+    double keyframe_fit{0.6};
     int num_keyframes_matched{8};
 
     void describe(ParamSet& set);
@@ -76,27 +77,36 @@ protected:
 protected:
     Points pointsAtStamp(const lidar::Scan& scan) const;
     Eigen::Isometry3d levelPose(int64_t stamp_ns) const;
-    Eigen::Isometry3d findPose(const Surfaces& seen, int64_t stamp_ns);
+    std::optional<Eigen::Isometry3d> findPose(
+        const Surfaces& seen,
+        int64_t stamp_ns);
+    std::optional<Eigen::Isometry3d> lookAround(
+        const Surfaces& seen,
+        const Eigen::Isometry3d& guess,
+        double max_way_m);
+    MatchLimits matchLimits() const;
     void moveTo(const Eigen::Isometry3d& pose, int64_t stamp_ns);
-    void chooseMap(const Eigen::Vector3d& place);
+    void chooseMap(const Eigen::Vector3d& place, size_t num_keyframes);
     bool isNewView() const;
     void addKeyframe(const Surfaces& scan);
 
 protected:
     const OdometryParams params;
+    const double max_speed_mps;
     const Eigen::Isometry3d base_from_lidar;
     const Eigen::AlignedBox3f own_body;
     OrientationTrack orientations;
 
     // --- Since the last scan ---
     int64_t stamp_ns{0};
+    std::optional<Eigen::Quaterniond> orientation;  // by the IMU
+    double fit{1.};  // how much of it lay on the map
     Eigen::Isometry3d pose{Eigen::Isometry3d::Identity()};
     Eigen::Vector3d velocity{Eigen::Vector3d::Zero()};
     Points points;
 
     // --- The map ---
     std::vector<Keyframe> keyframes;
-    Eigen::Matrix3d last_keyframe_turn{Eigen::Matrix3d::Identity()};
     std::vector<size_t> matched_keyframes;
     std::unique_ptr<Target> map;
 };

@@ -9,6 +9,8 @@
 
 #pragma once
 
+#include <optional>
+
 #include "common/params.hpp"
 #include "lidar/imu_sample.hpp"
 #include "lidar/scan.hpp"
@@ -60,6 +62,7 @@ public:
     void resetOdometry();
 
 protected:
+    void startOverIfLost(int64_t stamp_ns);
     void insertIntoMap();
     void updateCosts();
 
@@ -67,6 +70,7 @@ protected:
     const PerceptionParams params;
 
     Odometry odometry;
+    std::optional<int64_t> lost_since_ns;
     PoseEstimate estimate;
     TerrainGrid grid;
 };

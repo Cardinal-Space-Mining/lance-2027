@@ -69,12 +69,31 @@ void Pipeline::addScan(const lidar::Scan& scan)
 
     if (!this->estimate.is_tracking)
     {
+        this->startOverIfLost(scan.stamp_ns);
         return;
     }
 
+    this->lost_since_ns.reset();
     this->estimate.odom_from_base = this->odometry.odomFromBase();
     this->insertIntoMap();
     this->updateCosts();
+}
+
+/* After a gap it finds its place with the first scan or not at all: then the
+ * longer it tries, the sooner something wrong fits by chance. */
+void Pipeline::startOverIfLost(int64_t stamp_ns)
+{
+    constexpr int64_t PATIENCE_NS = 3'000'000'000;
+
+    if (stamp_ns - this->lost_since_ns.value_or(stamp_ns) < PATIENCE_NS)
+    {
+        this->lost_since_ns = this->lost_since_ns.value_or(stamp_ns);
+        return;
+    }
+
+    this->lost_since_ns.reset();
+    this->resetMap();
+    this->resetOdometry();
 }
 
 void Pipeline::insertIntoMap()

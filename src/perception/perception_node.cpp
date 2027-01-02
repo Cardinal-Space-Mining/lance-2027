@@ -94,6 +94,10 @@ protected:
         {
             this->setStatus(Health::Error, "no LiDAR scans");
         }
+        else if (!this->pipeline->pose().is_tracking)
+        {
+            this->setStatus(Health::Error, "lost its place: no scan fits");
+        }
         else
         {
             this->setStatus(

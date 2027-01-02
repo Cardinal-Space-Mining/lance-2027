@@ -46,37 +46,49 @@ TEST(Pipeline, MarksAStoneWhereItLies)
     EXPECT_GT(num_known, 0);
 }
 
-// The bench's scans are of one moment, where the sensor's take 50 ms: at 0.4 m/s
-// that is 1 cm on average.
-TEST(Odometry, FollowsTheRobot)
+// The robot stands still while the bench looks around, so the IMU does too.
+bool look(Odometry& odometry, const Pose2& pose, int64_t stamp_ns)
+{
+    const Eigen::Quaterniond orientation{
+        Eigen::AngleAxisd{pose.heading_rad, Eigen::Vector3d::UnitZ()}
+        *
+        LANCE2.lidar_mount().linear()
+    };
+    odometry.addImu({.stamp_ns = stamp_ns, .orientation = orientation});
+    odometry.addImu(
+        {.stamp_ns = stamp_ns + 49'000'000, .orientation = orientation});
+    return odometry.addScan(
+        lidar::makeBenchScan(LANCE2, ALL_ARENAS[0], pose, stamp_ns));
+}
+
+void expectAt(const Odometry& odometry, const Pose2& began, const Pose2& pose)
+{
+    // At 0.4 m/s the middle of a real scan is seen 1 cm further on
+    const Pose2 found = compose(began, toPose2(odometry.odomFromBase()));
+    EXPECT_NEAR(found.x_m, pose.x_m, 0.02);
+    EXPECT_NEAR(found.y_m, pose.y_m, 0.02);
+    EXPECT_NEAR(found.heading_rad, pose.heading_rad, 0.005);
+}
+
+TEST(Odometry, FollowsTheRobotAndFindsItAfterAGap)
 {
     Odometry odometry{LANCE2, {}};
     const Pose2 began{1.5, 2.1, 0.};
     Pose2 pose = began;
+    int64_t stamp_ns = 1'000'000'000;
 
     for (int i = 0; i < 20; i++)
     {
-        const int64_t stamp_ns = 1'000'000'000 + i * 50'000'000LL;
-        const Eigen::Quaterniond orientation{
-            Eigen::AngleAxisd{pose.heading_rad, Eigen::Vector3d::UnitZ()}
-            *
-            LANCE2.lidar_mount().linear()
-        };
-
-        odometry.addImu({.stamp_ns = stamp_ns, .orientation = orientation});
-        odometry.addImu(
-            {.stamp_ns = stamp_ns + 49'000'000, .orientation = orientation});
-
-        ASSERT_TRUE(odometry.addScan(
-            lidar::makeBenchScan(LANCE2, ALL_ARENAS[0], pose, stamp_ns)));
-
-        const Pose2 found = compose(began, toPose2(odometry.odomFromBase()));
-        EXPECT_NEAR(found.x_m, pose.x_m, 0.02);
-        EXPECT_NEAR(found.y_m, pose.y_m, 0.02);
-        EXPECT_NEAR(found.heading_rad, pose.heading_rad, 0.005);
-
+        ASSERT_TRUE(look(odometry, pose, stamp_ns));
+        expectAt(odometry, began, pose);
         pose = compose(pose, {0.02, 0., 0.03});
+        stamp_ns += 50'000'000;
     }
+
+    pose = compose(pose, {0.8, 0., 1.});
+    stamp_ns += 5'000'000'000;
+    ASSERT_TRUE(look(odometry, pose, stamp_ns));
+    expectAt(odometry, began, pose);
 }
 
 // A lost telegram left a third of a turn now and then at KSC. Using those threw

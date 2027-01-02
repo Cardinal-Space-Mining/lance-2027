@@ -9,8 +9,8 @@
 #include <limits>
 #include <numeric>
 
-#include "common/geometry.hpp"
 #include "common/profile.hpp"
+#include "perception/search.hpp"
 
 
 namespace lance::perception
@@ -52,11 +52,11 @@ void OdometryParams::describe(ParamSet& set)
         5.,
         "A scan is kept when no other was kept this close");
     set.add(
-        "keyframe_turn_deg",
-        this->keyframe_turn_deg,
-        10.,
-        180.,
-        "Or after turning by this much");
+        "keyframe_fit",
+        this->keyframe_fit,
+        0.,
+        1.,
+        "Or when less than this share of it lies on the map");
     set.add(
         "num_keyframes_matched",
         this->num_keyframes_matched,
@@ -96,6 +96,7 @@ Odometry::Target::Target(Surfaces surfaces) :
 
 Odometry::Odometry(const RobotModel& robot, const OdometryParams& params) :
     params{params},
+    max_speed_mps{robot.maxTrackSpeedMps()},
     base_from_lidar{robot.lidar_mount()},
     own_body{robot.own_body().cast<float>()}
 {
@@ -131,15 +132,19 @@ bool Odometry::addScan(const lidar::Scan& scan)
     const Target seen{
         thinOut(points, static_cast<float>(this->params.scan_cell_m))};
 
-    if (this->stamp_ns == 0)
+    if (this->keyframes.empty())
     {
         this->pose = this->levelPose(scan.stamp_ns);
     }
-    else if (!this->keyframes.empty())
+    else
     {
-        this->moveTo(
-            this->findPose(seen.surfaces, scan.stamp_ns),
-            scan.stamp_ns);
+        const auto pose = this->findPose(seen.surfaces, scan.stamp_ns);
+        if (!pose)
+        {
+            return false;
+        }
+
+        this->moveTo(*pose, scan.stamp_ns);
     }
 
     if (this->isNewView())
@@ -148,12 +153,14 @@ bool Odometry::addScan(const lidar::Scan& scan)
     }
 
     this->stamp_ns = scan.stamp_ns;
+    this->orientation = this->orientations.at(scan.stamp_ns);
     this->points = std::move(points);
     return true;
 }
 
 void Odometry::startAgain()
 {
+    this->stamp_ns = 0;
     this->velocity.setZero();
     this->keyframes.clear();
     this->matched_keyframes.clear();
@@ -199,49 +206,112 @@ Points Odometry::pointsAtStamp(const lidar::Scan& scan) const
     return points;
 }
 
-/* The heading is taken for 0: the IMU counts it from anywhere. */
+/* Where it was last, turned since and level as the IMU says. */
 Isometry3d Odometry::levelPose(int64_t stamp_ns) const
 {
-    Isometry3d pose = Isometry3d::Identity();
-
-    if (const auto orientation = this->orientations.at(stamp_ns))
+    const auto now = this->orientations.at(stamp_ns);
+    if (!now)
     {
-        const Vector3d ahead = *orientation * Vector3d::UnitX();
-        pose.rotate(
-            Eigen::AngleAxisd{
-                -std::atan2(ahead.y(), ahead.x()),
-                Vector3d::UnitZ()});
-        pose.rotate(*orientation);
+        return this->pose;
     }
 
+    const Eigen::Quaterniond turn =
+        this->orientation.value_or(*now).conjugate() * *now;
+    const Eigen::Matrix3d facing =
+        this->pose.linear() * turn.toRotationMatrix();
+    const Eigen::Matrix3d by_imu = now->toRotationMatrix();
+    const auto headingOf = [](const Eigen::Matrix3d& axes)
+    { return std::atan2(axes(1, 0), axes(0, 0)); };
+
+    Isometry3d pose{Eigen::Translation3d{this->pose.translation()}};
+    pose.rotate(
+        Eigen::AngleAxisd{
+            headingOf(facing) - headingOf(by_imu),
+            Vector3d::UnitZ()});
+    pose.rotate(by_imu);
     return pose;
 }
 
-Isometry3d Odometry::findPose(const Surfaces& seen, int64_t stamp_ns)
+std::optional<Isometry3d> Odometry::findPose(
+    const Surfaces& seen,
+    int64_t stamp_ns)
 {
-    const double step_s = static_cast<double>(stamp_ns - this->stamp_ns) * 1e-9;
-    const auto before = this->orientations.at(this->stamp_ns);
+    constexpr double SPEED_HOLDS_S = 0.3;
+    // A LiDAR that was switched off counts its heading anew. How long it takes
+    // to start isn't measured yet (#36)
+    constexpr double HEADING_HOLDS_S = 15.;
+    // At KSC it was never below 0.42, and mostly around 0.7
+    constexpr double LEAST_FIT = 0.4;
+
+    const double since_s =
+        static_cast<double>(stamp_ns - this->stamp_ns) * 1e-9;
     const auto now = this->orientations.at(stamp_ns);
     Isometry3d guess = this->pose;
-    guess.translate(this->velocity * step_s);
 
-    if (before && now)
+    if (this->orientation && now)
     {
-        guess.rotate(before->conjugate() * *now);
+        guess.rotate(this->orientation->conjugate() * *now);
     }
 
-    this->chooseMap(guess.translation());
+    if (since_s < SPEED_HOLDS_S)
+    {
+        guess.translation() += this->pose.linear() * this->velocity * since_s;
+        this->chooseMap(
+            guess.translation(),
+            this->params.num_keyframes_matched);
+        const Registration found = registerScan(
+            seen,
+            this->map->surfaces,
+            this->map->tree,
+            guess,
+            this->matchLimits());
 
-    const MatchLimits limits{
+        this->fit = found.fit;
+        if (found.fit > LEAST_FIT)
+        {
+            return found.map_from_scan;
+        }
+    }
+
+    const bool has_lost_heading = this->orientation && !now;
+    if (has_lost_heading || since_s > HEADING_HOLDS_S)
+    {
+        return std::nullopt;
+    }
+
+    return this->lookAround(seen, guess, this->max_speed_mps * since_s);
+}
+
+/* For after a gap, or when a scan doesn't fit where it should. */
+std::optional<Isometry3d> Odometry::lookAround(
+    const Surfaces& seen,
+    const Isometry3d& guess,
+    double max_way_m)
+{
+    // Right places had 0.64 and more after 66 gaps cut into KSC's recordings,
+    // wrong ones up to 0.42
+    constexpr double LEAST_FIT = 0.5;
+    constexpr double NEAR_M = 0.3;
+    constexpr double FAR_M = 3.;
+
+    this->chooseMap(guess.translation(), this->keyframes.size());
+    const Registration found = searchPose(
+        seen,
+        this->map->surfaces,
+        this->map->tree,
+        guess,
+        std::min(max_way_m + NEAR_M, FAR_M),
+        this->matchLimits());
+    this->fit = found.fit;
+    return found.fit > LEAST_FIT ? std::optional{found.map_from_scan}
+                                 : std::nullopt;
+}
+
+MatchLimits Odometry::matchLimits() const
+{
+    return {
         .max_distance_m = this->params.max_match_distance_m,
         .robust_distance_m = this->params.robust_distance_m};
-    return registerScan(
-               seen,
-               this->map->surfaces,
-               this->map->tree,
-               guess,
-               limits)
-        .map_from_scan;
 }
 
 void Odometry::moveTo(const Isometry3d& pose, int64_t stamp_ns)
@@ -257,7 +327,7 @@ void Odometry::moveTo(const Isometry3d& pose, int64_t stamp_ns)
     this->pose = pose;
 }
 
-void Odometry::chooseMap(const Vector3d& place)
+void Odometry::chooseMap(const Vector3d& place, size_t num_keyframes)
 {
     std::vector<size_t> closest(this->keyframes.size());
     std::iota(closest.begin(), closest.end(), size_t{0});
@@ -266,8 +336,7 @@ void Odometry::chooseMap(const Vector3d& place)
         {},
         [&](size_t index)
         { return (this->keyframes[index].place - place).squaredNorm(); });
-    closest.resize(
-        std::min<size_t>(closest.size(), this->params.num_keyframes_matched));
+    closest.resize(std::min(closest.size(), num_keyframes));
     std::ranges::sort(closest);
 
     if (closest == this->matched_keyframes)
@@ -288,24 +357,17 @@ void Odometry::chooseMap(const Vector3d& place)
 
 bool Odometry::isNewView() const
 {
-    constexpr int ENOUGH_AT_A_PLACE = 8;
-    const double near_m = this->params.keyframe_distance_m;
     double closest_m = std::numeric_limits<double>::infinity();
-    int num_around = 0;
 
     for (const Keyframe& keyframe : this->keyframes)
     {
-        const double distance_m =
-            (keyframe.place - this->pose.translation()).norm();
-        closest_m = std::min(closest_m, distance_m);
-        num_around += distance_m < 1.5 * near_m;
+        closest_m = std::min(
+            closest_m,
+            (keyframe.place - this->pose.translation()).norm());
     }
 
-    const Eigen::AngleAxisd turn{
-        this->last_keyframe_turn.transpose() * this->pose.linear()};
-    return closest_m > near_m ||
-           (turn.angle() > this->params.keyframe_turn_deg * PI / 180. &&
-            num_around < ENOUGH_AT_A_PLACE);
+    return closest_m > this->params.keyframe_distance_m ||
+           this->fit < this->params.keyframe_fit;
 }
 
 void Odometry::addKeyframe(const Surfaces& scan)
@@ -321,7 +383,6 @@ void Odometry::addKeyframe(const Surfaces& scan)
         thinOut(points, static_cast<float>(this->params.map_cell_m))};
     this->keyframes.push_back(
         {this->pose.translation(), std::move(keyframe.surfaces)});
-    this->last_keyframe_turn = this->pose.linear();
 }
 
 }  // namespace lance::perception

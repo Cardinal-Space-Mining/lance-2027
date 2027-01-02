@@ -29,11 +29,12 @@ void OrientationTrack::add(
 
 std::optional<Eigen::Quaterniond> OrientationTrack::at(int64_t stamp_ns) const
 {
-    // A scan's last beams can be newer than the sample that came before it
-    constexpr int64_t FORESIGHT_NS = 50'000'000;
+    // A scan can begin before the first sample and end after the newest
+    constexpr int64_t REACH_NS = 50'000'000;
 
-    if (this->samples.size() < 2 || stamp_ns < this->samples.front().stamp_ns ||
-        stamp_ns > this->samples.back().stamp_ns + FORESIGHT_NS)
+    if (this->samples.size() < 2 ||
+        stamp_ns < this->samples.front().stamp_ns - REACH_NS ||
+        stamp_ns > this->samples.back().stamp_ns + REACH_NS)
     {
         return std::nullopt;
     }

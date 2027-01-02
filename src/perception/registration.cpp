@@ -26,6 +26,7 @@ struct Match
     Vector3d scan_point;
     Vector3d map_point;
     Matrix3d weight;  // the inverse of both points' covariance
+    double trust;
 };
 
 /* The sum of all matches' costs around a pose, as a quadratic function of a
@@ -96,14 +97,17 @@ std::vector<Match> findMatches(
 
         const Eigen::Vector3f& map_point = map.points[nearest.index];
         const Vector3d off_by = (map_point - place).cast<double>();
-        Matrix3d weight = weightOf(
+        const Matrix3d weight = weightOf(
             map.normals[nearest.index].cast<double>(),
             (pose.linear() * scan.normals[i]).cast<double>());
-        weight *=
+        const double trust =
             trustIn(off_by.dot(weight * off_by), limits.robust_distance_m);
 
         matches.push_back(
-            {scan.points[i].cast<double>(), map_point.cast<double>(), weight});
+            {scan.points[i].cast<double>(),
+             map_point.cast<double>(),
+             trust * weight,
+             trust});
     }
 
     return matches;
@@ -146,6 +150,18 @@ double sumAt(const std::vector<Match>& matches, const Isometry3d& map_from_scan)
     }
 
     return sum;
+}
+
+double shareOnMap(const std::vector<Match>& matches, const Surfaces& scan)
+{
+    double sum = 0.;
+
+    for (const Match& match : matches)
+    {
+        sum += match.trust;
+    }
+
+    return sum / static_cast<double>(scan.points.size());
 }
 
 Isometry3d toMotion(const Vector6d& turn_and_step)
@@ -240,8 +256,9 @@ Registration registerScan(
     constexpr int MOST_STEPS = 48;
     Registration result{.map_from_scan = guess};
     Descent descent;
+    bool has_settled = false;
 
-    for (int i = 0; i < MOST_STEPS && !result.has_settled; i++)
+    for (int i = 0; i < MOST_STEPS && !has_settled; i++)
     {
         const std::vector<Match> matches =
             findMatches(scan, map, map_tree, result.map_from_scan, limits);
@@ -251,11 +268,24 @@ Registration registerScan(
             break;
         }
 
+        result.fit = shareOnMap(matches, scan);
         result.map_from_scan = *motion * result.map_from_scan;
-        result.has_settled = isSmall(*motion);
+        has_settled = isSmall(*motion);
     }
 
     return result;
+}
+
+double fitAt(
+    const Surfaces& scan,
+    const Surfaces& map,
+    const PointTree& map_tree,
+    const Isometry3d& map_from_scan,
+    const MatchLimits& limits)
+{
+    return shareOnMap(
+        findMatches(scan, map, map_tree, map_from_scan, limits),
+        scan);
 }
 
 }  // namespace lance::perception

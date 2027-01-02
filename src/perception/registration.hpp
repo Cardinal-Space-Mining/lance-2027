@@ -29,14 +29,24 @@ struct MatchLimits
 struct Registration
 {
     Eigen::Isometry3d map_from_scan{Eigen::Isometry3d::Identity()};
-    bool has_settled{false};
+    double fit{0.};
 };
 
+/* From a guess that is right to about 0.3 m and 20 degrees. */
 Registration registerScan(
     const Surfaces& scan,
     const Surfaces& map,
     const PointTree& map_tree,
     const Eigen::Isometry3d& guess,
+    const MatchLimits& limits);
+
+/* How much of the scan lies on the map: 1 if every point does, and a point that
+ * is off by the robust distance counts a quarter. */
+double fitAt(
+    const Surfaces& scan,
+    const Surfaces& map,
+    const PointTree& map_tree,
+    const Eigen::Isometry3d& map_from_scan,
     const MatchLimits& limits);
 
 }  // namespace lance::perception
