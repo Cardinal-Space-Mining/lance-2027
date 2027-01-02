@@ -1,5 +1,7 @@
 // Cardinal Space Mining Club, LANCE 2027. MIT license.
 
+#include <chrono>
+
 #include <gtest/gtest.h>
 
 #include "lidar/bench_scan.hpp"
@@ -101,6 +103,53 @@ TEST(SparseMap, ForgetsWhoLeft)
     look(empty_arena);
     EXPECT_EQ(numPointsNear(map, person_x_m, person_y_m), 0);
     EXPECT_GE(map.numPoints(), num_before * 99 / 100);
+}
+
+/* Ground around the robot up to so far away, beyond what it sees. */
+class WideMap : public SparseMap
+{
+public:
+    explicit WideMap(float reach_m) : SparseMap{LANCE2, {.kept_range_m = 100.}}
+    {
+        constexpr float APART_M = 0.16f;  // a block for each
+
+        for (float x_m = -reach_m; x_m < reach_m; x_m += APART_M)
+        {
+            for (float y_m = -reach_m; y_m < reach_m; y_m += APART_M)
+            {
+                if (std::max(std::abs(x_m), std::abs(y_m)) > 6.f)
+                {
+                    this->voxels.add({x_m, y_m, 0.f});
+                }
+            }
+        }
+    }
+};
+
+// It did twice by accident: once in 2026, and again when it was ported.
+TEST(SparseMap, TakesNoLongerWhenItIsLarge)
+{
+    Odometry odometry{LANCE2, {}};
+    ASSERT_TRUE(odometry.addScan(
+        lidar::makeBenchScan(LANCE2, ALL_ARENAS[0], {1.5, 2.1, 0.}, 1)));
+
+    const auto fastestScanMs = [&](SparseMap map)
+    {
+        double fastest_ms = 1e9;
+
+        for (int i = 0; i < 20; i++)
+        {
+            const auto began = std::chrono::steady_clock::now();
+            map.addScan(Eigen::Isometry3d::Identity(), odometry.scanPoints());
+            const std::chrono::duration<double, std::milli> took =
+                std::chrono::steady_clock::now() - began;
+            fastest_ms = std::min(fastest_ms, took.count());
+        }
+
+        return fastest_ms;
+    };
+
+    EXPECT_LT(fastestScanMs(WideMap{30.f}), 1.5 * fastestScanMs(WideMap{6.f}));
 }
 
 // The robot stands still while the bench looks around, so the IMU does too.
