@@ -27,6 +27,7 @@ CLOSED_FROM = 312
 
 ROBOT_KG = 61.
 RADIO_MBPS = 0.74  # the budget of src/link/channels.hpp: nothing measures it here
+OUT_OF_TIME = 'out of time'  # as src/autonomy/mission.cpp says it
 WALL_S_PER_S = 3.  # slower than this, and something hangs
 STARTING_S = 60.
 
@@ -37,7 +38,7 @@ WORDS = [
 ]
 TITLES = [
     'seed', 'got to', 'there after s', 'dug kg', 'berm L', 'cycles', 'rocks hit',
-    'craters', 'driven m', 'stood still s', 'Wh', 'points']
+    'craters', 'out of time', 'driven m', 'stood still s', 'Wh', 'points']
 
 
 def parse_arguments():
@@ -151,6 +152,7 @@ def table_row(seed, result):
         seed, step['task'], f"{step['from_s']:.0f}", f"{truth['dug_kg']:.1f}",
         f"{truth['berm_volume_l']:.1f}", truth['cycles_completed'],
         truth['rock_contacts'], truth['crater_crossings'],
+        sum(step['why'] == OUT_OF_TIME for step in result['mission']),
         f"{truth['driven_m']:.1f}", f"{truth['longest_standstill_s']:.0f}",
         f"{truth['power']['energy_wh']:.1f}", f'{points_of(truth):.0f}']
 
