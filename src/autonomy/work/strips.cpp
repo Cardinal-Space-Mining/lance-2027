@@ -122,8 +122,7 @@ Strip Strips::from(const Pose2& start) const
     while (strip.length_m < this->params.longest_m &&
            strip.soil_kg < this->params.wanted_kg)
     {
-        const Pose2 next =
-            compose(start, {strip.length_m + STEP_M, 0., 0.});
+        const Pose2 next = compose(start, {strip.length_m + STEP_M, 0., 0.});
         if (!this->areScoopsInZone(next) || !this->canStandAt(next))
         {
             break;
@@ -223,10 +222,8 @@ std::optional<double> Strips::soilKgPerM(const Pose2& on_map) const
            this->params.kept_kg_per_l;
 }
 
-std::optional<double> Strips::heightAt(
-    const Pose2& in_odom,
-    double ahead_m,
-    double left_m) const
+std::optional<double>
+    Strips::heightAt(const Pose2& in_odom, double ahead_m, double left_m) const
 {
     constexpr double REACH_M = 0.1;
 
@@ -255,13 +252,12 @@ double Strips::secondsFor(const Strip& strip) const
 {
     const Zone& berm = this->now.arena.berm;
     const Pose2 end = compose(strip.start, {strip.length_m, 0., 0.});
-    const double way_m =
-        std::hypot(
-            strip.start.x_m - this->robot_at.x_m,
-            strip.start.y_m - this->robot_at.y_m) +
-        std::hypot(
-            (berm.min_x_m + berm.max_x_m) / 2. - end.x_m,
-            (berm.min_y_m + berm.max_y_m) / 2. - end.y_m);
+    const double way_m = std::hypot(
+                             strip.start.x_m - this->robot_at.x_m,
+                             strip.start.y_m - this->robot_at.y_m) +
+                         std::hypot(
+                             (berm.min_x_m + berm.max_x_m) / 2. - end.x_m,
+                             (berm.min_y_m + berm.max_y_m) / 2. - end.y_m);
     const double turn_rad = std::abs(
         wrapAngle(strip.start.heading_rad - this->robot_at.heading_rad));
 

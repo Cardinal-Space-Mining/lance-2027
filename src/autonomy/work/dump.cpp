@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <format>
+#include <numbers>
 
 #include "autonomy/planner/ground.hpp"
 
@@ -39,6 +40,12 @@ void DumpParams::describe(ParamSet& set)
         0.,
         2000.,
         "So much further it goes for a spot where the heap is a metre lower");
+    set.add(
+        "s_per_lost_load",
+        this->s_per_lost_load,
+        0.,
+        1000.,
+        "What a whole load beside the berm's box is worth");
 }
 
 
@@ -128,6 +135,31 @@ protected:
 }  // namespace
 
 
+/* How much of a load that lands there ends up in the box, from 0 to 1. It spreads
+ * like two bell curves: 15 cm along the robot and 21 across (LunaSIM, by Brandon). */
+static double shareInside(const Zone& box, const Pose2& landing)
+{
+    constexpr double ALONG_M = 0.146;
+    constexpr double ACROSS_M = 0.207;
+
+    const double c = std::cos(landing.heading_rad);
+    const double s = std::sin(landing.heading_rad);
+    const auto between = [](double from_m, double to_m, double spread_m)
+    {
+        const double scale = spread_m * std::numbers::sqrt2;
+        return (std::erf(to_m / scale) - std::erf(from_m / scale)) / 2.;
+    };
+
+    return between(
+               box.min_x_m - landing.x_m,
+               box.max_x_m - landing.x_m,
+               std::hypot(c * ALONG_M, s * ACROSS_M)) *
+           between(
+               box.min_y_m - landing.y_m,
+               box.max_y_m - landing.y_m,
+               std::hypot(s * ALONG_M, c * ACROSS_M));
+}
+
 std::optional<Pose2> chooseSpot(
     const Situation& now,
     const DumpParams& params,
@@ -135,14 +167,12 @@ std::optional<Pose2> chooseSpot(
     const PlannerParams& planner,
     const std::vector<Pose2>& failed)
 {
-    // A load lies within 24 cm along and 34 across (LunaSIM, by Brandon)
-    constexpr double ALONG_M = 0.24;
-    constexpr double ACROSS_M = 0.34;
     constexpr double GRID_M = 0.1;
     constexpr double TOO_CLOSE_M = 0.15;
+    constexpr double WORTH_IT = 0.4;  // of the load
     constexpr int NUM_HEADINGS = 16;
 
-    const Ground ground{
+    const Ground roomy{
         *now.terrain,
         now.robot,
         toPose2(now.pose.odom_from_base),
@@ -157,20 +187,11 @@ std::optional<Pose2> chooseSpot(
     std::optional<Pose2> best;
     double best_s = 0.;
 
-    const auto trySpot = [&](double x_m, double y_m, double heading_rad)
+    const auto trySpot = [&](const Pose2& landing)
     {
-        const double c = std::cos(heading_rad);
-        const double s = std::sin(heading_rad);
-        const double half_x_m = std::abs(c) * ALONG_M + std::abs(s) * ACROSS_M;
-        const double half_y_m = std::abs(s) * ALONG_M + std::abs(c) * ACROSS_M;
-        const bool lands_inside = x_m - half_x_m >= box.min_x_m &&
-                                  x_m + half_x_m <= box.max_x_m &&
-                                  y_m - half_y_m >= box.min_y_m &&
-                                  y_m + half_y_m <= box.max_y_m;
-        const Pose2 stand{
-            x_m + params.lands_behind_m * c,
-            y_m + params.lands_behind_m * s,
-            heading_rad};
+        const double share = shareInside(box, landing);
+        const Pose2 stand = compose(landing, {params.lands_behind_m, 0., 0.});
+        const Pose2 off_heap = compose(stand, {params.leave_m, 0., 0.});
         const bool has_failed = std::ranges::any_of(
             failed,
             [&stand](const Pose2& other)
@@ -180,13 +201,9 @@ std::optional<Pose2> chooseSpot(
                            stand.y_m - other.y_m) < TOO_CLOSE_M;
             });
 
-        if (!lands_inside || has_failed ||
-            !ground.isFree(now.robot, compose(odom_from_map, stand)) ||
-            !ground.isFree(
-                now.robot,
-                compose(
-                    odom_from_map,
-                    compose(stand, {params.leave_m, 0., 0.}))))
+        if (share < WORTH_IT || has_failed ||
+            !roomy.isFree(now.robot, compose(odom_from_map, stand)) ||
+            !roomy.isFree(now.robot, compose(odom_from_map, off_heap)))
         {
             return;
         }
@@ -194,7 +211,9 @@ std::optional<Pose2> chooseSpot(
         const double spot_s =
             std::hypot(stand.x_m - robot_at.x_m, stand.y_m - robot_at.y_m) /
                 pace.speed_mps +
-            params.s_per_heap_m * heaps.heightOver(x_m, y_m);
+            params.s_per_heap_m * heaps.heightOver(landing.x_m, landing.y_m) +
+            params.s_per_lost_load * (1. - share);
+
         if (!best || spot_s < best_s)
         {
             best = stand;
@@ -208,7 +227,7 @@ std::optional<Pose2> chooseSpot(
         {
             for (int i = 0; i < NUM_HEADINGS; i++)
             {
-                trySpot(x_m, y_m, wrapAngle(i * TWO_PI / NUM_HEADINGS));
+                trySpot({x_m, y_m, wrapAngle(i * TWO_PI / NUM_HEADINGS)});
             }
         }
     }
@@ -248,8 +267,7 @@ void Dump::raise(const Situation& now, Step& step)
 
     const double angle_rad = hopperAngle(now.robot, now.motors);
     step.stage = "raising the hopper";
-    step.reason =
-        std::format("{:.0f} kg, by the count", now.hopper_load_kg);
+    step.reason = std::format("{:.0f} kg, by the count", now.hopper_load_kg);
 
     if (angle_rad > step.command.hopper_value - CLOSE_RAD)
     {

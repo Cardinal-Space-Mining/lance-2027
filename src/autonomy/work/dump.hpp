@@ -22,6 +22,7 @@ struct DumpParams
     double leave_m{0.35};
     double leave_speed_mps{0.15};
     double s_per_heap_m{200.};
+    double s_per_lost_load{190.};
 
     void describe(ParamSet& set);
 };

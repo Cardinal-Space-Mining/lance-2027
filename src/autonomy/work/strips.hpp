@@ -62,10 +62,8 @@ protected:
     /* None if one track would run in an old trench. */
     std::optional<double> soilKgPerM(const Pose2& on_map) const;
     /* Of the points beside each other that were seen. */
-    std::optional<double> heightAt(
-        const Pose2& in_odom,
-        double ahead_m,
-        double left_m) const;
+    std::optional<double>
+        heightAt(const Pose2& in_odom, double ahead_m, double left_m) const;
 
     /* What a strip costs, with the way to it and from there to the berm. */
     double secondsFor(const Strip& strip) const;

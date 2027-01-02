@@ -77,8 +77,10 @@ protected:
     std::optional<Pose2> goal;
 };
 
-std::unique_ptr<Task>
-    driveToDig(double time_limit_s, const RobotModel& robot, const TaskParams& p)
+std::unique_ptr<Task> driveToDig(
+    double time_limit_s,
+    const RobotModel& robot,
+    const TaskParams& p)
 {
     const auto choose =
         [&p](const Situation& now, const std::vector<Pose2>& failed)

@@ -20,7 +20,9 @@ struct DriveParams;
 class Dig : public Task
 {
 public:
-    Dig(double time_limit_s, const DigParams& params, const DriveParams& drive) :
+    Dig(double time_limit_s,
+        const DigParams& params,
+        const DriveParams& drive) :
         Task{TaskKind::Dig, time_limit_s},
         params{params},
         drive{drive}
