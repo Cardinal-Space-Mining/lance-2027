@@ -56,6 +56,7 @@ constexpr int ENABLE_MS = 150;
 constexpr Hertz COMMAND_RATE{50.};
 constexpr Hertz SPEED_RATE{50.};
 constexpr Hertz STATE_RATE{20.};
+constexpr Hertz WAKING_RATE{4.};
 constexpr auto PAUSE_BETWEEN_REQUESTS = 150ms;
 
 constexpr Seconds REPLY_TIMEOUT{0.25};
@@ -288,6 +289,12 @@ public:
     /* True if the motor was told to turn. */
     bool send(const MotorCommand& command)
     {
+        if (!this->is_heard)
+        {
+            // Controllers keep quiet on a bus where nobody talks to them
+            this->talon().SetControl(
+                controls::NeutralOut{}.WithUpdateFreqHz(WAKING_RATE));
+        }
         if (!this->isReady())
         {
             return false;
