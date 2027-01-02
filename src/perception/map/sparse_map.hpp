@@ -23,6 +23,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <vector>
 
 #include <Eigen/Geometry>
 
@@ -97,6 +98,8 @@ protected:
 protected:
     void forgetOutside(const VoxelGrid::Box& kept);
     void removeWhatIsGone(const Eigen::Vector3f& lidar);
+    template<typename IsGone>
+    void removeIf(const VoxelGrid::Blocks& blocks, IsGone&& is_gone);
 
     bool isGone(Voxel& voxel, const Target& target) const;
     void weigh(
@@ -126,6 +129,7 @@ protected:
 
     VoxelGrid voxels;
     BeamIndex beams;
+    std::vector<VoxelGrid::Location> gone;
     uint32_t num_scans{0};
 };
 
