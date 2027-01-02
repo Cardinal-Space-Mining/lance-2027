@@ -177,6 +177,7 @@ lance_program(link_node
 lance_program(describe
     SOURCES apps/describe.cpp
     USES lance_link lance_autonomy lance_control lance_station)
+lance_program(score SOURCES apps/score.cpp USES lance_station)
 lance_program(offline_replay
     SOURCES apps/offline_replay.cpp USES lance_link rosbag2_cpp::rosbag2_cpp)
 lance_program(complete_2026_recording

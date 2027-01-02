@@ -5,6 +5,7 @@ LunaSIM knows soil, slipping tracks, motor heat, the battery, dust, ghosts and c
 ```sh
 pixi run launch source:=sim                  # in the place of LiDAR and motors: the whole program on simulated ground
 pixi run launch source:=sim with:=menu       # the same, after choosing arena, start and soil, and in the simulator's own window
+pixi run simulate 7 8 --minutes 5            # autonomous missions by themselves, scored
 pixi run sim live                            # by itself, with its own window: drive, dig, look around
 pixi run test-sim                            # its tests, minutes
 ```
