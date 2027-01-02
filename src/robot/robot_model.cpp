@@ -49,11 +49,20 @@ constexpr MotorType KRAKEN_X60{
     .deadband_share = 0.05,
     .max_v = 25.};
 
-// At KSC 15.6 V moved it by 0.125 of its way a second down, and by 0.106 up with
-// soil in the hopper
-constexpr MotorType LIFT_ACTUATOR{
+// LANCE-2's are rated for 12 V, and were never given more than this. At KSC 15.6 V
+// moved them by 0.125 of their way a second down, and by 0.106 up with soil in
+// the hopper
+constexpr MotorType LIFT_ACTUATOR_12V{
     .controller = Controller::TalonFxs,
     .feedforward_v_per_rps = 125.,
+    .deadband_share = 0.05,
+    .max_v = 16.,
+    .max_sensor_v = 3.};
+
+// LANCE-3's aren't chosen yet. Taken to be as fast at 24 V as the others at 12
+constexpr MotorType LIFT_ACTUATOR_24V{
+    .controller = Controller::TalonFxs,
+    .feedforward_v_per_rps = 250.,
     .deadband_share = 0.05,
     .max_v = 25.,
     .max_sensor_v = 3.};
@@ -120,7 +129,7 @@ const RobotModel LANCE2{
          .is_inverted = true,
          .stator_limit_a = 120.,
          .max_rps = 135.},
-        {.type = LIFT_ACTUATOR,
+        {.type = LIFT_ACTUATOR_12V,
          .can_id = 4,
          .stator_limit_a = 20.,
          .max_rps = 0.125},
@@ -187,10 +196,10 @@ const RobotModel LANCE3{
          .is_inverted = true,
          .stator_limit_a = 120.,
          .max_rps = 135.},
-        {.type = LIFT_ACTUATOR,
+        {.type = LIFT_ACTUATOR_24V,
          .can_id = 4,
          .stator_limit_a = 20.,
-         .max_rps = 0.125},
+         .max_rps = 0.1},
     }}
 };
 
