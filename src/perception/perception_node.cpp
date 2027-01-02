@@ -102,7 +102,7 @@ protected:
         {
             this->setStatus(
                 Health::Warning,
-                "placeholder map (src/perception/README.md)");
+                "placeholder terrain (src/perception/README.md)");
         }
     }
 

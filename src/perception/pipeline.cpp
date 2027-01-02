@@ -1,8 +1,8 @@
 // Cardinal Space Mining Club, LANCE 2027. MIT license.
 
-// The map is a PLACEHOLDER, a running mean per cell, so that every interface
-// around it can be tried. It isn't good enough to drive by. What replaces it, and
-// from where: README.md in this folder.
+// The terrain grid is a PLACEHOLDER, the lowest point of the map in each cell, so
+// that every interface around it can be tried. It isn't good enough to drive by.
+// What replaces it, and from where: README.md in this folder.
 
 #include "perception/pipeline.hpp"
 
@@ -18,12 +18,7 @@ namespace lance::perception
 void PerceptionParams::describe(ParamSet& set)
 {
     set.addGroup("odometry", this->odometry);
-    set.add(
-        "map_range_m",
-        this->map_range_m,
-        1.,
-        15.,
-        "Returns further away than this aren't mapped");
+    set.addGroup("map", this->map);
     set.add(
         "grid_resolution_m",
         this->grid_resolution_m,
@@ -50,9 +45,10 @@ void PerceptionParams::describe(ParamSet& set)
 
 Pipeline::Pipeline(const RobotModel& robot, const PerceptionParams& params) :
     params{params},
-    odometry{robot, params.odometry}
+    odometry{robot, params.odometry},
+    sparse_map{robot, params.map}
 {
-    this->resetMap();
+    this->clearGrid();
 }
 
 void Pipeline::addImu(const lidar::ImuSample& sample)
@@ -75,7 +71,17 @@ void Pipeline::addScan(const lidar::Scan& scan)
 
     this->lost_since_ns.reset();
     this->estimate.odom_from_base = this->odometry.odomFromBase();
-    this->insertIntoMap();
+
+    {
+        PROFILE_SCOPE("perception/map");
+        this->sparse_map.addScan(
+            this->estimate.odom_from_base,
+            this->odometry.scanPoints());
+    }
+
+    PROFILE_SCOPE("perception/terrain");
+    this->clearGrid();
+    this->updateHeights();
     this->updateCosts();
 }
 
@@ -96,39 +102,38 @@ void Pipeline::startOverIfLost(int64_t stamp_ns)
     this->resetOdometry();
 }
 
-void Pipeline::insertIntoMap()
+void Pipeline::clearGrid()
 {
-    PROFILE_SCOPE("perception/map");
+    const auto side = static_cast<size_t>(
+        this->params.grid_size_m / this->params.grid_resolution_m);
+    this->grid.resolution_m = this->params.grid_resolution_m;
+    this->grid.origin_x_m = -this->params.grid_size_m / 2.;
+    this->grid.origin_y_m = -this->params.grid_size_m / 2.;
+    this->grid.resize(side, side);
+}
 
-    const Eigen::Isometry3f odom_from_base =
-        this->estimate.odom_from_base.cast<float>();
-    const auto range_limit_m = static_cast<float>(this->params.map_range_m);
-
-    for (const Eigen::Vector3f& at_base : this->odometry.scanPoints())
-    {
-        const Eigen::Vector3f point = odom_from_base * at_base;
-        const int64_t cell = this->grid.cellAt(point.x(), point.y());
-        if (cell < 0 || at_base.norm() > range_limit_m ||
-            std::abs(point.z()) > 1.f)
+void Pipeline::updateHeights()
+{
+    this->sparse_map.forEach(
+        [this](const Voxel& voxel)
         {
-            continue;
-        }
+            const int64_t cell =
+                this->grid.cellAt(voxel.point.x(), voxel.point.y());
+            if (cell < 0)
+            {
+                return;
+            }
 
-        // New returns count a little at a time, so single bad ones fade
-        int16_t& height_mm = this->grid.height_mm[cell];
-        const float seen_mm = point.z() * 1000.f;
-
-        height_mm = static_cast<int16_t>(
-            height_mm == HEIGHT_UNKNOWN
-                ? seen_mm
-                : static_cast<float>(height_mm) * 0.9f + seen_mm * 0.1f);
-    }
+            int16_t& height_mm = this->grid.height_mm[cell];
+            const auto seen_mm = static_cast<int16_t>(voxel.point.z() * 1000.f);
+            height_mm = height_mm == HEIGHT_UNKNOWN
+                            ? seen_mm
+                            : std::min(height_mm, seen_mm);
+        });
 }
 
 void Pipeline::updateCosts()
 {
-    PROFILE_SCOPE("perception/terrain");
-
     const auto step_mm = static_cast<int>(this->params.rock_step_m * 1000.);
     const size_t width = this->grid.width;
 
@@ -165,12 +170,8 @@ void Pipeline::updateCosts()
 
 void Pipeline::resetMap()
 {
-    const auto side = static_cast<size_t>(
-        this->params.grid_size_m / this->params.grid_resolution_m);
-    this->grid.resolution_m = this->params.grid_resolution_m;
-    this->grid.origin_x_m = -this->params.grid_size_m / 2.;
-    this->grid.origin_y_m = -this->params.grid_size_m / 2.;
-    this->grid.resize(side, side);
+    this->sparse_map.clear();
+    this->clearGrid();
 }
 
 void Pipeline::resetOdometry()

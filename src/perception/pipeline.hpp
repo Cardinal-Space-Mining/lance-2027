@@ -14,6 +14,7 @@
 #include "common/params.hpp"
 #include "lidar/imu_sample.hpp"
 #include "lidar/scan.hpp"
+#include "perception/map/sparse_map.hpp"
 #include "perception/odometry/odometry.hpp"
 #include "perception/terrain.hpp"
 #include "robot/robot_model.hpp"
@@ -25,7 +26,7 @@ namespace lance::perception
 struct PerceptionParams
 {
     OdometryParams odometry;
-    double map_range_m{4.};
+    SparseMapParams map;
     double grid_resolution_m{0.05};
     double grid_size_m{12.};
     double rock_step_m{0.055};
@@ -56,6 +57,7 @@ public:
     void addScan(const lidar::Scan& scan);
 
     const PoseEstimate& pose() const { return this->estimate; }
+    const SparseMap& map() const { return this->sparse_map; }
     const TerrainGrid& terrain() const { return this->grid; }
 
     void resetMap();
@@ -63,7 +65,8 @@ public:
 
 protected:
     void startOverIfLost(int64_t stamp_ns);
-    void insertIntoMap();
+    void clearGrid();
+    void updateHeights();
     void updateCosts();
 
 protected:
@@ -72,6 +75,7 @@ protected:
     Odometry odometry;
     std::optional<int64_t> lost_since_ns;
     PoseEstimate estimate;
+    SparseMap sparse_map;
     TerrainGrid grid;
 };
 

@@ -1,0 +1,386 @@
+// Cardinal Space Mining Club, LANCE 2027. MIT license.
+
+#include "perception/map/voxel_grid.hpp"
+
+#include <algorithm>
+#include <bit>
+
+#include <Eigen/Eigenvalues>
+
+
+namespace lance::perception
+{
+
+using Eigen::Vector3f;
+using Eigen::Vector3i;
+
+namespace
+{
+
+constexpr int SURFACE_REACH = 2;
+// Squared. Less than to the corners
+constexpr int MOST_NEIGHBOUR_DISTANCE = 6;
+
+
+Vector3i blockAt(const Vector3i& cell)
+{
+    return {cell.x() >> 3, cell.y() >> 3, cell.z() >> 3};
+}
+
+int rowInBlock(const Vector3i& cell)
+{
+    return (cell.x() & 7) << 3 | (cell.y() & 7);
+}
+
+int indexInBlock(const Vector3i& cell)
+{
+    return rowInBlock(cell) << 3 | (cell.z() & 7);
+}
+
+void merge(Voxel& voxel, const Vector3f& point)
+{
+    // The mean of the first so many, and after that new ones count for more
+    constexpr float MOST_WEIGHT = 20.f;
+
+    if (voxel.num_hits < std::numeric_limits<uint16_t>::max())
+    {
+        voxel.num_hits++;
+    }
+
+    voxel.num_misses = 0;
+    voxel.num_doubts = 0;
+
+    const float share =
+        1.f / std::min(static_cast<float>(voxel.num_hits), MOST_WEIGHT);
+    voxel.point += share * (point - voxel.point);
+}
+
+}  // namespace
+
+
+VoxelGrid::VoxelGrid(float cell_m) :
+    cell_m{cell_m},
+    block_m{cell_m * static_cast<float>(BLOCK_SIDE)}
+{
+}
+
+void VoxelGrid::clear()
+{
+    this->num_voxels = 0;
+    this->blocks.clear();
+}
+
+void VoxelGrid::add(const Vector3f& point)
+{
+    const Vector3i cell = (point / this->cell_m).array().floor().cast<int>();
+
+    Voxel* voxel = this->findVoxel(cell);
+    if (!voxel)
+    {
+        voxel = this->findMergeable(point, cell);
+    }
+
+    if (voxel)
+    {
+        merge(*voxel, point);
+    }
+    else
+    {
+        this->createVoxel(point, cell);
+    }
+}
+
+
+// --- Blocks ------------------------------------------------------------------
+
+size_t VoxelGrid::PlaceHash::operator()(const Vector3i& place) const
+{
+    constexpr uint64_t MASK = (1ull << 21) - 1;
+    uint64_t hash = (static_cast<uint64_t>(place.x()) & MASK) << 42 |
+                    (static_cast<uint64_t>(place.y()) & MASK) << 21 |
+                    (static_cast<uint64_t>(place.z()) & MASK);
+    hash ^= hash >> 31;
+    hash *= 0x9E3779B97F4A7C15ull;
+    return static_cast<size_t>(hash ^ (hash >> 29));
+}
+
+VoxelGrid::Blocks VoxelGrid::allBlocks() const
+{
+    Blocks found;
+    found.reserve(this->blocks.size());
+    for (const auto& [place, block] : this->blocks)
+    {
+        found.push_back(block.get());
+    }
+
+    return found;
+}
+
+VoxelGrid::Blocks VoxelGrid::blocksIn(const Box& box) const
+{
+    // Merging moves points out of their cell, by less than a cell
+    const Vector3f margin = Vector3f::Constant(this->cell_m);
+    const Vector3i first =
+        ((box.min() - margin) / this->block_m).array().floor().cast<int>();
+    const Vector3i last =
+        ((box.max() + margin) / this->block_m).array().floor().cast<int>();
+
+    Blocks found = this->allBlocks();
+    std::erase_if(
+        found,
+        [&](const Block* block)
+        {
+            return (block->place.array() < first.array()).any() ||
+                   (block->place.array() > last.array()).any();
+        });
+    return found;
+}
+
+VoxelGrid::Blocks VoxelGrid::blocksAcross(const Box& box) const
+{
+    Blocks found = this->allBlocks();
+    std::erase_if(
+        found,
+        [&](const Block* block)
+        {
+            const Vector3f corner = block->place.cast<float>() * this->block_m;
+            const Vector3f side = Vector3f::Constant(this->block_m);
+            return box.contains(Box{corner, corner + side});
+        });
+    return found;
+}
+
+VoxelGrid::Block* VoxelGrid::findBlock(const Vector3i& place) const
+{
+    const auto found = this->blocks.find(place);
+    return found == this->blocks.end() ? nullptr : found->second.get();
+}
+
+
+// --- Voxels ------------------------------------------------------------------
+
+Voxel* VoxelGrid::findVoxel(const Vector3i& cell) const
+{
+    Block* block = this->findBlock(blockAt(cell));
+    const bool is_there =
+        block && block->used_rows[rowInBlock(cell)] >> (cell.z() & 7) & 1;
+    return is_there ? &block->voxels[block->indices[indexInBlock(cell)]]
+                    : nullptr;
+}
+
+Voxel* VoxelGrid::findMergeable(const Vector3f& point, const Vector3i& cell)
+    const
+{
+    constexpr float MERGE_REACH = 0.7f;  // in cells
+
+    float closest_m = MERGE_REACH * this->cell_m;
+    Voxel* closest = nullptr;
+
+    this->forEachAround(
+        cell,
+        1,
+        [&](Voxel& voxel)
+        {
+            const float distance_m = (voxel.point - point).norm();
+            if (distance_m < closest_m)
+            {
+                closest_m = distance_m;
+                closest = &voxel;
+            }
+        });
+
+    return closest;
+}
+
+void VoxelGrid::createVoxel(const Vector3f& point, const Vector3i& cell)
+{
+    const uint8_t num_neighbours = this->tellNeighbours(cell, 1);
+
+    auto& block = this->blocks[blockAt(cell)];
+    if (!block)
+    {
+        block = std::make_unique<Block>();
+        block->place = blockAt(cell);
+    }
+
+    block->used_rows[rowInBlock(cell)] |= 1 << (cell.z() & 7);
+    block->indices[indexInBlock(cell)] =
+        static_cast<uint16_t>(block->voxels.size());
+    block->voxels.push_back(
+        {.point = point,
+         .cell = cell,
+         .num_hits = 1,
+         .num_neighbours = num_neighbours});
+    this->num_voxels++;
+}
+
+void VoxelGrid::removeGone(const Blocks& blocks)
+{
+    for (Block* block : blocks)
+    {
+        // From the back, since the last one fills the gap
+        for (size_t index = block->voxels.size(); index-- > 0;)
+        {
+            if (block->voxels[index].is_gone)
+            {
+                this->removeVoxel(*block, index);
+            }
+        }
+    }
+
+    for (const Block* block : blocks)
+    {
+        if (block->voxels.empty())
+        {
+            this->blocks.erase(Vector3i{block->place});
+        }
+    }
+}
+
+void VoxelGrid::removeVoxel(Block& block, size_t index)
+{
+    const Vector3i cell = block.voxels[index].cell;
+    const Voxel& last = block.voxels.back();
+
+    block.used_rows[rowInBlock(cell)] &= ~(1 << (cell.z() & 7));
+    block.indices[indexInBlock(last.cell)] = static_cast<uint16_t>(index);
+    block.voxels[index] = last;
+    block.voxels.pop_back();
+
+    this->num_voxels--;
+    this->tellNeighbours(cell, -1);
+}
+
+/* That there is one more now, or less. Returns how many they are. */
+uint8_t VoxelGrid::tellNeighbours(const Vector3i& cell, int change) const
+{
+    uint8_t num_neighbours = 0;
+    this->forEachAround(
+        cell,
+        SURFACE_REACH,
+        [&](Voxel& voxel)
+        {
+            if ((voxel.cell - cell).squaredNorm() <= MOST_NEIGHBOUR_DISTANCE)
+            {
+                voxel.num_neighbours += change;
+                voxel.is_surface_outdated = true;
+                num_neighbours++;
+            }
+        });
+    return num_neighbours;
+}
+
+
+// --- Surfaces ----------------------------------------------------------------
+
+Surface VoxelGrid::fitSurface(const Voxel& voxel) const
+{
+    constexpr int LEAST_POINTS = 5;
+    // A single ring's points are on a line, which lies in any plane
+    constexpr float LEAST_WIDTH = 0.05f;
+
+    const float reach_m =
+        (static_cast<float>(SURFACE_REACH) + 0.5f) * this->cell_m;
+    Eigen::Matrix3f squares = Eigen::Matrix3f::Zero();
+    Vector3f sum = Vector3f::Zero();
+    int num_points = 0;
+
+    this->forEachAround(
+        voxel.cell,
+        SURFACE_REACH,
+        [&](const Voxel& other)
+        {
+            const Vector3f offset = other.point - voxel.point;
+            if (offset.squaredNorm() < reach_m * reach_m)
+            {
+                squares.noalias() += offset * offset.transpose();
+                sum += offset;
+                num_points++;
+            }
+        });
+
+    Surface surface;
+
+    if (num_points < LEAST_POINTS)
+    {
+        return surface;
+    }
+
+    const auto count = static_cast<float>(num_points);
+    const Vector3f mean = sum / count;
+    Eigen::SelfAdjointEigenSolver<Eigen::Matrix3f> solver;
+    solver.computeDirect(squares / count - mean * mean.transpose());
+
+    // Across the plane, and in it the lesser and the greater
+    const Vector3f variances = solver.eigenvalues();
+    surface.normal = solver.eigenvectors().col(0);
+
+    if (variances[1] > LEAST_WIDTH * variances[2])
+    {
+        surface.curvature = std::max(0.f, variances[0]) / variances.sum();
+    }
+
+    return surface;
+}
+
+
+// --- Neighbours --------------------------------------------------------------
+
+/* Calls see(Voxel&) for a block's voxels between two cells, counted from the
+ * block's corner. */
+template<typename See>
+static void forEachBetween(
+    VoxelGrid::Block& block,
+    const Vector3i& first,
+    const Vector3i& last,
+    See& see)
+{
+    const uint32_t along_z = (2u << last.z()) - (1u << first.z());
+
+    for (int x = first.x(); x <= last.x(); x++)
+    {
+        for (int y = first.y(); y <= last.y(); y++)
+        {
+            const int row = x << 3 | y;
+            uint32_t used = block.used_rows[row] & along_z;
+
+            for (; used; used &= used - 1)
+            {
+                see(block.voxels
+                        [block.indices[row << 3 | std::countr_zero(used)]]);
+            }
+        }
+    }
+}
+
+/* Calls see(Voxel&) for those up to so many cells away along each axis. */
+template<typename See>
+void VoxelGrid::forEachAround(const Vector3i& cell, int reach, See&& see) const
+{
+    const Vector3i first = cell - Vector3i::Constant(reach);
+    const Vector3i last = cell + Vector3i::Constant(reach);
+    const Vector3i from = blockAt(first);
+    const Vector3i to = blockAt(last);
+
+    Vector3i place;
+    for (place.x() = from.x(); place.x() <= to.x(); place.x()++)
+    {
+        for (place.y() = from.y(); place.y() <= to.y(); place.y()++)
+        {
+            for (place.z() = from.z(); place.z() <= to.z(); place.z()++)
+            {
+                if (Block* block = this->findBlock(place))
+                {
+                    const Vector3i corner = place * BLOCK_SIDE;
+                    forEachBetween(
+                        *block,
+                        (first - corner).cwiseMax(0),
+                        (last - corner).cwiseMin(BLOCK_SIDE - 1),
+                        see);
+                }
+            }
+        }
+    }
+}
+
+}  // namespace lance::perception

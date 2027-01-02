@@ -46,6 +46,63 @@ TEST(Pipeline, MarksAStoneWhereItLies)
     EXPECT_GT(num_known, 0);
 }
 
+int numPointsNear(const SparseMap& map, double x_m, double y_m)
+{
+    int num_points = 0;
+    map.forEach(
+        [&](const Voxel& voxel)
+        {
+            const Eigen::Vector2d off{
+                voxel.point.x() - x_m,
+                voxel.point.y() - y_m};
+            num_points += off.norm() < 0.15 && voxel.point.z() > 0.1;
+        });
+    return num_points;
+}
+
+// Who walks by leaves the map again, and the ground behind them stays in it.
+TEST(SparseMap, ForgetsWhoLeft)
+{
+    SparseMap map{LANCE2, {}};
+    Odometry odometry{LANCE2, {}};
+    ASSERT_TRUE(odometry.addScan(
+        lidar::makeBenchScan(LANCE2, ALL_ARENAS[0], {1.5, 2.1, 0.}, 1)));
+    const Points& empty_arena = odometry.scanPoints();
+    const Eigen::Vector3f lidar =
+        LANCE2.lidar_mount().translation().cast<float>();
+
+    // All beams 10 degrees to the left and right of 45 end 1.2 m away
+    Points with_person = empty_arena;
+    for (Eigen::Vector3f& point : with_person)
+    {
+        const Eigen::Vector3f way = point - lidar;
+        const float aside_rad = std::atan2(way.y(), way.x()) - 0.785f;
+        const float distance_m = way.head<2>().norm();
+        if (std::abs(aside_rad) < 0.17f && distance_m > 1.2f)
+        {
+            point = lidar + way * (1.2f / distance_m);
+        }
+    }
+
+    const double person_x_m = lidar.x() + 1.2 * std::cos(0.785);
+    const double person_y_m = lidar.y() + 1.2 * std::sin(0.785);
+    const auto look = [&](const Points& points)
+    {
+        for (int i = 0; i < 20; i++)
+        {
+            map.addScan(Eigen::Isometry3d::Identity(), points);
+        }
+    };
+
+    look(empty_arena);
+    const size_t num_before = map.numPoints();
+    look(with_person);
+    EXPECT_GT(numPointsNear(map, person_x_m, person_y_m), 20);
+    look(empty_arena);
+    EXPECT_EQ(numPointsNear(map, person_x_m, person_y_m), 0);
+    EXPECT_GE(map.numPoints(), num_before * 99 / 100);
+}
+
 // The robot stands still while the bench looks around, so the IMU does too.
 bool look(Odometry& odometry, const Pose2& pose, int64_t stamp_ns)
 {
