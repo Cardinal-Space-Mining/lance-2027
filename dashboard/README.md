@@ -26,6 +26,8 @@ A panel is a function `panel(element, settings, telemetry)` that returns its `dr
 
 ## The 3D view
 
+![KSC match 2, replayed: the bed, its rocks in orange, the robot, the arena](ksc-2026-run2.jpg)
+
 [`panels/reality/`](panels/reality/index.js), on [three.js](https://threejs.org) 0.188, which lies in `vendor/` with its licence.
 
 - **The ground** is mission control's own map, 2 cm fine, from `/station/perception/surface`. Its shape is measured, the grain of the soil is made up. **Hatched is what nobody has seen,** and what
