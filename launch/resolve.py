@@ -69,6 +69,9 @@ class LaunchError(Exception):
 CONTAINER = 'src/motors/container/motors_container'
 GHOST_FILTER = 'ghost-filter-1'  # of data/catalog.yaml
 
+# The simulator tells them the time in turn (sim/lunasim/ros/bridge.py)
+HAVE_OWN_CLOCK = ('control', 'autonomy')
+
 
 def load(name):
     return yaml.safe_load((ROOT / 'config' / name).read_text()) or {}
@@ -153,14 +156,20 @@ def find_robot_address():
     raise LaunchError('config/machines.yaml has no machine that runs the robot')
 
 
-def recorder_command(command, mode):
+def recorder_command(command, launch):
     command += ['--storage', 'mcap', '--storage-preset-profile', 'zstd_fast']
     command += ['--output', 'recordings/{time}']
 
-    if mode['record'] == 'all':
-        return command + ['--all']
+    if launch['chosen']['source'] == 'sim':
+        command.append('--use-sim-time')
+    if launch['mode']['record'] == 'all':
+        # A replay has a clock of its own, and /lidar/scan is /sim/scan with marks
+        return command + [
+            '--all',
+            '--exclude-topic-types', 'rosgraph_msgs/msg/Clock',
+            '--exclude-topics', '/sim/scan']
 
-    return command + ['--topics', *mode['record']]
+    return command + ['--topics', *launch['mode']['record']]
 
 def player_command(command, given):
     if 'recording' not in given:
@@ -179,20 +188,36 @@ def player_command(command, given):
 
     return command
 
-def own_command(name, command, launch):
+def simulator_command(command, waits_for, launch):
+    chosen = launch['chosen']
+    command += ['--layout', chosen['arena'], '--robot', chosen['robot']]
+    command += ['--wait-for'] + [
+        program for program in waits_for
+        if program not in launch['skip'] and program not in launch['swaps']]
+
+    for option, value in launch['tuning'].get('simulator', {}).items():
+        command.append('--' + option.replace('_', '-'))
+
+        if value is not True:
+            command += str(value).split()
+
+    return command
+
+def own_command(name, about, launch):
     """Programs that aren't ours, with the arguments they need."""
-    command = list(command)
+    command = list(about['command'])
     chosen = launch['chosen']
     ports = launch['ports']
 
     if name == 'recorder':
-        return recorder_command(command, launch['mode'])
+        return recorder_command(command, launch)
     if name == 'player':
         return player_command(command, launch['given'])
 
     if name == 'simulator':
-        command += ['--layout', chosen['arena']]
-    elif name == 'dashboard':
+        return simulator_command(command, about['waits_for'], launch)
+
+    if name == 'dashboard':
         command += ['--robot', chosen['robot'], '--source', chosen['source']]
         command += ['--port', str(ports['dashboard'])]
         command += ['--bridge-port', str(ports['bridge'])]
@@ -279,6 +304,7 @@ def values_for(name, is_ours, config, launch):
             launch['given'].get('robot_address') or find_robot_address())
     if name == 'lidar' and source == 'live':
         values['address'] = load('machines.yaml')['sensors']['lidar']
+    if name == 'lidar' and source in ('live', 'sim'):
         weights = data.load()['files'][GHOST_FILTER]
         values['ghost_weights'] = str(data.path_of(GHOST_FILTER, weights))
 
@@ -294,16 +320,28 @@ def needs_container(chosen):
 def as_yaml(value):
     return yaml.safe_dump(value, default_flow_style=True).split('\n')[0]
 
+def topics_for(name, about, launch):
+    """{topic in the code: what it is called in this launch}"""
+    topics = dict(about.get('topics', {}))
+
+    if launch['chosen']['source'] == 'sim' and name in HAVE_OWN_CLOCK:
+        topics['/clock'] = f'/{name}/clock'
+
+    return topics
+
 def describe_program(name, about, config, launch):
     """One program of the plan: what to start, and with which values."""
-    entry = {'name': name, 'topics': about.get('topics', {}), 'values': {}}
+    entry = {
+        'name': name,
+        'topics': topics_for(name, about, launch),
+        'values': {}}
 
     if name in launch['swaps']:
         entry['command'] = ['python3', launch['swaps'][name]]
         return entry
 
     if 'command' in about:
-        entry['command'] = own_command(name, about['command'], launch)
+        entry['command'] = own_command(name, about, launch)
         return entry
 
     package, _, program = about['program'].rpartition('/')

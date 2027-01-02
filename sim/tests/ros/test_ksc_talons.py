@@ -23,12 +23,11 @@ CURRENT = 0.25  # share of the RMS current while the motor turns, which is what 
 # 9. That is this dig: in replays of both whole runs, on the ground of KSC, the tracks draw 16.6 A
 # while digging and KSC's 16.2 (csm-dev notebook/2026-12-ksc-terrain, factors.py).
 CREEPING_A = 12.0
+LIFT_VOLTS = 16.0  # that the driver of 2026 made of a full command of the lift
 
 
 def replay(run, seconds=100):
-    session = SimSession(
-        seed=11, scene_options=dict(layout='ksc26_run2'), talons=True, lidar=False, clean=True
-    )
+    session = SimSession(seed=11, scene_options=dict(layout='ksc26_run2'), lidar=False, clean=True)
     arena = session.arena
     arena.pose = run['start'].copy()
     arena.rig.position = float(run['speed'][0, talon.MOTORS.index(talon.HOPPER_ACT)])
@@ -37,6 +36,8 @@ def replay(run, seconds=100):
     speeds, currents = [], []
     for modes, values in zip(run['mode'][: seconds * 20], run['value'], strict=False):
         for name, mode, value in zip(talon.MOTORS, modes, values, strict=True):
+            if name == talon.HOPPER_ACT and mode == talon.VELOCITY:
+                mode, value = talon.VOLTAGE, LIFT_VOLTS * value
             session.talons.receive(name, mode, value)
         reports = session.step().talons
         turning = [reports[name].velocity for name in talon.MOTORS[:-1]]

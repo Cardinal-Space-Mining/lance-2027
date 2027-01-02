@@ -1,11 +1,9 @@
-"""The robot's motor controllers as phoenix_ros_driver presents them.
+"""The robot's motor controllers, Talon FX and FXS.
 
-On the robot, phoenix-driver (`src/lance2/phx6_driver.cpp`) stands between
-lance's TalonCtrl commands and the Talon FX and FXS controllers, and reports
-each motor's status and faults. This model takes the same commands and gives
-the same reports from LunaSIM's own motors (sim/power.py), so lance sees real
-loads: a buried chain draws current, a pushing track sits at its current limit
-with the fault set, and a hot one cuts out for six seconds.
+They take the commands that the robot's motor driver (src/motors) would send
+them, and report from LunaSIM's own motors (sim/power.py), so the robot's
+program sees real loads: a buried chain draws current, a pushing track sits at
+its current limit with the fault set, and a hot one cuts out for six seconds.
 
 No ROS imports here, so the model is tested without a ROS install.
 """
@@ -26,9 +24,9 @@ TRACK_LEFT, TRACK_RIGHT, TRENCHER, HOPPER_BELT, HOPPER_ACT = MOTORS = (
     'hopper_act',
 )
 
-# phoenix_ros_driver/msg/TalonCtrl.msg
+# What a command's value means. The numbers are those in the KSC 2026 recordings.
 PERCENT_OUTPUT, VELOCITY, VOLTAGE, DISABLED = 0, 2, 4, 15
-# phoenix_ros_driver/msg/TalonInfo.msg, status
+# Bits of a status
 ENABLED, CONNECTED = 1, 2
 # Phoenix 6 signals: ControlModeValue, MotorOutputStatusValue, BridgeOutputValue.
 NEUTRAL_OUT = 1
@@ -40,15 +38,15 @@ DEVICE_TEMP, STATOR_LIMIT = 1 << 2, 1 << 9
 
 GAINS = value('talon', 'velocity_gains')
 DEADBAND = value('talon', 'neutral_deadband')
-ACTUATOR_VOLTS = value('talon', 'actuator_volts')
-ACTUATOR_LIMIT_V = value('talon', 'voltage_limit_v')
+ACTUATOR_V_PER_SPEED = value('talon', 'actuator_v_per_stroke_per_s')
+ACTUATOR_LIMIT_V = value('talon', 'actuator_limit_v')
 TURNS_WRAP = value('talon', 'position_wrap_turns')
 BOARD_AT_AMBIENT, BOARD_PER_DEGREE = value('talon', 'processor_temperature')
 
 
 @dataclass
 class Command:
-    """The last TalonCtrl received."""
+    """The last one received."""
 
     mode: int = DISABLED
     value: float = 0.0
@@ -56,7 +54,7 @@ class Command:
 
 @dataclass
 class Status:
-    """A TalonInfo and a TalonFaults, less their headers."""
+    """What a controller reports."""
 
     position: float = 0.0  # turns of the motor; stroke, 0 to 1, for the actuators
     velocity: float = 0.0
@@ -151,7 +149,7 @@ class TalonBank:
 
     def stroke_rate(self, supply_v, hopper_kg):
         command = self.active(HOPPER_ACT)
-        scale = {PERCENT_OUTPUT: supply_v, VOLTAGE: 1.0, VELOCITY: ACTUATOR_VOLTS}
+        scale = {PERCENT_OUTPUT: supply_v, VOLTAGE: 1.0, VELOCITY: ACTUATOR_V_PER_SPEED}
         volts = command.value * scale.get(command.mode, 0.0)
         if abs(volts) < DEADBAND * supply_v:
             return 0.0

@@ -30,7 +30,8 @@ struct LidarParams
         set.add(
             "source",
             this->source,
-            "'sensor', or 'bench' for an invented flat arena");
+            "'sensor', 'sim' for the simulator's, or 'bench' for an invented flat "
+            "arena");
         set.add("address", this->address, "The sensor's network address");
         set.add(
             "ghost_weights",
@@ -65,6 +66,15 @@ public:
             this->timer = this->every(
                 lidar::TURN_TIME_S,
                 [this]() { this->publishBench(); });
+        }
+        else if (this->params.source == "sim")
+        {
+            this->loadGhostFilter();
+            this->sim_sub = this->create_subscription<LidarScanMsg>(
+                topics::SIM_SCAN,
+                topics::newest(),
+                [this](const LidarScanMsg& msg)
+                { this->publishScan(fromMsg(msg)); });
         }
         else
         {
@@ -149,7 +159,7 @@ protected:
         }
     }
 
-    /* On the driver's thread. */
+    /* From the sensor it comes on the driver's thread. */
     void publishScan(lidar::Scan scan)
     {
         if (this->ghost_filter)
@@ -196,6 +206,7 @@ protected:
     rclcpp::Publisher<LidarScanMsg>::SharedPtr scan_pub;
     rclcpp::Publisher<ImuMsg>::SharedPtr imu_pub;
     rclcpp::Subscription<MotorStatesMsg>::SharedPtr motors_sub;
+    rclcpp::Subscription<LidarScanMsg>::SharedPtr sim_sub;
     rclcpp::TimerBase::SharedPtr timer;
 
     std::optional<lidar::GhostFilter> ghost_filter;

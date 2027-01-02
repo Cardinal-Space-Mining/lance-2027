@@ -3,39 +3,6 @@
   "format_version": 1,
   "name": "lance1",
   "about": "LANCE-1 (2024), built to test robot profiles on a second real robot (#39). Dimensions come from lance's LANCE-1 build (dynamics.hpp, geometry.hpp, tf.json) and the csm-sim CAD; its lift, belt, chain and track currents come from its KSC 2024 logs. Slip, turning and soil contact are LANCE-2 calibration carried over as an estimate, since those logs hold no pose. Selected with --robot lance1.",
-  "lance_config": {
-    "about": "Values read from lance config/actions/tf.json when it is found (next to LunaSIM in a LANCE workspace, or LUNASIM_LANCE_CONFIG). The copies in this file are the fallback, and tests/ros/test_lance_config.py fails if they differ. LANCE-1 mounts the LiDAR and the hopper hinge on frame_link, so those joints are read as chains from base_link.",
-    "robot": "lance",
-    "joints": [
-      [
-        [
-          "frame_joint",
-          "lidar_joint"
-        ],
-        "xyz",
-        "sensors",
-        "lidar_xyz_m"
-      ],
-      [
-        [
-          "frame_joint",
-          "lidar_joint"
-        ],
-        "rpy",
-        "sensors",
-        "lidar_rpy_rad"
-      ],
-      [
-        [
-          "frame_joint",
-          "hopper_joint"
-        ],
-        "xyz",
-        "hopper",
-        "pivot_xyz_m"
-      ]
-    ]
-  },
   "vehicle": {
     "empty_mass_kg": {
       "value": 66,
@@ -1752,27 +1719,6 @@
     }
   },
   "actuation": {
-    "track_separation_m": {
-      "value": 0.636,
-      "unit": "m",
-      "source": "measured",
-      "reference": "lance src/robot/model/dynamics.hpp (LANCE <= 1), TRACK_SEPARATION_M"
-    },
-    "hopper_joint_name": {
-      "value": "hopper_joint",
-      "unit": "joint name",
-      "source": "estimated",
-      "reference": "LANCE-2 value (measured: lance src/robot/core/ros_interface.hpp), not checked on LANCE-1"
-    },
-    "actuator_angle_deg": {
-      "value": [
-        15.0,
-        -15.0
-      ],
-      "unit": "[at position 0 deg, at position 1 deg]",
-      "source": "measured",
-      "reference": "lance src/robot/model/dynamics.hpp (LANCE <= 1), linearActuatorToJointAngle"
-    },
     "mining_depth_fit": {
       "value": [
         0.174,
@@ -1787,12 +1733,6 @@
       "unit": "m",
       "source": "measured",
       "reference": "actuation.mining_depth_fit at full stroke. lance src/robot/model/dynamics.hpp (LANCE <= 1), MINING_MAX_DEPTH_M, has 0.1016"
-    },
-    "actuator_start_position": {
-      "value": 0.75,
-      "unit": "normalized position",
-      "source": "estimated",
-      "reference": "LANCE-2 value (measured: lance motor_sim, BasicActuator::setPosition(0.75)), not checked on LANCE-1"
     },
     "hopper_belt_gearing": {
       "value": 100.0,
@@ -1961,17 +1901,17 @@
       "source": "estimated",
       "reference": "LANCE-2 value: lance config/actions/phoenix_driver.json. Tracks told to turn slower than 2.4 turns/s stood still at KSC"
     },
-    "actuator_volts": {
-      "value": 16.0,
-      "unit": "V per unit of velocity command",
+    "actuator_v_per_stroke_per_s": {
+      "value": 125.0,
+      "unit": "V per stroke/s asked of the lift",
       "source": "estimated",
-      "reference": "LANCE-2 value: lance config/actions/phoenix_driver.json, hopper_act kV"
+      "reference": "LANCE-2's, src/robot/robot_model.cpp"
     },
-    "voltage_limit_v": {
-      "value": 25.0,
+    "actuator_limit_v": {
+      "value": 16.0,
       "unit": "V",
       "source": "estimated",
-      "reference": "LANCE-2 value: lance config/actions/phoenix_driver.json"
+      "reference": "LANCE-2's, src/robot/robot_model.cpp"
     },
     "position_wrap_turns": {
       "value": 16384,

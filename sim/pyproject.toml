@@ -27,7 +27,7 @@ version = { attr = "lunasim.__version__" }
 include = ["lunasim*"]
 
 [tool.setuptools.package-data]
-lunasim = ["parameters.json", "robots/*.json", "arenas/*.json", "arenas/beds/*", "cache/*.npz", "scenarios/*.json", "sensors/data/*.npz", "native/*.cpp",
+lunasim = ["parameters.json", "robot_models.json", "robots/*.json", "arenas/*.json", "arenas/beds/*", "cache/*.npz", "scenarios/*.json", "sensors/data/*.npz", "native/*.cpp",
            "native/*.h", "gpu/*.cu", "viewer/*.html", "terrain/*.json"]
 
 [tool.pytest.ini_options]

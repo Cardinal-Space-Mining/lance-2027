@@ -8,10 +8,10 @@ from pathlib import Path
 import numpy as np
 from scipy.stats import binned_statistic_2d
 
-from lunasim.ros.robot_interface import actuator_to_mining_depth
 from lunasim.sim.arena import Arena
 from lunasim.sim.chassis import METRES_PER_MOTOR_REV, TRACK_GAUGE
 from lunasim.sim.ground import AREA, X, Y
+from lunasim.sim.mechanism import depth_at
 
 START = {'r1': 142.8, 'r2': 96.4}
 
@@ -142,7 +142,7 @@ def evaluate(event, signals, out, maps, replay):
     xyz, yaw, pitch, belts = signals
     turn = event['kind'] == 'point_turn'
     weak = turn and run == 'r1' and 35 <= start < 70
-    cut = 0.0 if turn else actuator_to_mining_depth(0.10)
+    cut = 0.0 if turn else depth_at(0.10)
     left, right = belts[i:j].T
     kin = (right - left).sum() * 0.05 / TRACK_GAUGE
     result = dict(

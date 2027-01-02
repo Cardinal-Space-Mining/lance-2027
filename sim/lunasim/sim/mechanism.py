@@ -58,6 +58,11 @@ def _impact_disk(radius):
 IMPACT_RADIUS = value('soil', 'impact_radius_m')
 
 
+def depth_at(position):
+    """Of the scoops under the tracks (m), for a position of the lift from 0 to 1."""
+    return float(np.clip(DEPTH_OFFSET + DEPTH_SLOPE * position, 0, MAX_DEPTH))
+
+
 def _land_clods(a, y, x, volume, source, stream_volume):
     """Spread only the arriving compact belt load over its contact patch."""
     # Similar-shaped patches scale in volume with the cube of their
@@ -144,7 +149,7 @@ class Mechanism:
         if blocked:
             position = max(position, self.position)
         self.position = float(np.clip(position, 0, 1))
-        depth = float(np.clip(DEPTH_OFFSET + DEPTH_SLOPE * self.position, 0, MAX_DEPTH))
+        depth = depth_at(self.position)
         # Keep the neutral and raised angles continuous with calibrated contact.
         contact = -DEPTH_OFFSET / DEPTH_SLOPE
         carry = (ACTUATOR_OFFSET - CARRY) / ACTUATOR_SCALE
