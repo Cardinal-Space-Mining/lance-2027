@@ -22,6 +22,35 @@ Eigen::Isometry3d hangingLidar(double x_m, double z_m, double tilt_rad)
     return mount;
 }
 
+// --- Motors, with lance-2026's gains -----------------------------------------
+
+constexpr MotorType KRAKEN_X44{
+    .controller = Controller::TalonFx,
+    .p_v_per_rps = 0.4,
+    .i_v_per_turn = 0.05,
+    .d_v_per_rpss = 0.0001,
+    .feedforward_v_per_rps = 0.10,
+    .deadband_share = 0.05,
+    .max_v = 25.};
+
+constexpr MotorType KRAKEN_X60{
+    .controller = Controller::TalonFx,
+    .p_v_per_rps = 0.4,
+    .i_v_per_turn = 0.05,
+    .d_v_per_rpss = 0.0001,
+    .feedforward_v_per_rps = 0.12,
+    .deadband_share = 0.05,
+    .max_v = 25.};
+
+// At KSC 15.6 V moved it by 0.125 of its way a second down, and by 0.106 up with
+// soil in the hopper
+constexpr MotorType LIFT_ACTUATOR{
+    .controller = Controller::TalonFxs,
+    .feedforward_v_per_rps = 125.,
+    .deadband_share = 0.05,
+    .max_v = 25.,
+    .max_sensor_v = 3.};
+
 }  // namespace
 
 
@@ -55,31 +84,28 @@ const RobotModel LANCE2{
     .lidar_mount = [] { return hangingLidar(0.5156, 0.5691, 0.349066); },
 
     .motors{{
-        {.can_id = 1,
+        {.type = KRAKEN_X44,
+         .can_id = 1,
          .stator_limit_a = 120.,
-         .max_rps = 125.,
-         .feedforward_v_per_rps = 0.10},
-        {.can_id = 0,
+         .max_rps = 125.},
+        {.type = KRAKEN_X44,
+         .can_id = 0,
          .is_inverted = true,
          .stator_limit_a = 120.,
-         .max_rps = 125.,
-         .feedforward_v_per_rps = 0.10},
-        {.can_id = 2,
+         .max_rps = 125.},
+        {.type = KRAKEN_X60,
+         .can_id = 2,
          .stator_limit_a = 120.,
-         .max_rps = 175.,
-         .feedforward_v_per_rps = 0.12},
-        {.can_id = 3,
+         .max_rps = 175.},
+        {.type = KRAKEN_X44,
+         .can_id = 3,
          .is_inverted = true,
          .stator_limit_a = 120.,
-         .max_rps = 135.,
-         .feedforward_v_per_rps = 0.10},
-        // At KSC 15.6 V moved it by 0.125 of its way a second down, and by 0.106
-        // up with soil in the hopper
-        {.can_id = 4,
-         .is_brushed = true,
+         .max_rps = 135.},
+        {.type = LIFT_ACTUATOR,
+         .can_id = 4,
          .stator_limit_a = 20.,
-         .max_rps = 0.125,
-         .feedforward_v_per_rps = 125.},
+         .max_rps = 0.125},
     }}
 };
 
@@ -119,29 +145,28 @@ const RobotModel LANCE3{
     { return hangingLidar(0.6211, 0.5486, 0.349066); }, // CAD
 
     .motors{{
-        {.can_id = 1,
+        {.type = KRAKEN_X60,
+         .can_id = 1,
          .stator_limit_a = 80.,
-         .max_rps = 157.5,
-         .feedforward_v_per_rps = 0.12},
-        {.can_id = 0,
+         .max_rps = 157.5},
+        {.type = KRAKEN_X60,
+         .can_id = 0,
          .is_inverted = true,
          .stator_limit_a = 80.,
-         .max_rps = 157.5,
-         .feedforward_v_per_rps = 0.12},
-        {.can_id = 2,
+         .max_rps = 157.5},
+        {.type = KRAKEN_X60,
+         .can_id = 2,
          .stator_limit_a = 120.,
-         .max_rps = 175.,
-         .feedforward_v_per_rps = 0.12},
-        {.can_id = 3,
+         .max_rps = 175.},
+        {.type = KRAKEN_X44,
+         .can_id = 3,
          .is_inverted = true,
          .stator_limit_a = 120.,
-         .max_rps = 135.,
-         .feedforward_v_per_rps = 0.10},
-        {.can_id = 4,
-         .is_brushed = true,
+         .max_rps = 135.},
+        {.type = LIFT_ACTUATOR,
+         .can_id = 4,
          .stator_limit_a = 20.,
-         .max_rps = 0.125,
-         .feedforward_v_per_rps = 125.},
+         .max_rps = 0.125},
     }}
 };
 

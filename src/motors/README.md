@@ -7,7 +7,7 @@
 
 [`MotorBank`](motor_bank.hpp), and behind it:
 
-- **`source:=live`: the real ones,** in [`phoenix_motors.cpp`](phoenix_motors.cpp). IDs, limits and feedforward are in [`robot_model.cpp`](../robot/robot_model.cpp).
+- **`source:=live`: the real ones,** in [`phoenix_motors.cpp`](phoenix_motors.cpp). IDs, limits and what each kind of motor needs (controller, gains, highest voltage) are in [`robot_model.cpp`](../robot/robot_model.cpp).
 - `source:=bench`: motors that turn freely.
 
 **What starts and stops a real motor:**
