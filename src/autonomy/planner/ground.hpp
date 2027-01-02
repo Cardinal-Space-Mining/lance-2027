@@ -9,7 +9,7 @@
 #include <vector>
 
 #include "autonomy/planner/footprint.hpp"
-#include "perception/terrain.hpp"
+#include "perception/terrain/terrain_grid.hpp"
 
 
 namespace lance::autonomy

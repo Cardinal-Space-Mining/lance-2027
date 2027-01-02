@@ -104,7 +104,7 @@ void Search::explore()
         const State state = this->open.top().state;
         this->open.pop();
 
-        if (!this->visits[static_cast<size_t>(state)].is_done)
+        if (!this->visitOf(state).is_done)
         {
             this->goOnFrom(state);
         }
@@ -129,6 +129,26 @@ Cell Search::cellOf(State state) const
 int Search::headingOf(State state) const
 {
     return state / this->ground.width / this->ground.height;
+}
+
+Search::Visit& Search::visitOf(State state)
+{
+    const auto num_cells = static_cast<State>(this->visits.size());
+    auto& at_cell = this->visits[static_cast<size_t>(state % num_cells)];
+    if (!at_cell)
+    {
+        at_cell = std::make_unique<CellVisits>();
+    }
+
+    return (*at_cell)[static_cast<size_t>(state / num_cells)];
+}
+
+/* Of a state that was visited. */
+const Search::Visit& Search::visitOf(State state) const
+{
+    const auto num_cells = static_cast<State>(this->visits.size());
+    return (*this->visits[static_cast<size_t>(
+        state % num_cells)])[static_cast<size_t>(state / num_cells)];
 }
 
 Pose2 Search::poseOf(State state) const
@@ -318,10 +338,7 @@ bool Search::canStandAtGoal() const
 
 void Search::beginOnTheSpot()
 {
-    this->visits.resize(
-        static_cast<size_t>(
-            this->ground.width * this->ground.height *
-            MoveTable::NUM_HEADINGS));
+    this->visits.resize(this->way_left_s.size());
     this->beginAt(this->ground.cellAt(this->start), this->start.heading_rad);
 }
 
@@ -412,7 +429,7 @@ std::vector<Search::Leg> Search::firstLegs(State state) const
 
 void Search::goOnFrom(State state)
 {
-    Visit& here = this->visits[static_cast<size_t>(state)];
+    Visit& here = this->visitOf(state);
     here.is_done = true;
     this->finishFrom(state);
 
@@ -429,7 +446,7 @@ void Search::goOnFrom(State state)
         }
 
         const State next_state = this->stateOf(next, move.to_heading);
-        if (this->visits[static_cast<size_t>(next_state)].is_done)
+        if (this->visitOf(next_state).is_done)
         {
             continue;
         }
@@ -440,7 +457,7 @@ void Search::goOnFrom(State state)
             began_s +
             this->timeFor(move.gear, move.length_m, move.turn_rad, {});
 
-        if (least_s >= this->visits[static_cast<size_t>(next_state)].time_s)
+        if (least_s >= this->visitOf(next_state).time_s)
         {
             continue;
         }
@@ -466,7 +483,7 @@ void Search::goOnFrom(State state)
 
 void Search::reach(State state, const Visit& visit)
 {
-    Visit& known = this->visits[static_cast<size_t>(state)];
+    Visit& known = this->visitOf(state);
     const size_t cell =
         static_cast<size_t>(state % (this->ground.width * this->ground.height));
     const auto heading = static_cast<size_t>(this->headingOf(state));
@@ -501,8 +518,8 @@ void Search::finishFrom(State state)
 
     const double away_m =
         std::hypot(turn.to.x_m - this->goal.x_m, turn.to.y_m - this->goal.y_m);
-    const double total_s = this->visits[static_cast<size_t>(state)].time_s +
-                           *turn_s + away_m / this->pace.speed_mps;
+    const double total_s =
+        this->visitOf(state).time_s + *turn_s + away_m / this->pace.speed_mps;
     if (total_s < this->best_s)
     {
         this->best_s = total_s;
@@ -527,7 +544,7 @@ Path Search::trace() const
     std::vector<State> states;
 
     for (State state = this->last; state != NONE;
-         state = this->visits[static_cast<size_t>(state)].from)
+         state = this->visitOf(state).from)
     {
         states.push_back(state);
     }
@@ -544,7 +561,7 @@ Path Search::trace() const
 
     for (size_t i = 1; i < states.size(); i++)
     {
-        const Visit& visit = this->visits[static_cast<size_t>(states[i])];
+        const Visit& visit = this->visitOf(states[i]);
         const Move& move =
             this->moves.from(this->headingOf(visit.from))[visit.move];
         const Pose2 from = this->poseOf(visit.from);

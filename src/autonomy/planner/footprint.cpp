@@ -123,9 +123,12 @@ protected:
             }
         }
 
-        for (int column = toCell(left); column <= toCell(right); column++)
+        if (left <= right)
         {
-            this->is_touched[this->indexOf(row, column)] = 1;
+            std::fill_n(
+                &this->is_touched[this->indexOf(row, toCell(left))],
+                toCell(right) - toCell(left) + 1,
+                1);
         }
     }
 
@@ -144,10 +147,10 @@ Corners cornersAt(const Pose2& pose, const OutlineSection& section)
     const double half_width_m = section.half_width_m + MAX_STEP_M / 2.;
 
     return {
-        place + turned * Vec2{section.rear_x_m, -half_width_m},
-        place + turned * Vec2{       front_x_m, -half_width_m},
-        place + turned * Vec2{       front_x_m,  half_width_m},
-        place + turned * Vec2{section.rear_x_m,  half_width_m}
+        place + turned * Vec2{ rear_x_m, -half_width_m},
+        place + turned * Vec2{front_x_m, -half_width_m},
+        place + turned * Vec2{front_x_m,  half_width_m},
+        place + turned * Vec2{ rear_x_m,  half_width_m}
     };
 }
 

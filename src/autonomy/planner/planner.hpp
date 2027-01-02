@@ -12,7 +12,7 @@
 
 #include "autonomy/planner/moves.hpp"
 #include "common/params.hpp"
-#include "perception/terrain.hpp"
+#include "perception/terrain/terrain_grid.hpp"
 
 
 namespace lance::autonomy

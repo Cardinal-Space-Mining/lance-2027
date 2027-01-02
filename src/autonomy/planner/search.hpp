@@ -6,6 +6,7 @@
 #pragma once
 
 #include <limits>
+#include <memory>
 #include <optional>
 #include <queue>
 
@@ -73,6 +74,8 @@ protected:
     State stateOf(const Cell& cell, int heading) const;
     Cell cellOf(State state) const;
     int headingOf(State state) const;
+    Visit& visitOf(State state);
+    const Visit& visitOf(State state) const;
     Pose2 poseOf(State state) const;
 
     double timeFor(
@@ -119,7 +122,10 @@ protected:
     std::vector<float> way_left_s;
     std::array<float, MoveTable::NUM_HEADINGS> turn_left_s;
 
-    std::vector<Visit> visits;  // for each state
+    // At each heading, and only for the cells that the search comes to: that is
+    // one of several hundred
+    using CellVisits = std::array<Visit, MoveTable::NUM_HEADINGS>;
+    std::vector<std::unique_ptr<CellVisits>> visits;
     SmallestFirst<Candidate> open;
 
     State last{NONE};
