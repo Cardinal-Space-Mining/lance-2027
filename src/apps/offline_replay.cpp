@@ -12,6 +12,7 @@
 #include <format>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <map>
 #include <stdexcept>
 #include <string>
@@ -113,7 +114,8 @@ void writeGrid(const perception::TerrainGrid& grid, const std::string& file)
     }
 }
 
-/* Where the robot was at each scan. */
+/* Where the robot was at each scan, in the odometry's frame, and where that
+ * frame's origin was in the arena (nan before the boards were found). */
 class PoseFile
 {
 public:
@@ -122,7 +124,8 @@ public:
         if (!file.empty())
         {
             this->out.open(file);
-            this->out << "stamp_ns,x_m,y_m,z_m,qw,qx,qy,qz\n";
+            this->out << "stamp_ns,x_m,y_m,z_m,qw,qx,qy,qz,"
+                         "map_x_m,map_y_m,map_z_m,map_heading_rad\n";
         }
     }
 
@@ -130,8 +133,16 @@ public:
     {
         const Eigen::Vector3d place = pose.odom_from_base.translation();
         const Eigen::Quaterniond turn{pose.odom_from_base.linear()};
+        const double unknown =
+            pose.is_aligned ? 0. : std::numeric_limits<double>::quiet_NaN();
+        const Eigen::Vector3d origin =
+            pose.map_from_odom.translation().array() + unknown;
+        const double heading_rad =
+            toPose2(pose.map_from_odom).heading_rad + unknown;
+
         this->out << std::format(
-            "{},{:.5f},{:.5f},{:.5f},{:.7f},{:.7f},{:.7f},{:.7f}\n",
+            "{},{:.5f},{:.5f},{:.5f},{:.7f},{:.7f},{:.7f},{:.7f},"
+            "{:.5f},{:.5f},{:.5f},{:.7f}\n",
             pose.stamp_ns,
             place.x(),
             place.y(),
@@ -139,7 +150,11 @@ public:
             turn.w(),
             turn.x(),
             turn.y(),
-            turn.z());
+            turn.z(),
+            origin.x(),
+            origin.y(),
+            origin.z(),
+            heading_rad);
     }
 
 protected:
