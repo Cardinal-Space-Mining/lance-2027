@@ -10,8 +10,8 @@
 #include "common/ros/convert.hpp"
 #include "common/ros/node_base.hpp"
 #include "lidar/bench_scan.hpp"
-#include "lidar/dust.hpp"
-#include "lidar/ghost_filter.hpp"
+#include "lidar/filters/dust.hpp"
+#include "lidar/filters/ghost_filter.hpp"
 #include "lidar/sick/driver.hpp"
 
 

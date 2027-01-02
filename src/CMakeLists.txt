@@ -53,7 +53,7 @@ function(lance_program name)
 endfunction()
 
 # lance_test(module USES ...): <module>/test_<module>.cpp. Fast by default, which
-# tools/run_tests.py checks: under 1 s for each case. SLOW ones are left out of
+# tools/repository/run_tests.py checks: under 1 s for each case. SLOW ones are left out of
 # `pixi run test`. The limit here only ends what hangs.
 function(lance_test file)
     if(NOT BUILD_TESTING)
@@ -101,23 +101,23 @@ lance_library(robot
     SOURCES robot/robot_model.cpp robot/hopper_lift.cpp robot/arena.cpp
     USES lance_common)
 lance_library(lidar
-    SOURCES lidar/scan.cpp lidar/bench_scan.cpp lidar/dust.cpp
-        lidar/ghost_filter.cpp
+    SOURCES lidar/scan.cpp lidar/bench_scan.cpp lidar/filters/dust.cpp
+        lidar/filters/ghost_filter.cpp
     USES lance_robot)
 lance_library(sick
     SOURCES
-        lidar/sick/accelerometer_correction.cpp
-        lidar/sick/clock_estimator.cpp lidar/sick/cola_client.cpp
-        lidar/sick/driver.cpp lidar/sick/imu_correction.cpp
-        lidar/sick/imu_timing.cpp lidar/sick/orientation_correction.cpp
-        lidar/sick/session.cpp lidar/sick/telegram.cpp
-        lidar/sick/turn_assembler.cpp lidar/sick/udp_receiver.cpp
+        lidar/sick/imu/accelerometer_correction.cpp
+        lidar/sick/turns/clock_estimator.cpp lidar/sick/connection/cola_client.cpp
+        lidar/sick/driver.cpp lidar/sick/imu/imu_correction.cpp
+        lidar/sick/imu/imu_timing.cpp lidar/sick/imu/orientation_correction.cpp
+        lidar/sick/connection/session.cpp lidar/sick/turns/telegram.cpp
+        lidar/sick/turns/turn_assembler.cpp lidar/sick/connection/udp_receiver.cpp
     USES lance_lidar)
 lance_library(perception
     SOURCES
-        perception/odometry.cpp perception/orientation_track.cpp
-        perception/pipeline.cpp perception/registration.cpp
-        perception/search.cpp perception/surfaces.cpp
+        perception/odometry/odometry.cpp perception/odometry/orientation_track.cpp
+        perception/pipeline.cpp perception/odometry/registration.cpp
+        perception/odometry/search.cpp perception/odometry/surfaces.cpp
     USES lance_lidar nanoflann::nanoflann)
 lance_library(autonomy
     SOURCES autonomy/mission.cpp autonomy/tasks.cpp
@@ -138,7 +138,7 @@ lance_library(ros_glue
     USES lance_perception rclcpp::rclcpp ${lance_msgs_TARGETS}
         ${geometry_msgs_TARGETS} ${sensor_msgs_TARGETS})
 lance_library(link
-    SOURCES link/frame.cpp link/encoders.cpp link/scan_codec.cpp
+    SOURCES link/frame.cpp link/encoders.cpp link/scan_codec/scan_codec.cpp
     USES lance_ros_glue PkgConfig::ZSTD)
 
 lance_program(lidar_node
@@ -163,7 +163,7 @@ lance_program(offline_replay
     SOURCES apps/offline_replay.cpp USES lance_link rosbag2_cpp::rosbag2_cpp)
 
 lance_program(train_scan_codec
-    SOURCES apps/train_scan_codec.cpp USES lance_link rosbag2_cpp::rosbag2_cpp)
+    SOURCES link/scan_codec/train_scan_codec.cpp USES lance_link rosbag2_cpp::rosbag2_cpp)
 
 # --- Tests --------------------------------------------------------------------
 lance_test(common/test_common.cpp USES lance_common)

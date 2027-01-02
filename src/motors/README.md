@@ -41,7 +41,7 @@ Which motor is missing stands in the node's status: "not ready on CAN: trencher"
 2027: 0 to 1 % lost on the Mac, 20 to 40 % on the desktop with the same adapter, and 0 % there once the wire was on. A voltmeter showed only 0.9 V between the two, because it
 doesn't see fast noise. The controllers' lights tell it at once: alternating orange is a good bus, alternating red a bad one.
 
-`tools/can_look.py canable_C` (Linux) shows live who is on the bus and how much gets lost, for finding a loose wire. Terminated at both ends, the bus has 60 Ω between yellow and green
+`tools/can/can_look.py canable_C` (Linux) shows live who is on the bus and how much gets lost, for finding a loose wire. Terminated at both ends, the bus has 60 Ω between yellow and green
 with everything off.
 
 **A Mac's firewall drops what comes from the container, and from the LiDAR,** because it doesn't know our programs. Nothing says so: the motors are just "not there". On the robot's Mac and

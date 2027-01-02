@@ -8,11 +8,11 @@
 #include <fstream>
 #include <functional>
 
-#include "lidar/ghost_filter.hpp"
-#include "lidar/sick/clock_estimator.hpp"
+#include "lidar/filters/ghost_filter.hpp"
+#include "lidar/sick/turns/clock_estimator.hpp"
 #include "lidar/sick/driver.hpp"
 #include "lidar/sick/fake_sensor.hpp"
-#include "lidar/sick/turn_assembler.hpp"
+#include "lidar/sick/turns/turn_assembler.hpp"
 
 
 namespace lance::lidar::sick

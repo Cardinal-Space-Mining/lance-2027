@@ -10,7 +10,7 @@
 #include "common/ros/convert.hpp"
 #include "lidar/bench_scan.hpp"
 #include "link/encoders.hpp"
-#include "link/scan_codec.hpp"
+#include "link/scan_codec/scan_codec.hpp"
 
 
 namespace lance::link

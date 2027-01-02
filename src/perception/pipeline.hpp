@@ -14,7 +14,7 @@
 #include "common/params.hpp"
 #include "lidar/imu_sample.hpp"
 #include "lidar/scan.hpp"
-#include "perception/odometry.hpp"
+#include "perception/odometry/odometry.hpp"
 #include "perception/terrain.hpp"
 #include "robot/robot_model.hpp"
 
