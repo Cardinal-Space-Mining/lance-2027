@@ -57,4 +57,9 @@ Points thinOut(const Points& points, float cell_m);
 /* The direction in which the points around each spread the least. */
 Points estimateNormals(const Points& points, const PointTree& tree);
 
+/* How well surfaces that face these ways hold something in place, in the
+ * direction that they hold it worst: 0 is not at all, as on a floor without walls
+ * or along a single wall, and 1/3 the most there can be. */
+double leastHold(const Points& normals);
+
 }  // namespace lance::perception

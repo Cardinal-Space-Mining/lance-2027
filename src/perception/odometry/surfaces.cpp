@@ -165,4 +165,19 @@ Points estimateNormals(const Points& points, const PointTree& tree)
     return normals;
 }
 
+double leastHold(const Points& normals)
+{
+    Eigen::Matrix3d sum = Eigen::Matrix3d::Zero();
+
+    for (const Eigen::Vector3f& normal : normals)
+    {
+        sum += (normal * normal.transpose()).cast<double>();
+    }
+
+    const Eigen::SelfAdjointEigenSolver<Eigen::Matrix3d> solver{
+        sum,
+        Eigen::EigenvaluesOnly};
+    return solver.eigenvalues()[0] / static_cast<double>(normals.size());
+}
+
 }  // namespace lance::perception

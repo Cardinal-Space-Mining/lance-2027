@@ -61,6 +61,12 @@ protected:
     {
         this->pipeline->addScan(scan);
         this->last_scan_s = this->now().seconds();
+
+        if (this->pipeline->pose().is_tracking)
+        {
+            this->last_place_s = this->last_scan_s;
+        }
+
         this->pose_pub->publish(toMsg(this->pipeline->pose()));
 
         if (this->pipeline->terrain().stamp_ns == scan.stamp_ns)
@@ -91,12 +97,23 @@ protected:
 
     void watch()
     {
-        const double age_s = this->now().seconds() - this->last_scan_s;
-        if (age_s > 1.)
+        // A lost telegram leaves a scan now and then that can't be placed
+        constexpr double PATIENCE_S = 0.5;
+
+        const double now_s = this->now().seconds();
+        const bool is_lost = now_s - this->last_place_s > PATIENCE_S;
+
+        if (now_s - this->last_scan_s > 1.)
         {
             this->setStatus(Health::Error, "no LiDAR scans");
         }
-        else if (!this->pipeline->pose().is_tracking)
+        else if (is_lost && this->pipeline->isBlind())
+        {
+            this->setStatus(
+                Health::Error,
+                "the LiDAR is covered, or sees nothing but a wall");
+        }
+        else if (is_lost)
         {
             this->setStatus(Health::Error, "lost its place: no scan fits");
         }
@@ -110,6 +127,7 @@ protected:
     perception::PerceptionParams params;
     std::unique_ptr<perception::Pipeline> pipeline;
     double last_scan_s{0.};
+    double last_place_s{0.};
 
     rclcpp::Publisher<PoseEstimateMsg>::SharedPtr pose_pub;
     rclcpp::Publisher<TerrainGridMsg>::SharedPtr terrain_pub;
