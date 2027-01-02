@@ -46,23 +46,36 @@ TEST(Pipeline, MarksAStoneWhereItLies)
     EXPECT_GT(num_known, 0);
 }
 
-TEST(Pipeline, DeadReckoningFollowsTheTracks)
+// The bench's scans are of one moment, where the sensor's take 50 ms: at 0.4 m/s
+// that is 1 cm on average.
+TEST(Odometry, FollowsTheRobot)
 {
-    PerceptionParams params;
-    Pipeline pipeline{LANCE2, params};
-    MotorStates states;
-    const double rps = 0.2 / LANCE2.tracks.metresPerMotorTurn();
+    Odometry odometry{LANCE2, {}};
+    const Pose2 began{1.5, 2.1, 0.};
+    Pose2 pose = began;
 
-    for (int i = 0; i <= 20; i++)
+    for (int i = 0; i < 20; i++)
     {
-        states.stamp_ns = 1'000'000'000 + i * 50'000'000LL;
-        states.motors[TRACK_LEFT].velocity_rps = rps;
-        states.motors[TRACK_RIGHT].velocity_rps = rps;
-        pipeline.addMotors(states);
-    }
+        const int64_t stamp_ns = 1'000'000'000 + i * 50'000'000LL;
+        const Eigen::Quaterniond orientation{
+            Eigen::AngleAxisd{pose.heading_rad, Eigen::Vector3d::UnitZ()}
+            *
+            LANCE2.lidar_mount().linear()
+        };
 
-    pipeline.addScan({});
-    EXPECT_NEAR(pipeline.pose().odom_from_base.translation().x(), 0.2, 1e-6);
+        odometry.addImu({.stamp_ns = stamp_ns, .orientation = orientation});
+        odometry.addImu(
+            {.stamp_ns = stamp_ns + 49'000'000, .orientation = orientation});
+        ASSERT_TRUE(odometry.addScan(
+            lidar::makeBenchScan(LANCE2, ALL_ARENAS[0], pose, stamp_ns)));
+
+        const Pose2 found = compose(began, toPose2(odometry.odomFromBase()));
+        EXPECT_NEAR(found.x_m, pose.x_m, 0.02);
+        EXPECT_NEAR(found.y_m, pose.y_m, 0.02);
+        EXPECT_NEAR(found.heading_rad, pose.heading_rad, 0.005);
+
+        pose = compose(pose, {0.02, 0., 0.03});
+    }
 }
 
 }  // namespace lance::perception

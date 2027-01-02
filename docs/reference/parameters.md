@@ -18,6 +18,13 @@ Defaults live next to the code that uses them. Another value goes into `config/t
 | control | `stall.min_speed_share` | 0.2 | 0 to 1 | Slower than this share of the command counts as stalled |
 | control | `stall.patience_s` | 0.5 | 0.1 to 5 | For this long, before it is called a stall |
 | control | `stall.ignore_below_rps` | 5 | 0 to 50 | Commands slower than this (motor turns) are never a stall |
+| perception | `odometry.scan_cell_m` | 0.06 | 0.02 to 0.5 | A scan is matched with one point for every cell of this size |
+| perception | `odometry.map_cell_m` | 0.08 | 0.02 to 0.5 | The same for the scans that are kept as the map |
+| perception | `odometry.max_match_distance_m` | 0.25 | 0.05 to 1 | Points further than this from the map have no match |
+| perception | `odometry.robust_distance_m` | 0.02 | 0 to 0.5 | A match this far off counts a quarter. 0: all count alike |
+| perception | `odometry.keyframe_distance_m` | 0.4 | 0.1 to 5 | A scan is kept when no other was kept this close |
+| perception | `odometry.keyframe_turn_deg` | 60 | 10 to 180 | Or after turning by this much |
+| perception | `odometry.num_keyframes_matched` | 8 | 1 to 50 | So many of the kept scans, the closest, are matched with |
 | perception | `map_range_m` | 4 | 1 to 15 | Returns further away than this aren't mapped |
 | perception | `grid_resolution_m` | 0.05 | 0.02 to 0.2 | Side of a cell of the terrain grid |
 | perception | `grid_size_m` | 12 | 5 to 40 | Side of the terrain grid, with the start in its middle |

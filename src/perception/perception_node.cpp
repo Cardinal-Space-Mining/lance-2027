@@ -42,16 +42,11 @@ public:
             topics::LIDAR_SCAN,
             topics::newest(),
             [this](const LidarScanMsg& msg) { this->takeScan(fromMsg(msg)); });
-        this->motors_sub = this->create_subscription<MotorStatesMsg>(
-            topics::MOTOR_STATES,
-            topics::newest(),
-            [this](const MotorStatesMsg& msg)
-            { this->pipeline->addMotors(fromMsg(msg)); });
         this->imu_sub = this->create_subscription<ImuMsg>(
             topics::LIDAR_IMU,
             topics::every(),
             [this](const ImuMsg& msg)
-            { this->pipeline->addOrientation(fromMsg(msg.orientation)); });
+            { this->pipeline->addImu(fromMsg(msg)); });
         this->reset_srv = this->create_service<Reset>(
             topics::PERCEPTION_RESET,
             [this](
@@ -103,7 +98,7 @@ protected:
         {
             this->setStatus(
                 Health::Warning,
-                "placeholder odometry and map (src/perception/README.md)");
+                "placeholder map (src/perception/README.md)");
         }
     }
 
@@ -118,7 +113,6 @@ protected:
     rclcpp::Publisher<PoseEstimateMsg>::SharedPtr pose_pub;
     rclcpp::Publisher<TerrainGridMsg>::SharedPtr terrain_pub;
     rclcpp::Subscription<LidarScanMsg>::SharedPtr scan_sub;
-    rclcpp::Subscription<MotorStatesMsg>::SharedPtr motors_sub;
     rclcpp::Subscription<ImuMsg>::SharedPtr imu_sub;
     rclcpp::Service<Reset>::SharedPtr reset_srv;
     rclcpp::TimerBase::SharedPtr watch_timer;

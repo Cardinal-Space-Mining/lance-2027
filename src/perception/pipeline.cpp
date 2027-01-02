@@ -1,10 +1,8 @@
 // Cardinal Space Mining Club, LANCE 2027. MIT license.
 
-// PLACEHOLDER ALGORITHMS. They make the whole program run, on a bench and on
-// recordings, so that every interface around them can be tried. They aren't
-// good enough to drive by: the pose is the tracks' way along the IMU's heading,
-// without a look at the scan, and the map is a running mean per cell. What replaces them, and from where:
-// README.md in this folder.
+// The map is a PLACEHOLDER, a running mean per cell, so that every interface
+// around it can be tried. It isn't good enough to drive by. What replaces it, and
+// from where: README.md in this folder.
 
 #include "perception/pipeline.hpp"
 
@@ -19,6 +17,7 @@ namespace lance::perception
 
 void PerceptionParams::describe(ParamSet& set)
 {
+    set.addGroup("odometry", this->odometry);
     set.add(
         "map_range_m",
         this->map_range_m,
@@ -50,125 +49,48 @@ void PerceptionParams::describe(ParamSet& set)
 }
 
 Pipeline::Pipeline(const RobotModel& robot, const PerceptionParams& params) :
-    robot{robot},
     params{params},
-    base_from_lidar{robot.lidar_mount()}
+    odometry{robot, params.odometry}
 {
     this->resetMap();
 }
 
-void Pipeline::addMotors(const MotorStates& states)
+void Pipeline::addImu(const lidar::ImuSample& sample)
 {
-    if (this->last_motor_stamp_ns > 0)
-    {
-        const double step_s =
-            static_cast<double>(states.stamp_ns - this->last_motor_stamp_ns) *
-            1e-9;
-        const double metres_per_turn = this->robot.tracks.metresPerMotorTurn();
-        const double left_mps =
-            states.motors[TRACK_LEFT].velocity_rps * metres_per_turn;
-        const double right_mps =
-            states.motors[TRACK_RIGHT].velocity_rps * metres_per_turn;
-
-        if (step_s > 0. && step_s < 1.)
-        {
-            this->dead_reckoning = compose(
-                this->dead_reckoning,
-                {(left_mps + right_mps) / 2. * step_s,
-                 0.,
-                 (right_mps - left_mps) / this->robot.track_separation_m *
-                     step_s});
-
-            if (this->has_imu)
-            {
-                this->dead_reckoning.heading_rad = this->imuHeading();
-            }
-        }
-    }
-
-    this->last_motor_stamp_ns = states.stamp_ns;
-}
-
-void Pipeline::addOrientation(const Eigen::Quaterniond& world_from_lidar)
-{
-    this->turned = world_from_lidar.toRotationMatrix() *
-                   this->base_from_lidar.linear().transpose();
-
-    if (!this->has_imu)
-    {
-        this->has_imu = true;
-        this->first_heading_rad =
-            this->imuHeading() - this->dead_reckoning.heading_rad;
-    }
-}
-
-double Pipeline::imuHeading() const
-{
-    return wrapAngle(
-        std::atan2(this->turned(1, 0), this->turned(0, 0)) -
-        this->first_heading_rad);
+    this->odometry.addImu(sample);
 }
 
 void Pipeline::addScan(const lidar::Scan& scan)
 {
     PROFILE_SCOPE("perception/scan");
 
-    Eigen::Isometry3d pose = Eigen::Isometry3d::Identity();
-    pose.translate(
-        Eigen::Vector3d{
-            this->dead_reckoning.x_m,
-            this->dead_reckoning.y_m,
-            0.});
-
-    if (this->has_imu)
-    {
-        pose.rotate(
-            Eigen::AngleAxisd{
-                -this->first_heading_rad,
-                Eigen::Vector3d::UnitZ()});
-        pose.rotate(this->turned);
-    }
-    else
-    {
-        pose.rotate(
-            Eigen::AngleAxisd{
-                this->dead_reckoning.heading_rad,
-                Eigen::Vector3d::UnitZ()});
-    }
-
     this->estimate.stamp_ns = scan.stamp_ns;
-    this->estimate.odom_from_base = pose;
-    this->estimate.is_tracking = true;
+    this->estimate.is_tracking = this->odometry.addScan(scan);
 
-    this->insertIntoMap(scan);
+    if (!this->estimate.is_tracking)
+    {
+        return;
+    }
+
+    this->estimate.odom_from_base = this->odometry.odomFromBase();
+    this->insertIntoMap();
     this->updateCosts();
 }
 
-void Pipeline::insertIntoMap(const lidar::Scan& scan)
+void Pipeline::insertIntoMap()
 {
     PROFILE_SCOPE("perception/map");
 
-    const Eigen::Isometry3f odom_from_lidar =
-        (this->estimate.odom_from_base * this->base_from_lidar).cast<float>();
-    const Eigen::Isometry3f base_from_lidar =
-        this->base_from_lidar.cast<float>();
-    const auto range_limit_mm =
-        static_cast<uint16_t>(this->params.map_range_m * 1000.);
+    const Eigen::Isometry3f odom_from_base =
+        this->estimate.odom_from_base.cast<float>();
+    const auto range_limit_m = static_cast<float>(this->params.map_range_m);
 
-    for (size_t beam = 0; beam < lidar::NUM_BEAMS; beam++)
+    for (const Eigen::Vector3f& at_base : this->odometry.scanPoints())
     {
-        if (!scan.isSolid(beam) || scan.range_mm[beam] > range_limit_mm)
-        {
-            continue;
-        }
-
-        const Eigen::Vector3f at_sensor = lidar::pointOf(scan, beam);
-        const Eigen::Vector3f at_base = base_from_lidar * at_sensor;
-        const bool is_own_body = std::abs(at_base.y()) < 0.42f &&
-                                 at_base.x() > -0.75f && at_base.x() < 0.72f;
-        const Eigen::Vector3f point = odom_from_lidar * at_sensor;
+        const Eigen::Vector3f point = odom_from_base * at_base;
         const int64_t cell = this->grid.cellAt(point.x(), point.y());
-        if (is_own_body || cell < 0 || std::abs(point.z()) > 1.f)
+        if (cell < 0 || at_base.norm() > range_limit_m ||
+            std::abs(point.z()) > 1.f)
         {
             continue;
         }
@@ -234,7 +156,7 @@ void Pipeline::resetMap()
 
 void Pipeline::resetOdometry()
 {
-    this->dead_reckoning = {};
+    this->odometry.startAgain();
     this->estimate.num_resets++;
 }
 

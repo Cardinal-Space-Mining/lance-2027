@@ -28,6 +28,7 @@ find_package(sensor_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(lance_msgs REQUIRED)
 find_package(Eigen3 REQUIRED)
+find_package(nanoflann REQUIRED)
 find_package(yaml-cpp REQUIRED)
 find_package(zenoh_cpp_vendor REQUIRED)
 find_package(zenohc REQUIRED)
@@ -113,8 +114,11 @@ lance_library(sick
         lidar/sick/turn_assembler.cpp lidar/sick/udp_receiver.cpp
     USES lance_lidar)
 lance_library(perception
-    SOURCES perception/pipeline.cpp
-    USES lance_lidar)
+    SOURCES
+        perception/odometry.cpp perception/orientation_track.cpp
+        perception/pipeline.cpp perception/registration.cpp
+        perception/surfaces.cpp
+    USES lance_lidar nanoflann::nanoflann)
 lance_library(autonomy
     SOURCES autonomy/mission.cpp autonomy/tasks.cpp
     USES lance_perception)

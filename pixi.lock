@@ -172,6 +172,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/linux-64/lz4-c-1.11.1-hee9eb32_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/mpg123-1.34.1-h877a99e_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/mypy-2.5.0-py314hfe1a184_1.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/nanoflann-2.1.1-h4dbf13b_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/ncurses-6.6-hdb14827_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/ninja-1.13.2-h171cf75_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/nodejs-26.15.1-hcdbb10b_0.conda
@@ -690,6 +691,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/lz4-c-1.11.1-hfb11796_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/mpg123-1.34.1-h922aec4_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/mypy-2.5.0-py314ha22a00f_1.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/nanoflann-2.1.1-h45ce4d5_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/ncurses-6.6-h2b6f883_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/ninja-1.13.2-hdc560ac_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/nodejs-26.15.1-ha4f402d_0.conda
@@ -1271,6 +1273,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/lz4-4.4.5-py314he3548c0_4.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/lz4-c-1.11.1-ha89b795_0.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/mypy-2.5.0-py314hb910c9e_1.conda
+      - conda: https://conda.anaconda.org/conda-forge/osx-arm64/nanoflann-2.1.1-he2592e3_0.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/ncurses-6.6-he64c551_1.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/ninja-1.13.2-h3feff0a_1.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/nodejs-26.15.1-ha9252c2_0.conda
@@ -1713,6 +1716,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/linux-64/mpfr-4.2.2-ha2cb11d_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/mpg123-1.34.1-h877a99e_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/mypy-2.5.0-py314hfe1a184_1.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/nanoflann-2.1.1-h4dbf13b_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/ncurses-6.6-hdb14827_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/ninja-1.13.2-h171cf75_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/nodejs-26.15.1-hcdbb10b_0.conda
@@ -2273,6 +2277,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/mpfr-4.2.2-h4b21e80_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/mpg123-1.34.1-h922aec4_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/mypy-2.5.0-py314ha22a00f_1.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/nanoflann-2.1.1-h45ce4d5_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/ncurses-6.6-h2b6f883_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/ninja-1.13.2-hdc560ac_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/nodejs-26.15.1-ha4f402d_0.conda
@@ -2910,6 +2915,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/mpc-1.4.1-h071a35a_0.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/mpfr-4.2.2-h72846b0_1.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/mypy-2.5.0-py314hb910c9e_1.conda
+      - conda: https://conda.anaconda.org/conda-forge/osx-arm64/nanoflann-2.1.1-he2592e3_0.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/ncurses-6.6-he64c551_1.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/ninja-1.13.2-h3feff0a_1.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/nodejs-26.15.1-ha9252c2_0.conda
@@ -5815,6 +5821,14 @@ packages:
   run_exports: {}
   size: 27490219
   timestamp: 1798059861849
+- conda: https://conda.anaconda.org/conda-forge/linux-64/nanoflann-2.1.1-h4dbf13b_0.conda
+  sha256: 931f58cc06106cbb4de934056c4856911a4e405a06b83676c4679a14bc7d3ade
+  md5: 64ddee8d37089041ed442377be6b3b87
+  license: BSD-2-Clause
+  license_family: BSD
+  run_exports: {}
+  size: 61284
+  timestamp: 1797760293504
 - conda: https://conda.anaconda.org/conda-forge/linux-64/ncurses-6.6-hdb14827_1.conda
   sha256: 5d46557214ed184381dafe835b7c94a474a1c3b307a08a250b1ea4779b44ffb3
   md5: ee6c0cd80a60961a1f48aa3e0b91f986
@@ -9348,6 +9362,14 @@ packages:
   run_exports: {}
   size: 27056457
   timestamp: 1798059742177
+- conda: https://conda.anaconda.org/conda-forge/linux-aarch64/nanoflann-2.1.1-h45ce4d5_0.conda
+  sha256: a5cca8a1c76f66030dddb36cfef158121ed3fdca58e596d2680e2473b3b33d09
+  md5: 77ee8185b2325a225de15d9570c016da
+  license: BSD-2-Clause
+  license_family: BSD
+  run_exports: {}
+  size: 61259
+  timestamp: 1797760291365
 - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/ncurses-6.6-h2b6f883_1.conda
   sha256: d69a04914139627f0a6bfd19412d6c7f1e37edc896af84a6011e07e8bc1e69fa
   md5: c3b4349171ca987ff33a1de61f7b3f96
@@ -13744,6 +13766,14 @@ packages:
   run_exports: {}
   size: 13562638
   timestamp: 1798059954592
+- conda: https://conda.anaconda.org/conda-forge/osx-arm64/nanoflann-2.1.1-he2592e3_0.conda
+  sha256: 25084660d0fa5a4e48b78d1016e0b2e98b9ab2e8d0cfa566f104783d1ae066e8
+  md5: e07a20c9f01ac4d5571d01cd7b7d4fa2
+  license: BSD-2-Clause
+  license_family: BSD
+  run_exports: {}
+  size: 62860
+  timestamp: 1797760301688
 - conda: https://conda.anaconda.org/conda-forge/osx-arm64/ncurses-6.6-he64c551_1.conda
   sha256: 7024a48c8c0d0114ed4ab53c76bf9275d50e91ba7cea367a9aead638d3c29c68
   md5: 3dfa0d0316dc246cd44937a557de4501
