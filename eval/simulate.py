@@ -15,6 +15,7 @@ import argparse
 import json
 import os
 import queue
+import re
 import subprocess
 import sys
 import time
@@ -30,6 +31,8 @@ RADIO_MBPS = 0.74  # the budget of src/link/channels.hpp: nothing measures it he
 OUT_OF_TIME = 'out of time'  # as src/autonomy/mission.cpp says it
 WALL_S_PER_S = 3.  # slower than this, and something hangs
 STARTING_S = 60.
+# What a node warns of: [lidar_node-1] [WARN] [1798915463.700] [lidar]: no weights
+WARNING = re.compile(r'\[(?:WARN|ERROR|FATAL)\] \[[\d.]+\] \[(.+?)\]: (.*)')
 
 WORDS = [
     'source:=sim',
@@ -111,6 +114,18 @@ def read_result(folder):
         return {'problem': f'no {Path(error.filename).name}, see launch.log'}
 
 
+def warnings_of(seeds, folder):
+    """{warning: the seeds that had it}. Some change a run, such as weights that
+    aren't there, and nobody reads the logs of runs that look fine."""
+    found = {}
+
+    for seed in seeds:
+        log = (folder / f'seed-{seed}/launch.log').read_text(errors='replace')
+        for node, text in dict.fromkeys(WARNING.findall(log)):
+            found.setdefault(f'{node}: {text}', []).append(seed)
+
+    return found
+
 def points_of(truth):
     """By the guidebook, for what the simulator saw."""
     cycles = truth['cycles_completed']
@@ -160,7 +175,7 @@ def table_row(seed, result):
 def main():
     options = parse_arguments()
     seeds, others, values = sort_words(options.words)
-    started = time.strftime('%Y-%m-%d_%H-%M-%S')
+    runs = RUNS / time.strftime('%Y-%m-%d_%H-%M-%S')
     slots = queue.Queue()
 
     for slot in range(1, options.jobs + 1):
@@ -170,8 +185,8 @@ def main():
         slot = slots.get()
 
         try:
-            folder = RUNS / started / f'seed-{seed}'
-            return run(seed, folder, slot, options, others, values)
+            return run(
+                seed, runs / f'seed-{seed}', slot, options, others, values)
         finally:
             slots.put(slot)
 
@@ -183,7 +198,13 @@ def main():
             row = ' | '.join(map(str, table_row(seed, result)))
             print(f'| {row} |', flush=True)
 
-    print(f'\n{(RUNS / started).relative_to(ROOT)}')
+    print()
+
+    for warning, warned in warnings_of(seeds, runs).items():
+        print(
+            f"Warned in {len(warned)} of {len(seeds)}, first in seed {warned[0]}: {warning}")
+
+    print(runs.relative_to(ROOT))
 
 
 if __name__ == '__main__':
