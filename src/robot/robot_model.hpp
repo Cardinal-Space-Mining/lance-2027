@@ -39,14 +39,41 @@ inline constexpr std::array<std::string_view, NUM_MOTORS> MOTOR_NAMES{
     "hopper_belt",
     "hopper_actuator"};
 
+enum class Controller
+{
+    TalonFx,  // built into a Kraken
+    TalonFxs  // in a box of its own, here with a brushed motor
+};
+
+/* What all motors of a kind have in common. */
+struct MotorType
+{
+    Controller controller{Controller::TalonFx};
+    double max_v{0.};
+    /* Of a potentiometer at the upper end of an actuator's way, which then counts
+     * as one turn. 0: there is none, and the controller counts turns. */
+    double max_sensor_v{0.};
+};
+
+/* How a controller keeps its motor's speed. Each motor has its own: even the two
+ * tracks can need different ones, by what they move. */
+struct SpeedControl
+{
+    double p_v_per_rps{0.};
+    double i_v_per_turn{0.};
+    double d_v_per_rpss{0.};
+    double feedforward_v_per_rps{0.};
+    double deadband_share{0.};  // of full output: less than this is off
+};
+
 struct MotorSetup
 {
+    MotorType type;
     int can_id{0};
     bool is_inverted{false};
-    bool is_brushed{false};  // actuator on a Talon FXS, place from a pot
     double stator_limit_a{0.};
     double max_rps{0.};
-    double feedforward_v_per_rps{0.};
+    SpeedControl speed;
 };
 
 /* A chain or belt that a sprocket drives. One turn moves it by

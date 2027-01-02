@@ -32,6 +32,19 @@ struct RobotCommand
     double hopper_value{0.};  // rad or rad/s, up is positive
 };
 
+/* Bits of a motor's faults. The same as in MotorState.msg. */
+enum MotorFault : uint16_t
+{
+    FAULT_HARDWARE = 1,
+    FAULT_TOO_HOT = 2,
+    FAULT_UNDERVOLTAGE = 4,
+    FAULT_STATOR_LIMIT = 8,
+    FAULT_SUPPLY_LIMIT = 16,
+    FAULT_REBOOTED = 32
+};
+
+/* Without a connection: where it was last, and no speed or current, as nothing
+ * drives it then. */
 struct MotorState
 {
     double position_turns{0.};
@@ -55,8 +68,7 @@ enum class MotorMode : uint8_t
 {
     Off = 0,
     Velocity = 1,
-    Voltage = 2,
-    Position = 3
+    Voltage = 2
 };
 
 struct MotorCommand

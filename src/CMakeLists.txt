@@ -77,6 +77,21 @@ if(BUILD_TESTING)
     find_package(ament_cmake_gtest REQUIRED)
 endif()
 
+# CTRE's package, outside of our environment: src/motors/README.md
+find_path(PHOENIX_INCLUDE ctre/phoenix6/TalonFX.hpp
+    PATHS /usr/include/phoenix6 NO_DEFAULT_PATH)
+set(PHOENIX_SOURCE motors/phoenix_missing.cpp)
+if(PHOENIX_INCLUDE)
+    set(PHOENIX_SOURCE motors/phoenix_motors.cpp)
+    set(PHOENIX_TARGET phoenix6)
+    add_library(phoenix6 INTERFACE)
+    target_include_directories(phoenix6 SYSTEM INTERFACE ${PHOENIX_INCLUDE})
+    target_link_directories(phoenix6 INTERFACE /usr/lib/phoenix6)
+    target_link_libraries(phoenix6 INTERFACE CTRE_Phoenix6 CTRE_PhoenixTools)
+    target_link_options(phoenix6 INTERFACE
+        -Wl,--allow-shlib-undefined -Wl,-rpath,/usr/lib/phoenix6)
+endif()
+
 # --- Modules, without ROS -----------------------------------------------------
 lance_library(common
     SOURCES common/log.cpp common/params.cpp common/profile.cpp
@@ -106,8 +121,8 @@ lance_library(control
     SOURCES control/modes.cpp control/motor_mapping.cpp control/stall.cpp
     USES lance_robot)
 lance_library(motors
-    SOURCES motors/bench_motors.cpp motors/phoenix_motors.cpp
-    USES lance_robot)
+    SOURCES motors/bench_motors.cpp ${PHOENIX_SOURCE}
+    USES lance_robot ${PHOENIX_TARGET})
 lance_library(station
     SOURCES station/controls.cpp station/score.cpp
     USES lance_robot)

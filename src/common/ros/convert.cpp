@@ -116,6 +116,14 @@ LidarScanMsg toMsg(const lidar::Scan& scan)
 }
 
 
+static_assert(
+    FAULT_HARDWARE == MotorStateMsg::FAULT_HARDWARE &&
+    FAULT_TOO_HOT == MotorStateMsg::FAULT_TOO_HOT &&
+    FAULT_UNDERVOLTAGE == MotorStateMsg::FAULT_UNDERVOLTAGE &&
+    FAULT_STATOR_LIMIT == MotorStateMsg::FAULT_STATOR_LIMIT &&
+    FAULT_SUPPLY_LIMIT == MotorStateMsg::FAULT_SUPPLY_LIMIT &&
+    FAULT_REBOOTED == MotorStateMsg::FAULT_REBOOTED);
+
 MotorStates fromMsg(const MotorStatesMsg& msg)
 {
     MotorStates states;
