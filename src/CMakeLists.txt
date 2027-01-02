@@ -30,6 +30,7 @@ find_package(lance_msgs REQUIRED)
 find_package(Eigen3 REQUIRED)
 find_package(nanoflann REQUIRED)
 find_package(yaml-cpp REQUIRED)
+find_package(zlib-ng REQUIRED)
 find_package(zenoh_cpp_vendor REQUIRED)
 find_package(zenohc REQUIRED)
 find_package(zenohcxx REQUIRED)
@@ -112,7 +113,7 @@ lance_library(sick
         lidar/sick/imu/imu_timing.cpp lidar/sick/imu/orientation_correction.cpp
         lidar/sick/connection/session.cpp lidar/sick/turns/telegram.cpp
         lidar/sick/turns/turn_assembler.cpp lidar/sick/connection/udp_receiver.cpp
-    USES lance_lidar)
+    USES lance_lidar zlib-ng::zlib)
 lance_library(perception
     SOURCES
         perception/map/beam_index.cpp perception/map/sparse_map.cpp

@@ -91,26 +91,23 @@ constexpr uint32_t LEAST_X = 1u << 23;
 class SymbolWriter
 {
 public:
-    SymbolWriter() { this->symbols.reserve(3 * NUM_BEAMS); }
-
-public:
     template<size_t SIZE>
     void add(const std::array<uint16_t, SIZE>& begins, uint32_t symbol)
     {
-        this->symbols.push_back(
-            {begins[symbol],
-             static_cast<uint16_t>(begins[symbol + 1] - begins[symbol])});
+        this->symbols[this->num_symbols++] = {
+            begins[symbol],
+            static_cast<uint16_t>(begins[symbol + 1] - begins[symbol])};
     }
 
     /* Appends them to the bytes. */
     void finish(std::vector<uint8_t>& bytes) const
     {
         // A symbol takes two bytes at most, and x four at the end
-        std::array<uint8_t, 2 * 3 * NUM_BEAMS + 4> buffer;
+        std::array<uint8_t, 2 * MOST_SYMBOLS + 4> buffer;
         uint8_t* first = buffer.data() + buffer.size();
         uint32_t x = LEAST_X;
 
-        for (size_t i = this->symbols.size(); i-- > 0;)
+        for (size_t i = this->num_symbols; i-- > 0;)
         {
             const auto& [begin, share] = this->symbols[i];
             while (x >= (LEAST_X >> SHARE_BITS << 8) * share)
@@ -135,7 +132,10 @@ protected:
         uint16_t begin;
         uint16_t share;
     };
-    std::vector<Symbol> symbols;
+
+    static constexpr size_t MOST_SYMBOLS = 3 * NUM_BEAMS;
+    std::array<Symbol, MOST_SYMBOLS> symbols;
+    size_t num_symbols{0};
 };
 
 /* Reads past nothing: when the bytes run out, or make no sense, is_good turns
@@ -200,33 +200,37 @@ protected:
 class BitWriter
 {
 public:
-    BitWriter() { this->bytes.reserve(2 * NUM_BEAMS); }
-
-public:
     void add(uint32_t value, uint32_t num_bits)
     {
         this->waiting |= uint64_t{value} << this->num_waiting;
         this->num_waiting += num_bits;
         while (this->num_waiting >= 8)
         {
-            this->bytes.push_back(static_cast<uint8_t>(this->waiting));
+            this->bytes[this->num_bytes++] =
+                static_cast<uint8_t>(this->waiting);
             this->waiting >>= 8;
             this->num_waiting -= 8;
         }
     }
 
-    const std::vector<uint8_t>& finish()
+    /* Appends them to other bytes. */
+    void finish(std::vector<uint8_t>& bytes)
     {
         if (this->num_waiting > 0)
         {
             this->add(0, 8 - this->num_waiting);
         }
 
-        return this->bytes;
+        bytes.insert(
+            bytes.end(),
+            this->bytes.data(),
+            this->bytes.data() + this->num_bytes);
     }
 
 protected:
-    std::vector<uint8_t> bytes;
+    // Of a beam there are less than two bytes
+    std::array<uint8_t, 2 * NUM_BEAMS> bytes;
+    size_t num_bytes{0};
     uint64_t waiting{0};
     uint32_t num_waiting{0};
 };
@@ -268,6 +272,47 @@ protected:
     uint64_t waiting{0};
     uint32_t num_waiting{0};
 };
+
+/* Adds one beam to what is known. False if it makes no sense. */
+bool readBeam(
+    SymbolReader& symbols,
+    BitReader& bits,
+    Known& known,
+    size_t layer,
+    size_t column)
+{
+    const Expectation expected = expect(known, layer, column);
+    if (symbols.next(RETURN_BEGINS[expected.return_case]) == 0)
+    {
+        return true;
+    }
+
+    const size_t beam = layer * NUM_COLUMNS + column;
+    known.is_reflector[beam] =
+        symbols.next(REFLECTOR_BEGINS[expected.reflector_case]) == 1;
+    int64_t steps = 0;
+
+    if (expected.steps == 0)
+    {
+        steps = bits.next(BITS_OF_STEPS);
+    }
+    else
+    {
+        const uint32_t size =
+            symbols.next(ERROR_SIZE_BEGINS[expected.error_case]);
+        const uint32_t error =
+            size > 1 ? (1u << (size - 1) | bits.next(size - 1)) : size;
+        steps = int64_t{expected.steps} + unfold(error);
+    }
+    if (steps < 1 || steps > MOST_STEPS || !bits.is_good)
+    {
+        return false;
+    }
+
+    known.steps[beam] = static_cast<uint16_t>(steps);
+    known.last = known.steps[beam];
+    return true;
+}
 
 }  // namespace
 
@@ -311,8 +356,7 @@ std::vector<uint8_t> encodeScan(const lidar::Scan& scan)
     bytes[4] = static_cast<uint8_t>(coded_bytes);
     bytes[5] = static_cast<uint8_t>(coded_bytes >> 8);
 
-    const std::vector<uint8_t>& loose = writer.bits.finish();
-    bytes.insert(bytes.end(), loose.begin(), loose.end());
+    writer.bits.finish(bytes);
     return bytes;
 }
 
@@ -334,42 +378,25 @@ bool decodeScan(const uint8_t* data, size_t size, lidar::Scan& scan)
     SymbolReader symbols{coded, coded + coded_bytes};
     BitReader bits{coded + coded_bytes, data + size};
     Known known;
+
+    for (size_t layer = 0; layer < NUM_LAYERS; layer++)
+    {
+        for (size_t column = 0; column < NUM_COLUMNS; column++)
+        {
+            if (!symbols.is_good ||
+                !readBeam(symbols, bits, known, layer, column))
+            {
+                return false;
+            }
+        }
+    }
+
     scan = {};
 
-    for (size_t beam = 0; beam < NUM_BEAMS && symbols.is_good; beam++)
+    for (size_t beam = 0; beam < NUM_BEAMS; beam++)
     {
-        const Expectation expected =
-            expect(known, beam / NUM_COLUMNS, beam % NUM_COLUMNS);
-        if (symbols.next(RETURN_BEGINS[expected.return_case]) == 0)
-        {
-            continue;
-        }
-
-        const bool is_reflector =
-            symbols.next(REFLECTOR_BEGINS[expected.reflector_case]) == 1;
-        int64_t steps = 0;
-        if (expected.steps == 0)
-        {
-            steps = bits.next(BITS_OF_STEPS);
-        }
-        else
-        {
-            const uint32_t size =
-                symbols.next(ERROR_SIZE_BEGINS[expected.error_case]);
-            const uint32_t error =
-                size > 1 ? (1u << (size - 1) | bits.next(size - 1)) : size;
-            steps = int64_t{expected.steps} + unfold(error);
-        }
-        if (steps < 1 || steps > MOST_STEPS || !bits.is_good)
-        {
-            return false;
-        }
-
-        known.steps[beam] = static_cast<uint16_t>(steps);
-        known.is_reflector[beam] = is_reflector;
-        known.last = static_cast<uint16_t>(steps);
-        scan.range_mm[beam] = toMm(static_cast<uint32_t>(steps));
-        scan.flags[beam] = is_reflector ? lidar::FLAG_REFLECTOR : 0;
+        scan.range_mm[beam] = toMm(known.steps[beam]);
+        scan.flags[beam] = known.is_reflector[beam] ? lidar::FLAG_REFLECTOR : 0;
     }
 
     return symbols.isDone() && bits.isDone();
